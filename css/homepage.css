@@ -15,20 +15,31 @@
   line-height: 1.5;
 }
 .gk-social-icons {
-  margin: 1.1rem 0 2.8rem;
+  margin: 0.65rem 0 2.25rem;
 }
-.gk-social-icons-list {
+.gk-social-icons .gk-social-icons-list {
   display: flex;
   align-items: center;
-  gap: 0.8rem;
+  gap: 0.5rem;
   margin: 0;
   padding: 0;
   text-align: left;
 }
 .gk-social-icons-list .gk-social-icon {
-  width: 21px;
-  height: 21px;
+  width: 44px;
+  height: 44px;
   margin: 0;
+}
+.gk-social-icons-list .gk-social-icon a {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 0.25rem;
+}
+.gk-social-icons-list .gk-social-icon a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
 }
 .gk-social-icon svg,
 .gk-social-icon img {
@@ -46,18 +57,6 @@
   margin: 0 0 0.8rem;
   font-size: 1.15rem;
   line-height: 1.3;
-}
-.home-section-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0.5rem 1rem;
-}
-.home-section-heading > a {
-  font-size: 0.88em;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
 }
 .featured-post,
 .featured-project {
@@ -84,7 +83,6 @@
   line-height: 1.5;
 }
 .featured-post .entry-meta { margin-top: 0.9rem; }
-.home-posts { box-sizing: border-box; }
 
 @media (max-width: 520px) {
   .featured-post h3 { font-size: 1.25rem; }
