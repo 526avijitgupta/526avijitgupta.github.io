@@ -1,0 +1,6 @@
+{{/* Posts have an inline, mobile-friendly contents list in post.html. */}}
+{{ if and (ne .Type "post") .Params.ShowTableOfContents }}
+<aside class="post-toc">
+    <nav id="toc">{{ .TableOfContents }}</nav>
+</aside>
+{{ end }}

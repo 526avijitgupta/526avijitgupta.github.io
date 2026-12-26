@@ -1,4 +1,5 @@
 ---
+description: "A first look at the static-site tools I chose to start this blog in 2016."
 title: "The Journey Begins"
 type: post
 date: 2016-07-22
