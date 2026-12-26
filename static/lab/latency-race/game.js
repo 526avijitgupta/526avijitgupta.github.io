@@ -2,9 +2,10 @@
   "use strict";
 
   const QUESTIONS = window.LATENCY_QUESTIONS;
-  const STORE_KEY = "latency-race:v2";
+  const STORE_KEY = "latency-race:v3";
   const RACE_MS = 700; // Both runners stop when the winner crosses the line.
   const DAILY_MIX = { easy: 1, medium: 1, hard: 3 };
+  const FIRST_DAY = "2026-12-26"; // Day 0 of the question rotation.
 
   const $ = (selector, root = document) => root.querySelector(selector);
   const lanes = [...document.querySelectorAll(".lane")];
@@ -71,31 +72,39 @@
     return out;
   }
 
-  // Fill the slots in mix from the pool, never two questions sharing a tag.
-  // Returns null if this shuffle runs out before the round is full.
-  function draw(pool, mix, random) {
+  // Each difficulty is a queue. A day takes from the front and sends what it
+  // took to the back, so a question doesn't come round again until the others
+  // have had their turn. One that shares a tag with another pick keeps its place.
+  function takeDay(queues) {
     const picked = [];
     const used = new Set();
-    for (const [level, count] of Object.entries(mix)) {
-      let taken = 0;
-      for (const q of shuffle(pool.filter((q) => q.level === level), random)) {
-        if (taken === count) break;
-        if (q.tags.some((tag) => used.has(tag))) continue;
+    for (const [level, count] of Object.entries(DAILY_MIX)) {
+      const queue = queues[level];
+      for (let taken = 0; taken < count; taken++) {
+        const at = queue.findIndex((q) => !picked.includes(q) && !q.tags.some((tag) => used.has(tag)));
+        const [q] = queue.splice(at, 1);
+        queue.push(q);
         q.tags.forEach((tag) => used.add(tag));
         picked.push(q);
-        taken++;
       }
-      if (taken < count) return null;
     }
-    // Easy first, the rest in any order.
-    return [picked[0], ...shuffle(picked.slice(1), random)];
+    return picked;
   }
 
+  // Replays the rotation from FIRST_DAY, so everyone gets the same set on the
+  // same date without a server.
   function dailySet(date) {
-    const random = seeded(date);
-    let set = null;
-    while (!set) set = draw(QUESTIONS, DAILY_MIX, random);
-    return set;
+    const since = Math.round((Date.parse(date) - Date.parse(FIRST_DAY)) / 864e5);
+    const day = Math.min(Math.max(since, 0), 3650);
+    const random = seeded("rotation");
+    const queues = {};
+    for (const level of Object.keys(DAILY_MIX)) {
+      queues[level] = shuffle(QUESTIONS.filter((q) => q.level === level), random);
+    }
+    let picked;
+    for (let i = 0; i <= day; i++) picked = takeDay(queues);
+    // Easy first, the rest in any order.
+    return [picked[0], ...shuffle(picked.slice(1), seeded(date))];
   }
 
   // Questions already played since the page loaded, so "more" means new ones.
@@ -208,6 +217,8 @@
 
   // ---- Rendering ----
 
+  const asksShorter = (q) => Boolean(q.a.setting || q.b.setting);
+
   function element(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -271,6 +282,7 @@
     $("#mode").textContent = mode;
     $("#mode").hidden = !mode;
     renderMarks($("#marks"), set, answers);
+    $("#goal").textContent = asksShorter(q) ? "shorter" : "faster";
     $("#points").textContent = pointsFor(answers);
     $("#points").classList.remove("pop");
 
@@ -299,6 +311,7 @@
     const lane = lanes[i];
     const side = current.sides[i];
     const picked = i === current.picked;
+    const [won, lost] = asksShorter(current.q) ? ["Shorter.", "Longer."] : ["Faster.", "Slower."];
     $(".clock", lane).textContent = side.time;
     lane.classList.add("done");
     if (i === winner) lane.classList.add("won");
@@ -306,7 +319,7 @@
       lane.classList.add(right ? "right" : "wrong");
       $(".badge", lane).className = `badge ${markClass(right)}`;
     }
-    $(".said", lane).textContent = `${i === winner ? "Faster." : "Slower."}${picked ? " Your pick." : ""}`;
+    $(".said", lane).textContent = `${i === winner ? won : lost}${picked ? " Your pick." : ""}`;
     fill($(".source", lane), [sourceLink(side.source, side.label)]);
   }
 
@@ -340,11 +353,13 @@
     step(start);
   }
 
-  function ratioText(q, sides) {
+  // "X is about 2x faster", or for settings "Shorter: X, by about 2x".
+  function marginText(q, sides, name) {
     const ratio = Math.max(sides[0].ns, sides[1].ns) / Math.min(sides[0].ns, sides[1].ns);
     // "At least" figures round down so they never overstate.
     const shown = q.qualifier === "at least" ? Math.floor(ratio * 10) / 10 : Math.round(ratio * 10) / 10;
-    return `${q.qualifier} ${shown.toLocaleString("en-GB")}\u00D7 faster`;
+    const times = `${q.qualifier} ${shown.toLocaleString("en-GB")}\u00D7`;
+    return asksShorter(q) ? `Shorter: ${name}, by ${times}` : `${name} is ${times} faster`;
   }
 
   function showVerdict(winner, right, q, set, answers) {
@@ -364,7 +379,7 @@
     $("#said").className = right ? "right" : "wrong";
     $("#verdict").textContent = !right ? "Not this one" : streak > 1 ? `${streak} in a row!` : "Correct!";
     $("#gain").textContent = right ? `+${gained}` : "";
-    $("#margin").textContent = `${fastest.name} is ${ratioText(q, current.sides)}.`;
+    $("#margin").textContent = `${marginText(q, current.sides, fastest.name)}.`;
     $("#note").textContent = q.note;
     $("#next").textContent = answers.length === set.length ? "See your score" : "Next";
     $("#reveal").hidden = false;
@@ -380,7 +395,7 @@
     const title = element("h3");
     const mark = element("span", markClass(right));
     mark.setAttribute("aria-hidden", "true");
-    title.append(mark, element("span", "sr-only", right ? "Correct: " : "Missed: "), `${fast.name} is ${ratioText(q, [fast, slow])}`);
+    title.append(mark, element("span", "sr-only", right ? "Correct: " : "Missed: "), marginText(q, [fast, slow], fast.name));
     item.append(title, element("p", "gap", q.note));
 
     for (const side of [fast, slow]) {

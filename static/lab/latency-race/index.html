@@ -3,12 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Latency race | Avijit Gupta</title>
-<meta name="description" content="Two operations, one question: which finishes first? Five a day, every number sourced.">
-<!-- Unlisted while being tested. Remove this line when the site links here. -->
-<meta name="robots" content="noindex">
+<title>Latency race: a latency numbers quiz for backend engineers | Avijit Gupta</title>
+<meta name="description" content="A daily latency numbers quiz for backend engineers: CPU, disk, network, Kafka, Postgres and HikariCP. Five questions, every number sourced.">
+<link rel="canonical" href="https://526avijitgupta.github.io/lab/latency-race/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Latency race">
+<meta property="og:title" content="Latency race: a latency numbers quiz">
 <meta property="og:description" content="Two operations, one question: which finishes first?">
 <meta property="og:url" content="https://526avijitgupta.github.io/lab/latency-race/">
 <meta property="og:image" content="https://526avijitgupta.github.io/lab/latency-race/share.png">
@@ -39,7 +38,7 @@
     <h2 id="progress" class="sr-only"></h2>
     <p class="mode" id="mode" hidden></p>
     <div class="slot">
-      <p id="ask"><span class="touch">Tap</span><span class="mouse">Click</span> the faster one</p>
+      <p id="ask"><span class="touch">Tap</span><span class="mouse">Click</span> the <span id="goal">faster</span> one</p>
       <p id="said" hidden><span id="verdict"></span> <span id="gain"></span></p>
     </div>
     <div class="lane">
