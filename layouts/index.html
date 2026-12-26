@@ -5,7 +5,6 @@
 {{ if not $featuredPosts }}
     {{ $featuredPosts = first 1 $posts }}
 {{ end }}
-{{ $recentPosts := $posts }}
 
 <section class="home-about">
     <h1>{{ site.Title }}</h1>
@@ -31,7 +30,6 @@
 <section class="home-section home-featured">
     <h2>Featured writing</h2>
     {{ range . }}
-        {{ $recentPosts = where $recentPosts "RelPermalink" "ne" .RelPermalink }}
         <article class="featured-post">
             <h3><a href="{{ .RelPermalink }}">{{ .Title | markdownify }}</a></h3>
             {{ with .Description }}<p>{{ . }}</p>{{ end }}
@@ -47,17 +45,6 @@
         <h3><a href="{{ .RelPermalink }}">{{ .Params.featuredTitle | default .Title }}</a></h3>
         {{ with .Description }}<p>{{ . }}</p>{{ end }}
     </article>
-</section>
-{{ end }}
-{{ with $recentPosts }}
-<section class="home-section home-posts list-posts">
-    <div class="home-section-heading">
-        <h2>Recent posts</h2>
-        <a href="{{ "posts/" | relURL }}">All posts <span aria-hidden="true">→</span></a>
-    </div>
-    {{ range first (site.Params.NumberPostsOnHomePage | default 3) . }}
-        {{ partial "list-posts.html" . }}
-    {{ end }}
 </section>
 {{ end }}
 {{ end }}
