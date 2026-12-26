@@ -1,0 +1,63 @@
+{{ define "main" }}
+{{ $posts := where site.RegularPages "Type" "post" }}
+{{ $posts = $posts.ByDate.Reverse }}
+{{ $featuredPosts := first 1 (where $posts "Params.featured" true) }}
+{{ if not $featuredPosts }}
+    {{ $featuredPosts = first 1 $posts }}
+{{ end }}
+{{ $recentPosts := $posts }}
+
+<section class="home-about">
+    <h1>{{ site.Title }}</h1>
+    <p class="home-intro">{{ site.Params.Description }}</p>
+</section>
+{{ with site.Params.SocialIcons }}
+<div class="gk-social-icons">
+    <ul class="gk-social-icons-list">
+        {{ range . }}
+        <li class="gk-social-icon">
+            {{ $label := .name | humanize }}
+            {{ if eq .name "github" }}{{ $label = "GitHub" }}{{ end }}
+            {{ if eq .name "rss" }}{{ $label = "RSS feed" }}{{ end }}
+            <a href="{{ .url }}" aria-label="{{ $label }}" title="{{ $label }}" {{ if hasPrefix .url "https://" }}target="_blank" rel="noopener noreferrer"{{ end }}>
+                <img class="svg-inject" src="{{ relURL "svg/icons/" }}{{ .name | lower }}.svg" alt="">
+            </a>
+        </li>
+        {{ end }}
+    </ul>
+</div>
+{{ end }}
+{{ with $featuredPosts }}
+<section class="home-section home-featured">
+    <h2>Featured writing</h2>
+    {{ range . }}
+        {{ $recentPosts = where $recentPosts "RelPermalink" "ne" .RelPermalink }}
+        <article class="featured-post">
+            <h3><a href="{{ .RelPermalink }}">{{ .Title | markdownify }}</a></h3>
+            {{ with .Description }}<p>{{ . }}</p>{{ end }}
+            {{ partial "post-meta.html" . }}
+        </article>
+    {{ end }}
+</section>
+{{ end }}
+{{ with site.GetPage "/projects" }}
+<section class="home-section home-project">
+    <h2>Featured project</h2>
+    <article class="featured-project">
+        <h3><a href="{{ .RelPermalink }}">{{ .Params.featuredTitle | default .Title }}</a></h3>
+        {{ with .Description }}<p>{{ . }}</p>{{ end }}
+    </article>
+</section>
+{{ end }}
+{{ with $recentPosts }}
+<section class="home-section home-posts list-posts">
+    <div class="home-section-heading">
+        <h2>Recent posts</h2>
+        <a href="{{ "posts/" | relURL }}">All posts <span aria-hidden="true">→</span></a>
+    </div>
+    {{ range first (site.Params.NumberPostsOnHomePage | default 3) . }}
+        {{ partial "list-posts.html" . }}
+    {{ end }}
+</section>
+{{ end }}
+{{ end }}

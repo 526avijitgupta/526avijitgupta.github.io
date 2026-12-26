@@ -1,4 +1,4 @@
 ---
 title: "Avijit Gupta"
-description: "A personal space for projects, experiments and notes."
+description: "Software engineer based in Berlin. A place to share what I build and learn."
 ---

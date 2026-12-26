@@ -1,6 +1,8 @@
 ---
 title: "Projects"
 type: page
+featuredTitle: "Gokarna"
+description: "An open-source Hugo theme I co-created, built around simplicity and minimalism."
 ---
 
 ## Gokarna

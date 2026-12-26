@@ -1,4 +1,5 @@
 ---
+description: "Working through the pitfalls of copying nested objects and arrays in JavaScript."
 title: "Deep copying in JS!"
 type: post
 date: 2017-01-27

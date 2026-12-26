@@ -1,4 +1,4 @@
-/* Personalize only the homepage; other Gokarna layouts stay native. */
+/* Keep the site's homepage in the same compact reading column. */
 body:has(.home-about) {
   --home-column: 44rem;
   --home-width: min(calc(100% - 3rem), var(--home-column));
@@ -9,7 +9,6 @@ body:has(.home-about) {
   margin: 0;
 }
 
-/* The header, content and footer share one reading column. */
 body:has(.home-about) .header .header-nav {
   width: var(--home-width);
   margin: 0 auto;
@@ -39,23 +38,19 @@ body:has(.home-about) .home-about,
 body:has(.home-about) .gk-social-icons {
   text-align: left;
 }
-body:has(.home-about) .home-about .avatar {
-  display: none;
-}
-body:has(.home-about) .home-about h1 {
+.home-about h1 {
   margin: 0;
   font-size: clamp(2rem, 4vw, 2.45rem);
   line-height: 1.15;
   letter-spacing: -0.025em;
 }
-body:has(.home-about) .home-about h2 {
+.home-intro {
   margin: 0.65rem 0 0;
   font-size: 1.05rem;
-  font-weight: 400;
   line-height: 1.5;
 }
 body:has(.home-about) .gk-social-icons {
-  margin: 1.1rem 0 3.1rem;
+  margin: 1.1rem 0 2.8rem;
 }
 body:has(.home-about) .gk-social-icons-list {
   display: flex;
@@ -77,44 +72,60 @@ body:has(.home-about) .gk-social-icon img {
   height: 21px;
 }
 
-body:has(.home-about) .home-posts {
+.home-section {
+  margin: 0 0 2.5rem;
   width: 100%;
-  margin: 0;
   padding: 0;
 }
-body:has(.home-about) .home-posts h2 {
-  margin: 0 0 0.7rem;
-  font-size: 1.2rem;
+.home-section h2 {
+  margin: 0 0 0.8rem;
+  font-size: 1.15rem;
   line-height: 1.3;
 }
-body:has(.home-about) .home-posts .post-title {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) max-content;
+.home-section-heading {
+  display: flex;
+  justify-content: space-between;
   align-items: baseline;
-  gap: 0.25rem 1rem;
-  margin: 0;
-  padding: 0.85rem 0;
-  border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
 }
-body:has(.home-about) .home-posts .post-link {
-  display: block;
-  width: auto;
+.home-section-heading > a {
+  font-size: 0.88em;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.featured-post,
+.featured-project {
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border-radius: 0.4rem;
   overflow-wrap: anywhere;
 }
-body:has(.home-about) .home-posts .post-date {
-  font-size: 0.85em;
-  text-align: right;
-  color: color-mix(in srgb, currentColor 72%, transparent);
+.featured-post {
+  border-left: 3px solid var(--accent-color);
 }
-body:has(.home-about) .home-posts .flex-break {
-  display: none;
+.featured-post h3,
+.featured-project h3 {
+  font-size: 1.35rem;
+  line-height: 1.35;
+  margin: 0;
 }
+.featured-project h3 { font-size: 1.15rem; }
+.featured-post h3 a,
+.featured-project h3 a { text-decoration: none; }
+.featured-post p,
+.featured-project p {
+  margin: 0.5rem 0 0;
+  line-height: 1.5;
+}
+.featured-post .entry-meta { margin-top: 0.9rem; }
+.home-posts { box-sizing: border-box; }
 
 body:has(.home-about) .footer {
   position: static;
   box-sizing: border-box;
   width: var(--home-width);
-  margin: 2rem auto 0;
+  margin: 0 auto;
   padding: 1.1rem 0 1.5rem;
   text-align: left;
   border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent);
@@ -129,17 +140,7 @@ body:has(.home-about) .footer span {
 }
 
 @media (max-width: 520px) {
-  body:has(.home-about) {
-    --home-width: calc(100% - 2.5rem);
-  }
-  body:has(.home-about) main#content {
-    margin-top: 5.25rem;
-  }
-  body:has(.home-about) .home-posts .post-title {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.35rem;
-  }
-  body:has(.home-about) .home-posts .post-date {
-    text-align: left;
-  }
+  body:has(.home-about) { --home-width: calc(100% - 2.5rem); }
+  body:has(.home-about) main#content { margin-top: 5.25rem; }
+  .featured-post h3 { font-size: 1.25rem; }
 }
