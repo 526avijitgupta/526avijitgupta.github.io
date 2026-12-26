@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 744" width="640" height="744" role="img" aria-label="How the setup fits together" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8b949e"/></marker>
+  </defs>
+  <rect width="640" height="744" rx="20" fill="#161b22"/>
+  <g stroke="#8b949e" stroke-width="3" fill="none" marker-end="url(#a)">
+    <path d="M175 144V224"/>
+    <path d="M465 230V150"/>
+    <path d="M175 356V446"/>
+    <path d="M465 450V360"/>
+    <path d="M320 624V574"/>
+  </g>
+  <g stroke-width="2">
+    <rect x="30" y="30" width="280" height="110" rx="16" fill="#2b2112" stroke="#f0a84b"/>
+    <rect x="330" y="30" width="280" height="110" rx="16" fill="#102822" stroke="#3fbf9b"/>
+    <rect x="30" y="232" width="580" height="120" rx="16" fill="#0d2b45" stroke="#41bdf5"/>
+    <rect x="30" y="452" width="580" height="118" rx="16" fill="#21262d" stroke="#8b949e"/>
+    <rect x="160" y="628" width="320" height="92" rx="46" fill="#271c3d" stroke="#a98bfa"/>
+  </g>
+  <g fill="#f0f6fc" font-size="28" font-weight="600">
+    <text x="170" y="78">Devices</text>
+    <text x="470" y="78">Screens</text>
+    <text x="320" y="286" font-size="34">Home Assistant</text>
+    <text x="320" y="503">Private Git repo</text>
+    <text x="320" y="684">Me + Claude</text>
+  </g>
+  <g fill="#b7c0ca" font-size="22">
+    <text x="170" y="114">meters, plugs, lights</text>
+    <text x="470" y="114">dashboards, phones</text>
+    <text x="320" y="325">a VM on the thin client</text>
+    <text x="320" y="541">tracked configuration</text>
+    <text x="103" y="398">nightly</text><text x="103" y="425">push</text>
+    <text x="537" y="398">Pull from</text><text x="537" y="425">GitHub</text>
+    <text x="378" y="608">edits</text>
+  </g>
+</svg>
