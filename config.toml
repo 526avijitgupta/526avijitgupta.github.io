@@ -10,12 +10,10 @@ pygmentsStyle = "monokai"
 [params]
   footer = "Avijit Gupta"
   description = "A personal space for projects, experiments and notes."
-  avatarURL = "https://avatars0.githubusercontent.com/u/7583815?v=3&s=460"
-  avatarSize = "size-m"
-  avatarAltText = "Avijit Gupta"
-  customHeadHTML = ""
+  customHeadHTML = '<link rel="stylesheet" href="/css/homepage.css">'
   customFooterHTML = '<span><a href="/tags/">Tags</a></span>'
   showPostsOnHomePage = "recent"
+  numberPostsOnHomePage = 3
   metaKeywords = ["blog", "gokarna", "hugo", "software", "avijit"]
 
   socialIcons = [
