@@ -5,20 +5,23 @@
   // Speed of the ground under the sun at the equator, about 1,670 km/h.
   var EQUATOR = 2 * Math.PI * data.earth.equatorialRadiusKm / data.earth.solarDayHours;
   var KM_PER_DEGREE = 2 * Math.PI * data.earth.equatorialRadiusKm / 360;
-  // Degrees of hour angle per real second while you stand still (the Earth turns 15 an hour).
-  var SINK = data.timeSpeedUp * 15 / 3600;
-  var END = 10; // h at which the sunset is over
-  var SKIMS = 86; // above this latitude the sun never gets fully below the horizon
+  var LEAD = data.minutesBeforeSunset;
+  // The sun moves 15 degrees an hour, so this is where each run starts.
+  var START = -LEAD / 4;
+  var RUN = 6;              // seconds of holding in one run
+  var RATE = data.timeSpeedUp / 60; // minutes of sunset per second, standing still
+  var SET = 3;              // h after a winning vehicle's sunset has finished
   var POLE = 89.9;
   var URL = "https://526avijitgupta.github.io/lab/outrun-the-sunset/";
 
   // Rail position (0 equator, 1 pole) against latitude. Uneven on purpose: all
-  // the interesting thresholds crowd towards the pole.
-  var RAIL = [[0, 0], [0.16, 30], [0.36, 52.5], [0.46, 57.4], [0.56, 70], [0.66, 80], [0.75, 85.5], [0.85, 89.3], [0.94, 89.83], [1, POLE]];
+  // the interesting part is crowded against the pole.
+  var RAIL = [[0, 0], [0.14, 30], [0.3, 52.5], [0.45, 70], [0.58, 85], [0.72, 89], [0.84, 89.5], [0.93, 89.83], [1, POLE]];
 
   function $(id) { return document.getElementById(id); }
   var sky = window.OTSSky($("sky"));
   var reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  var vehicles = data.vehicles;
 
   function between(value, from, to) {
     for (var i = 1; i < RAIL.length; i++) {
@@ -48,159 +51,202 @@
 
   var here = home();
   var state = {
-    lat: here.lat,
-    vehicle: data.vehicles[0],
+    mode: "intro",   // intro, ready, run, done, table, pole
+    step: 0,
     holding: false,
-    h: 0,
-    shown: 0,      // speed on the readout, which eases towards the real one
-    ghost: null,   // where the sun would be if you had stood still
-    everHeld: false,
-    tried: false,  // a result exists for this vehicle and latitude
-    heldAt: 0,
-    hintUntil: 0,  // "keep holding", after a tap
-    overAt: 0,     // when the sun finished setting
-    drop: null,    // the sun being set for Concorde
-    roseAt: 0,     // when the sun came back up
-    veil: null,    // the sky a replay fades in from
+    t: 0,            // seconds into the run (or into the intro's demonstration)
+    at: 0,           // when this mode began
+    lat: here.lat,
+    h: START,
+    roseAt: 0,       // when the sun came back up
+    veil: null,      // the sky a new scene fades in from
+    hintUntil: 0,
+    pressedAt: 0,
+    keyboard: false,
     phase: 0
   };
 
-  function needed() { return EQUATOR * Math.cos(state.lat * RAD); }
-  function ratio() { return state.vehicle.kmh / needed(); }
-  // The sunset starts with the sun 6 degrees up, or 10 degrees of hour angle out.
-  function start(lat) {
-    var s = Math.sin(6 * RAD) / Math.cos((lat === undefined ? state.lat : lat) * RAD);
-    return -Math.min(10, s < 1 ? Math.asin(s) / RAD : 10);
+  function needed(lat) { return EQUATOR * Math.cos((lat === undefined ? state.lat : lat) * RAD); }
+  function vehicle() { return vehicles[state.step]; }
+  function wins(v, lat) { return v.kmh >= needed(lat); }
+  // Minutes until the sun sets if you keep going. Infinity if it never does.
+  function until(v, lat) {
+    return wins(v, lat) ? Infinity : LEAD / (1 - v.kmh / needed(lat));
   }
 
   function number(n) { return Math.round(n).toLocaleString("en-US"); }
-  function degrees(lat) {
-    return lat.toFixed(lat >= 89 ? 2 : 1) + "\u00b0 " + (here.south ? "S" : "N");
-  }
-  function atHome() { return Math.abs(state.lat - here.lat) < 0.05; }
-  function fromPole() { return number((90 - state.lat) * KM_PER_DEGREE) + " km from the pole"; }
-  function whereabouts() {
-    if (atHome()) return "over " + (here.guessed ? here.city : "Berlin");
-    if (state.lat >= 88) return fromPole();
-    return "at " + degrees(state.lat);
-  }
+  function degrees(lat) { return lat.toFixed(lat >= 89 ? 2 : 1) + "\u00b0 " + (here.south ? "S" : "N"); }
+  function city() { return here.guessed ? here.city : "Berlin"; }
   function set(el, text) { if (el.textContent !== text) el.textContent = text; }
+  function plural(n, word) { return n + " " + word + (n === 1 ? "" : "s"); }
 
-  // "9 times", "1.4 times" or "0.5% longer" for a speed below the one needed.
-  function stretch(r) {
-    var times = 1 / (1 - r);
-    if (times < 1.095) return ((times - 1) * 100).toFixed(1) + "% longer";
-    if (times < 3) return times.toFixed(1) + " times longer";
-    return (times > 100 ? "over 100" : Math.round(times)) + " times longer";
+  // Seconds matter only for the slow runs, where they are all you gain.
+  function parts(minutes, total) {
+    var fine = total < LEAD + 5;
+    var all = Math.round(minutes * (fine ? 60 : 1));
+    var s = fine ? all % 60 : null;
+    var m = fine ? Math.floor(all / 60) : all;
+    return { h: Math.floor(m / 60), m: m % 60, s: s };
+  }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function clockHtml(minutes, total) {
+    var p = parts(minutes, total);
+    return p.h + "<small>h</small>" + pad(p.m) + "<small>m</small>" + (p.s === null ? "" : pad(p.s) + "<small>s</small>");
+  }
+  function clockText(total) {
+    if (total === Infinity) return "Never";
+    if (total > 1440) return "Over a day";
+    var p = parts(total, total);
+    return p.h + " h " + pad(p.m) + " min" + (p.s === null ? "" : " " + pad(p.s) + " s");
+  }
+  // "18 seconds", "9 minutes", "7 hours 44 minutes": what you gained.
+  function gained(total) {
+    var p = parts(total - LEAD, total);
+    var words = [];
+    if (p.h) words.push(plural(p.h, "hour"));
+    if (p.m) words.push(plural(p.m, "minute"));
+    if (p.s) words.push(plural(p.s, "second"));
+    return words.join(" ") || "nothing you would notice";
   }
 
-  // The one line worth sending to a friend.
-  function result(who) {
-    var r = ratio();
-    var what = r > 1.02 ? "made the sun go back up" :
-      r >= 0.98 ? "stopped the sunset" :
-      "made the sunset last " + stretch(r);
-    return state.vehicle.subject + " " + whereabouts() + ", " + who + " " + what + ".";
-  }
+  /* ---- The scene for this instant ---- */
 
-  function message(now) {
-    var r = ratio(), v = state.vehicle;
-    if (state.holding) {
-      if (state.roseAt && now - state.roseAt < 3500) return "The sun just rose in the west.";
-      if (state.overAt && r < 1) return "The sun set. You were " + number(needed() - v.kmh) + " km/h too slow.";
-      if (r > 1.02) {
-        if (state.lat >= 88) return "That works. Up here the sun skims the horizon all day.";
-        return state.h <= start() ? "You\u2019re winning. The sun is back where it began." : "You\u2019re winning. The sun is coming back up.";
+  // Time passed, in minutes, t seconds into a run: the standing-still pace at
+  // first, then a fast-forward so that every run takes the same few seconds.
+  function elapsed(t, total) {
+    var end = Math.min(total, 1440);
+    return RATE * t + (end - RATE * RUN) * Math.pow(t / RUN, 3);
+  }
+  function smooth(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
+
+  function scene(now) {
+    var v = vehicle(), total = until(v, state.lat);
+    var s = { h: START, ghost: null, speed: 0, effort: 0, minutes: 0, total: total };
+    var since = (now - state.at) / 1000;
+    if (state.mode === "intro") {
+      // Standing still, on repeat: this is what an hour looks like.
+      s.total = LEAD;
+      s.minutes = reduced.matches ? LEAD : Math.min(LEAD, RATE * state.t);
+      s.h = reduced.matches ? START : START + s.minutes / 4 + 2.5 * smooth((state.t - RUN) / 0.8);
+    } else if (state.mode === "ready") {
+      s.h = total === Infinity ? SET : START;
+    } else if (state.mode === "run" || state.mode === "done") {
+      var t = state.mode === "done" ? RUN : state.t;
+      if (total === Infinity) {
+        // The sun has set. Bring it back over the western horizon.
+        s.h = SET + (START - SET) * smooth(t / RUN);
+        s.minutes = (SET - s.h) * 4 / Math.max(v.kmh / needed() - 1, 0.05);
+      } else {
+        s.minutes = state.mode === "done" ? Math.min(total, 1440) : elapsed(t, total);
+        s.h = START - START * s.minutes / Math.min(total, 1440);
+        // When the clock stops, the sun slips under and the sky cools.
+        var dip = state.mode === "done" && !reduced.matches ? 2.5 * smooth(since / 0.9) : 0;
+        s.h += dip;
+        s.ghost = Math.min(8, START + s.minutes / 4 + dip);
       }
-      if (r >= 0.98) return "The sun has stopped.";
-      if (r < 0.01) return "Still sinking. " + number(v.kmh) + " against " + number(needed()) + " km/h.";
-      return "Slower now. This sunset lasts " + stretch(r) + ".";
+      if (state.mode === "run" && state.holding) {
+        s.speed = v.kmh;
+        s.effort = Math.min(1, v.kmh / needed());
+      }
+    } else if (state.mode === "table") {
+      s.h = -6;
+    } else {
+      s.h = total === Infinity ? -1 : START; // the pole
     }
-    if (now < state.hintUntil) return "Press and keep holding.";
-    if (state.tried) return result("you");
-    if (r > 1.02 && (state.drop || state.overAt || (state.h > 0 && state.lat < SKIMS))) return "The sun has set. Hold to bring it back.";
-    if (state.overAt) return "The sun set without you.";
-    if (!state.everHeld) return "Hold to chase it.";
-    return "Hold to try " + (v.id === "walk" ? "walking." : v.id === "concorde" ? "Concorde." : "the " + v.label.toLowerCase() + ".");
+    return s;
   }
 
-  var shownColour = "";
-  var lastSky = null;
+  /* ---- Words ---- */
+
+  function status(now) {
+    var v = vehicle(), total = until(v, state.lat);
+    if (now < state.hintUntil) return "Keep holding until the button fills.";
+    if (state.mode === "intro") return "The sun sets in 1 hour. Hold to chase it.";
+    if (state.mode === "ready") {
+      if (total === Infinity) return "The sun has set. " + (v.id === "concorde" ? "Concorde" : v.kept) + " can bring it back.";
+      return state.step === 0 ? "The sun sets in 1 hour. Hold to chase it." : "Now try " + v.noun + ".";
+    }
+    if (state.mode === "run") {
+      if (!state.holding) return "Keep holding to finish.";
+      if (state.roseAt) return "The sun just rose in the west.";
+      return v.going + "\u2026";
+    }
+    if (state.mode === "done") {
+      if (total === Infinity) return v.kept + " outruns it. The sun never sets.";
+      return v.kept + " kept the sun up " + gained(total) + " longer.";
+    }
+    if (state.mode === "pole") {
+      if (total === Infinity) return "Yes. " + number((90 - state.lat) * KM_PER_DEGREE) + " km from the pole, you can walk all day.";
+      return "Drag up. Can walking ever win?";
+    }
+    return "";
+  }
+
+  function caption(now, s) {
+    if (state.mode === "intro") return "time passed, standing still";
+    if (state.mode === "pole") return "walking at " + degrees(state.lat);
+    if (s.total === Infinity) {
+      return state.mode === "done" ? "the sun is back up" : state.mode === "run" ? "in the air" : "until the sun sets";
+    }
+    if (state.mode === "done") return "until the sun set";
+    var fast = state.mode === "run" && state.holding && elapsed(state.t + 0.1, s.total) - elapsed(state.t, s.total) > RATE * 0.15;
+    return fast ? "time passed \u00b7 fast-forward" : "time passed";
+  }
+
+  function clock(s) {
+    var never = s.total === Infinity && (state.mode === "done" || state.mode === "pole");
+    if (never) return "Never";
+    if (state.mode === "pole") return s.total > 1440 ? "Over a day" : clockHtml(s.total, s.total);
+    if (state.mode === "done" && s.total > 1440) return "Over a day";
+    return clockHtml(s.minutes, s.total === Infinity ? 1440 : Math.min(s.total, 1440));
+  }
+
+  /* ---- Drawing ---- */
+
+  var lastSky = null, shownColour = "", shownClock = "";
   function veil(now) {
     if (!state.veil) return null;
-    var alpha = 1 - (now - state.veil.at) / 700;
+    var alpha = 1 - (now - state.veil.at) / 600;
     if (alpha <= 0) state.veil = null;
     return state.veil && { rgb: state.veil.rgb, alpha: Math.min(1, alpha) };
   }
+  function fade() {
+    if (lastSky && !reduced.matches) state.veil = { rgb: lastSky, at: performance.now() };
+  }
+
+  // The height that reaches the top of the sky: the run's starting height.
+  function top() {
+    if (state.mode === "pole") return 15.5;
+    return Math.max(5, sky.height(START, here.lat));
+  }
+
   function render(now) {
-    var scene = sky.draw({
-      h: state.h,
+    var s = scene(now);
+    state.h = s.h;
+    var drawn = sky.draw({
+      h: s.h,
       lat: state.lat,
       south: here.south,
-      effort: Math.min(1, state.shown / needed()),
-      speed: reduced.matches ? 0 : state.shown,
+      top: top(),
+      effort: s.effort,
+      speed: reduced.matches ? 0 : s.speed,
       phase: state.phase,
-      ghost: reduced.matches ? null : state.ghost,
+      ghost: reduced.matches ? null : s.ghost,
       ring: state.roseAt && !reduced.matches ? (now - state.roseAt) / 1000 : null,
       veil: veil(now)
     });
-    lastSky = scene.sky;
-    set($("you"), number(state.shown));
-    set($("status"), message(now));
-    $("share").hidden = state.holding || !state.tried;
-    $("eclipse").hidden = !(state.vehicle.id === "concorde" && state.everHeld && (state.tried || state.roseAt));
-    $("facts").hidden = !$("eclipse").hidden;
+    lastSky = drawn.latest;
+    set($("status"), status(now));
+    set($("caption"), caption(now, s));
+    var html = clock(s);
+    if (html !== shownClock) { shownClock = html; $("clock").innerHTML = html; }
+    $("fill").style.transform = "scaleX(" + (state.mode === "run" ? state.t / RUN : 0) + ")";
     // The browser's own bars take the colour of the sky.
-    var colour = "rgb(" + scene.sky.join(",") + ")";
+    var colour = "rgb(" + drawn.sky.join(",") + ")";
     if (colour !== shownColour) {
       shownColour = colour;
       document.querySelector('meta[name="theme-color"]').content = colour;
     }
-  }
-
-  function announce() { $("live").textContent = message(performance.now()); }
-
-  function setHolding(on) {
-    if (state.holding === on) return;
-    var now = performance.now();
-    state.holding = on;
-    if (on) {
-      state.everHeld = true;
-      state.drop = null;
-      state.heldAt = now;
-      state.hintUntil = 0;
-      // Too slow to bring it back: play the sunset again from the top.
-      if (state.overAt && ratio() < 1) restart();
-      state.overAt = 0;
-      state.tried = false;
-      state.ghost = state.h;
-    } else if (now - state.heldAt > 350 || reduced.matches) {
-      state.tried = true;
-    } else {
-      state.hintUntil = now + 2500;
-      state.ghost = null;
-    }
-    $("hold").classList.toggle("held", on);
-    $("hold").setAttribute("aria-pressed", String(on));
-    set($("hold"), on ? "Chasing" : "Hold");
-    if (reduced.matches && on) settle();
-    announce();
-    wake();
-  }
-
-  function restart() {
-    if (lastSky && !reduced.matches) state.veil = { rgb: lastSky, at: performance.now() };
-    state.h = start();
-    state.ghost = null;
-    state.overAt = 0;
-    state.roseAt = 0;
-  }
-
-  // Reduced motion: show where the sun ends up after a whole sunset, at once.
-  function settle() {
-    var from = start();
-    state.h = Math.max(from, Math.min(END, from + (1 - ratio()) * (END - from)));
-    state.shown = state.vehicle.kmh;
   }
 
   var last = 0, frame = 0;
@@ -208,158 +254,230 @@
     frame = 0;
     var dt = Math.min(0.05, Math.max(0, now - (last || now)) / 1000);
     last = now;
-    var target = state.holding ? state.vehicle.kmh : 0;
-    if (reduced.matches) {
-      state.shown = target;
-      render(now);
-      return;
-    }
-    state.shown += (target - state.shown) * (1 - Math.exp(-dt / (state.holding ? 0.22 : 0.14)));
-    if (Math.abs(target - state.shown) < 0.5) state.shown = target;
-    state.phase = (state.phase + dt * Math.log(1 + state.shown) / Math.LN10 * 0.42) % 1;
-
-    var from = start();
-    var before = state.h;
-    if (state.drop) {
-      var t = Math.min(1, (now - state.drop.at) / 800);
-      state.h = state.drop.from + (2.5 - state.drop.from) * t * t * (3 - 2 * t);
-      if (t === 1) { state.drop = null; announce(); }
-    } else {
-      state.h = Math.max(from, Math.min(END, state.h + SINK * (1 - state.shown / needed()) * dt));
-    }
-    if (state.ghost !== null) state.ghost = Math.min(END, state.ghost + SINK * dt);
-
-    // The peak: the sun climbs back over the horizon.
-    if (state.holding && before > 0 && state.h <= 0 && state.lat < SKIMS) {
-      state.roseAt = now;
-      if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate(30);
-      $("live").textContent = "The sun just rose in the west.";
-    }
-
-    if (state.h >= END && state.lat >= SKIMS) {
-      // Next to a pole it circles the horizon: simply carry on round.
-      restart();
-    } else if (state.h >= END) {
-      if (!state.overAt) { state.overAt = now; announce(); }
-      // Rest a moment, then play it again. A fast vehicle waits longer, to be used.
-      else if (!state.holding && now - state.overAt > (ratio() > 1 ? 9000 : 3500)) restart();
-    } else {
-      state.overAt = 0;
+    if (!reduced.matches) {
+      if (state.mode === "intro") {
+        state.t += dt;
+        if (state.t > RUN + 2.2) { fade(); state.t = 0; }
+      } else if (state.mode === "run" && state.holding) {
+        var before = state.h;
+        state.t = Math.min(RUN, state.t + dt);
+        state.phase = (state.phase + dt * Math.log(1 + vehicle().kmh) / Math.LN10 * 0.42) % 1;
+        // The peak: the sun climbs back over the horizon.
+        if (before > 0 && scene(now).h <= 0 && !state.roseAt) {
+          state.roseAt = now;
+          if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate(30);
+          $("live").textContent = "The sun just rose in the west.";
+        }
+        if (state.t >= RUN) finish();
+      }
     }
     render(now);
-    wake();
+    if (!reduced.matches) wake();
   }
   function wake() { if (!frame && !document.hidden) frame = requestAnimationFrame(tick); }
 
-  // The vehicle's own number, with where it comes from.
-  function showSource() {
-    var v = state.vehicle, source = $("you-source"), link = document.createElement("a");
-    link.href = v.source || "#notes";
-    link.textContent = v.source ? v.sourceName : "our assumption";
-    source.textContent = "\u00b7 ";
-    source.appendChild(link);
-  }
+  /* ---- Moving between screens ---- */
 
-  function choose(vehicle) {
-    var changed = state.vehicle !== vehicle;
-    state.vehicle = vehicle;
-    Array.prototype.forEach.call($("vehicles").children, function (button) {
-      button.setAttribute("aria-pressed", String(button.value === vehicle.id));
-    });
-    showSource();
-    if (changed) {
-      state.tried = false;
-      state.ghost = state.holding ? state.h : null;
-      state.roseAt = 0;
-      state.hintUntil = 0;
-      state.drop = null;
-      // Concorde's trick is bringing the sun back, so let it set first.
-      if (vehicle.id === "concorde" && !state.holding && !reduced.matches && state.lat < SKIMS && state.h < 2.5) {
-        state.drop = { from: state.h, at: performance.now() };
-      }
-    }
-    place();
-    if (reduced.matches && state.holding) settle();
-    announce();
+  function announce() { $("live").textContent = status(performance.now()) + " " + $("clock").textContent; }
+
+  function enter(mode) {
+    var before = $("stage").getAttribute("data-mode");
+    state.mode = mode;
+    state.at = performance.now();
+    state.hintUntil = 0;
+    $("stage").setAttribute("data-mode", mode);
+    $("play").hidden = mode === "table" || mode === "pole";
+    $("table").hidden = mode !== "table";
+    $("pole").hidden = mode !== "pole";
+    $("rail").hidden = mode !== "pole";
+    $("hold").hidden = mode === "done";
+    $("next").hidden = mode !== "done";
+    if (mode !== "run") state.holding = false;
+    showStep();
+    if (before !== mode && (mode === "table" || mode === "pole" || before === "table" || before === "pole")) resize();
     wake();
   }
 
-  function step(by) {
-    var list = data.vehicles;
-    var index = Math.max(0, Math.min(list.length - 1, list.indexOf(state.vehicle) + by));
-    choose(list[index]);
+  function showStep() {
+    var v = vehicle();
+    Array.prototype.forEach.call($("steps").children, function (dot, i) {
+      dot.className = i < state.step || (i === state.step && state.mode === "done") ? "done" : i === state.step ? "current" : "";
+    });
+    var step = $("step"), link = document.createElement("a");
+    link.href = v.source || "#notes";
+    link.textContent = v.source ? v.sourceName : "our assumption";
+    step.textContent = (v.id === "airliner" ? "Jet" : v.id === "concorde" ? "Concorde" : v.label) + ", " + number(v.kmh) + " km/h ";
+    step.appendChild(link);
+    set($("next"), state.step < vehicles.length - 1 ? "Try " + vehicles[state.step + 1].noun : "See all six");
+
+    var fine = $("fine");
+    fine.textContent = "";
+    if (state.mode === "done" && v.id === "concorde") {
+      var eclipse = document.createElement("a");
+      eclipse.href = data.eclipse.source;
+      eclipse.textContent = data.eclipse.minutes + " minutes";
+      fine.appendChild(document.createTextNode("In " + data.eclipse.year + " a Concorde stayed inside a solar eclipse for "));
+      fine.appendChild(eclipse);
+      fine.appendChild(document.createTextNode("."));
+    } else {
+      var how = document.createElement("a");
+      how.href = "#notes";
+      how.textContent = "How we work it out";
+      fine.appendChild(document.createTextNode("Over " + city() + (here.guessed ? ", from your time zone" : "") + ". Time is sped up."));
+      fine.appendChild(document.createElement("br"));
+      fine.appendChild(how);
+    }
   }
 
-  // Latitude, the rail and everything that depends on them.
+  function setHolding(on) {
+    if (on === state.holding) return;
+    var now = performance.now();
+    if (on) {
+      if (state.mode === "intro" || state.mode === "ready") {
+        if (state.mode === "intro") fade();
+        state.t = 0;
+        state.roseAt = 0;
+        enter("run");
+      }
+      if (state.mode !== "run") return;
+      state.holding = true;
+      state.pressedAt = now;
+      state.hintUntil = 0;
+    } else {
+      state.holding = false;
+      // A tap, not a hold: say what to do.
+      if (state.mode === "run" && now - state.pressedAt < 350) state.hintUntil = now + 2500;
+    }
+    $("hold").classList.toggle("held", state.holding);
+    $("hold").setAttribute("aria-pressed", String(state.holding));
+    set($("hold-label"), state.holding ? "Keep holding" : "Hold");
+    // Without motion, go straight to the result.
+    if (reduced.matches && state.holding) finish();
+    wake();
+  }
+
+  function finish() {
+    state.t = RUN;
+    state.holding = false;
+    state.hintUntil = 0;
+    $("hold").classList.remove("held");
+    $("hold").setAttribute("aria-pressed", "false");
+    set($("hold-label"), "Hold");
+    var held = document.activeElement === $("hold");
+    enter("done");
+    render(performance.now());
+    announce();
+    if (held && !state.keyboard) $("next").focus({ preventScroll: true });
+  }
+
+  function next() {
+    if (state.mode !== "done") return;
+    if (state.step < vehicles.length - 1) {
+      fade();
+      state.step++;
+      state.roseAt = 0;
+      state.t = 0;
+      enter("ready");
+      announce();
+    } else {
+      showTable();
+    }
+  }
+
+  function showTable() {
+    fade();
+    state.lat = here.lat;
+    state.step = vehicles.length - 1;
+    state.roseAt = 0;
+    var rows = $("rows");
+    rows.textContent = "";
+    [{ name: "Standing still", total: LEAD }].concat(vehicles.map(function (v) {
+      return { name: v.id === "airliner" ? "Jet" : v.label, total: until(v, here.lat) };
+    })).forEach(function (row, i) {
+      var line = document.createElement("div"), name = document.createElement("dt"), value = document.createElement("dd");
+      if (row.total === Infinity) line.className = "never";
+      line.style.setProperty("--i", i);
+      name.textContent = row.name;
+      value.textContent = clockText(row.total);
+      line.appendChild(name);
+      line.appendChild(value);
+      rows.appendChild(line);
+    });
+    set($("table-title"), "Over " + city() + ", the sun sets after");
+    enter("table");
+    $("table-title").focus({ preventScroll: true });
+  }
+
+  function showPole() {
+    fade();
+    state.step = 0; // walking
+    state.lat = here.lat;
+    enter("pole");
+    place();
+    if (state.keyboard) $("track").focus({ preventScroll: true });
+    announce();
+  }
+
   function place() {
-    var lat = state.lat, u = railAt(lat);
-    set($("need"), number(needed()));
+    var u = railAt(state.lat);
     $("knob").style.bottom = u * 100 + "%";
-    set($("knob-label"), degrees(lat));
     $("knob-label").style.bottom = u * 100 + "%";
-
-    var fastEnough = state.vehicle.kmh >= EQUATOR;
-    var threshold = fastEnough ? 0 : Math.acos(state.vehicle.kmh / EQUATOR) / RAD;
-    var w = railAt(threshold);
-    $("zone").style.height = (1 - w) * 100 + "%";
-    var win = $("win-label");
-    set(win, fastEnough ? "wins anywhere" : "wins above " + (threshold > 89 ? threshold.toFixed(1) : Math.round(threshold)) + "\u00b0");
-    var at = Math.max(w, 0.1); // clear of the word "Equator"
-    win.style.bottom = at * 100 + "%";
-    // The two labels share a column; the latitude you are at comes first.
-    win.style.visibility = Math.abs(u - at) * $("track").offsetHeight < 20 ? "hidden" : "visible";
-
-    var text = (atHome() ? (here.guessed ? here.city : "Berlin") + ", " : "") + degrees(lat);
-    var where = $("where");
-    set(where, atHome() ? text : "Back to " + (here.guessed ? here.city : "Berlin"));
-    where.classList.toggle("moved", !atHome());
-    where.disabled = atHome();
-    set($("guess"), lat >= 88 ? "\u00b7 " + fromPole() : !atHome() ? "" : here.guessed ? "from your time zone" : "as a starting point");
-
+    set($("knob-label"), degrees(state.lat));
+    var win = Math.acos(vehicles[0].kmh / EQUATOR) / RAD;
+    $("zone").style.height = (1 - railAt(win)) * 100 + "%";
+    var fine = $("pole-fine");
+    fine.textContent = "";
+    var won = wins(vehicles[0], state.lat);
+    fine.appendChild(document.createTextNode(won
+      ? "On an equinox the sun skims the horizon all day up here. "
+      : "To stop the sun here you need " + number(needed()) + " km/h. You walk at " + vehicles[0].kmh + ". "));
+    var how = document.createElement("a");
+    how.href = "#notes";
+    how.textContent = "How we know";
+    fine.appendChild(how);
+    $("share-pole").style.visibility = won ? "visible" : "hidden";
     var track = $("track");
-    track.setAttribute("aria-valuenow", lat.toFixed(2));
-    track.setAttribute("aria-valuetext", degrees(lat) + ", " + number(needed()) + " km/h to stop the sun");
+    track.setAttribute("aria-valuenow", state.lat.toFixed(2));
+    track.setAttribute("aria-valuetext", degrees(state.lat) + ", sunset after " + clockText(until(vehicles[0], state.lat)));
   }
 
   function travel(lat) {
+    if (state.mode !== "pole") return;
     lat = Math.max(0, Math.min(POLE, lat));
-    if (Math.abs(lat - here.lat) < 0.4) lat = here.lat; // easy to get home
-    if (lat === state.lat) return;
-    // Keep how far through the sunset you are.
-    var done = (state.h - start()) / (END - start());
-    state.h = start(lat) + done * (END - start(lat));
+    var won = wins(vehicles[0], state.lat);
     state.lat = lat;
-    state.drop = null;
-    state.ghost = state.holding ? state.h : null;
-    state.roseAt = 0;
-    state.overAt = 0;
-    if (!state.holding) state.tried = false;
-    if (reduced.matches && state.holding) settle();
+    if (!won && wins(vehicles[0], lat)) {
+      if (!reduced.matches) state.roseAt = performance.now();
+      announce();
+    }
     place();
     wake();
   }
-  function nudge(by) {
-    var next = latitudeAt(Math.max(0, Math.min(1, railAt(state.lat) + by)));
-    // A small step must not be swallowed by the pull towards home.
-    if (Math.abs(next - here.lat) < 0.4 && state.lat === here.lat) next = here.lat + (by > 0 ? 0.45 : -0.45);
-    travel(next);
-  }
 
-  function share() {
-    var text = "Outrun the Sunset: " + result("I").replace(/^./, function (c) { return c.toLowerCase(); });
+  /* ---- Sharing ---- */
+
+  function share(button, text) {
     function copy() {
       var all = text + " " + URL;
       var fallback = function () { window.prompt("Copy your result", all); };
       if (!navigator.clipboard) return fallback();
       navigator.clipboard.writeText(all).then(function () {
-        set($("share"), "Copied");
-        setTimeout(function () { set($("share"), "Share"); }, 1800);
+        set(button, "Copied");
+        setTimeout(function () { set(button, "Share"); }, 1800);
         $("live").textContent = "Result copied.";
       }, fallback);
     }
     if (navigator.share) navigator.share({ text: text, url: URL }).catch(function (error) { if (error.name !== "AbortError") copy(); });
     else copy();
   }
+  function tableText() {
+    var jet = until(vehicles[4], here.lat), concorde = until(vehicles[5], here.lat);
+    var text = "Outrun the Sunset over " + city() + ": the sun sets in 1 hour. ";
+    text += jet === Infinity ? "A jet can stop it. " : "By jet you hold it off for " + clockText(jet) + ". ";
+    return text + (concorde === Infinity ? "On Concorde it never sets." : "On Concorde, " + clockText(concorde) + ".");
+  }
+
+  /* ---- Notes and input ---- */
 
   function item(text, href, label) {
     var li = document.createElement("li");
@@ -379,155 +497,145 @@
   }
 
   function build() {
-    data.vehicles.forEach(function (vehicle) {
-      var button = document.createElement("button");
-      button.type = "button";
-      button.value = vehicle.id;
-      button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + vehicle.icon + '"/></svg>';
-      button.appendChild(document.createTextNode(vehicle.label));
-      button.addEventListener("click", function () { choose(vehicle); });
-      keepSpace(button);
-      $("vehicles").appendChild(button);
-    });
-
-    set($("speed-up"), data.timeSpeedUp + "\u00d7");
-    $("need-source").href = data.earth.source;
-    set($("need-source"), data.earth.sourceName);
+    vehicles.forEach(function () { $("steps").appendChild(document.createElement("span")); });
     $("rail").classList.toggle("south", here.south);
-
-    var fact = $("eclipse"), link = document.createElement("a");
-    link.href = data.eclipse.source;
-    link.textContent = data.eclipse.minutes + " minutes";
-    fact.appendChild(document.createTextNode("In " + data.eclipse.year + " a Concorde stayed inside a solar eclipse for "));
-    fact.appendChild(link);
-    fact.appendChild(document.createTextNode("."));
-
-    item("The speed needed is the Earth\u2019s circumference, from an equatorial radius of 6,378.137 km, divided by a 24-hour day, then multiplied by the cosine of your latitude. The latitude where each vehicle starts to win follows from the same sum. ", data.earth.source, "NASA Earth fact sheet");
-    item("Airliner: about 900 km/h, a Mach 0.85 cruise. ", data.vehicles[4].source, "Cruise speeds");
-    item("Concorde: about 2,180 km/h, a Mach 2.04 cruise. ", data.vehicles[5].source, "Flightradar24 on Concorde");
+    item("The sun stands still if you go west as fast as the Earth turns under it: the circumference, from an equatorial radius of 6,378.137 km, divided by a 24-hour day, times the cosine of your latitude. ", data.earth.source, "NASA Earth fact sheet");
+    item("At a slower speed, the hour before sunset stretches to 1 hour divided by (1 minus your speed over the speed needed).");
+    item("Airliner: about 900 km/h, a Mach 0.85 cruise. ", vehicles[4].source, "Cruise speeds");
+    item("Concorde: about 2,180 km/h, a Mach 2.04 cruise. ", vehicles[5].source, "Flightradar24 on Concorde");
     item("Walking 5, cycling 20, driving 130 and high-speed rail 300 km/h are our own assumptions.");
     item("In " + data.eclipse.year + " a Concorde chased the shadow of a solar eclipse and saw " + data.eclipse.minutes + " minutes of totality. ", data.eclipse.source, "The 1973 eclipse flight");
     item("Your latitude is a guess from your device\u2019s time zone. We never ask for your location. ", data.latitudeSource, "IANA time zone table");
+    item("Every run starts 1 hour before sunset. The screen begins " + data.timeSpeedUp + " times faster than real life, then fast-forwards so each run takes " + RUN + " seconds. Heights in the sky are stretched.");
     item("The scene is staged on an equinox and follows the centre of the sun. It ignores refraction and hills.");
-    item("Next to a pole on an equinox the sun skims the horizon all day, which is why walking is enough there.");
+    item("Next to a pole on an equinox the sun skims the horizon all day, which is why walking is enough there, about 19 km from the pole.");
     item("It assumes you can keep going due west: no oceans, borders or fuel stops.");
-    item("Time runs " + data.timeSpeedUp + " times faster than real life, and heights in the sky are stretched to fit the screen.");
   }
 
   function input() {
     var press = null;
-    // Press on the sky or the button to chase. On the sky you can also drag up
-    // and down to change latitude, or swipe sideways to change vehicle.
     function down(event) {
-      if (press || event.button > 0) return;
-      press = { id: event.pointerId, x: event.clientX, y: event.clientY, gestures: event.currentTarget.id !== "hold", mode: "" };
-      try { event.currentTarget.setPointerCapture(press.id); } catch (e) {}
+      if (press !== null || event.button > 0) return;
+      if (state.mode !== "intro" && state.mode !== "ready" && state.mode !== "run") return;
+      press = event.pointerId;
       event.preventDefault();
       setHolding(true);
     }
-    function move(event) {
-      if (!press || event.pointerId !== press.id || !press.gestures) return;
-      var dx = event.clientX - press.x, dy = event.clientY - press.y;
-      if (!press.mode) {
-        if (Math.abs(dy) > 20 && Math.abs(dy) > Math.abs(dx) * 1.3) {
-          press.mode = "latitude";
-          press.y = event.clientY;
-          press.from = railAt(state.lat);
-        } else if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.3) {
-          press.mode = "vehicle";
-          step(dx < 0 ? 1 : -1);
-        }
-      } else if (press.mode === "latitude") {
-        travel(latitudeAt(Math.max(0, Math.min(1, press.from - (event.clientY - press.y) / 320))));
-      }
-    }
     function up(event) {
-      if (!press || event.pointerId !== press.id) return;
+      if (event.pointerId !== press) return;
       press = null;
+      // Held to the end: the next button is now under the finger, and the
+      // browser may click it as the finger lifts. That is not a choice.
+      if (state.mode === "done") strayUntil = performance.now() + 400;
       setHolding(false);
     }
+    window.addEventListener("pointerdown", function () { state.keyboard = false; }, true);
     [$("hold"), $("skyspace"), $("sky")].forEach(function (el) {
       el.addEventListener("pointerdown", down);
-      el.addEventListener("pointermove", move);
-      el.addEventListener("pointerup", up);
-      el.addEventListener("pointercancel", up);
       el.addEventListener("contextmenu", function (event) { event.preventDefault(); });
     });
+    // On the window, because the button goes away under your finger at the end.
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
     // A screen reader activates the button with a click and no pointer: toggle.
     $("hold").addEventListener("click", function (event) {
-      if (event.detail === 0 && !press) {
-        state.heldAt -= 1000;
+      if (event.detail === 0 && press === null) {
+        state.pressedAt -= 1000;
         setHolding(!state.holding);
       }
     });
 
-    // The rail: press or drag anywhere along it, without setting off.
+    var spaced = false;
+    var strayUntil = 0;
     var rail = null;
     function slide(event) {
       var box = $("track").getBoundingClientRect();
       travel(latitudeAt(Math.max(0, Math.min(1, (box.bottom - event.clientY) / box.height))));
     }
-    $("track").addEventListener("pointerdown", function (event) {
-      event.preventDefault();
-      event.stopPropagation();
-      rail = event.pointerId;
-      try { this.setPointerCapture(rail); } catch (e) {}
-      this.focus({ preventScroll: true });
-      slide(event);
+    // In the bonus, drag the rail or the sky itself.
+    [$("track"), $("skyspace")].forEach(function (el) {
+      el.addEventListener("pointerdown", function (event) {
+        if (state.mode !== "pole" || rail !== null) return;
+        event.preventDefault();
+        event.stopPropagation();
+        rail = event.pointerId;
+        try { el.setPointerCapture(rail); } catch (e) {}
+        slide(event);
+      });
+      el.addEventListener("pointermove", function (event) { if (event.pointerId === rail) slide(event); });
+      ["pointerup", "pointercancel"].forEach(function (name) {
+        el.addEventListener(name, function (event) {
+          if (event.pointerId === rail) { rail = null; announce(); }
+        });
+      });
     });
-    $("track").addEventListener("pointermove", function (event) { event.stopPropagation(); if (event.pointerId === rail) slide(event); });
-    ["pointerup", "pointercancel"].forEach(function (name) {
-      $("track").addEventListener(name, function (event) { event.stopPropagation(); rail = null; announce(); });
+
+    $("next").addEventListener("click", function () {
+      if (performance.now() >= strayUntil) next();
     });
-    $("win-label").addEventListener("pointerdown", function (event) { event.stopPropagation(); });
+    $("share").addEventListener("click", function () { share(this, tableText()); });
+    $("share-pole").addEventListener("click", function () {
+      share(this, "Outrun the Sunset: " + number((90 - state.lat) * KM_PER_DEGREE) + " km from the pole, you can walk and the sun never sets.");
+    });
+    $("to-pole").addEventListener("click", showPole);
+    $("to-table").addEventListener("click", showTable);
+    $("again").addEventListener("click", function () {
+      fade();
+      state.step = 0;
+      state.t = 0;
+      enter("ready");
+      set($("status"), status(performance.now()));
+      announce();
+    });
+    ["next", "share", "share-pole", "to-pole", "to-table", "again"].forEach(function (id) { keepSpace($(id)); });
 
-    $("where").addEventListener("click", function () { travel(here.lat); announce(); });
-    $("share").addEventListener("click", share);
-    keepSpace($("share"));
-    keepSpace($("where"));
-
-    // A focused button or link keeps Space for itself.
-    function spaceTaken(target) {
-      return target.id !== "hold" && (target.tagName === "A" || target.tagName === "BUTTON");
-    }
     document.addEventListener("keydown", function (event) {
       if (event.altKey || event.ctrlKey || event.metaKey) return;
+      state.keyboard = true;
       // Further down the page, keys scroll as usual.
       if (window.scrollY > $("stage").offsetHeight / 2) return;
       if (event.code === "Space") {
-        if (spaceTaken(event.target)) return;
+        var tag = event.target.tagName;
+        if (event.target.id !== "hold" && (tag === "A" || tag === "BUTTON")) return;
+        if (state.mode === "table" || state.mode === "pole") return;
         event.preventDefault();
-        if (!event.repeat) setHolding(true);
-      } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        if (event.repeat) return;
+        spaced = true;
+        if (state.mode === "done") next(); else setHolding(true);
+      } else if (state.mode === "pole" && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
         event.preventDefault();
-        step(event.key === "ArrowRight" ? 1 : -1);
-      } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
-        event.preventDefault();
-        nudge(event.key === "ArrowUp" ? 0.02 : -0.02);
+        travel(latitudeAt(Math.max(0, Math.min(1, railAt(state.lat) + (event.key === "ArrowUp" ? 0.02 : -0.02)))));
         announce();
       }
     });
     document.addEventListener("keyup", function (event) {
-      if (event.code !== "Space" || !state.holding || press) return;
+      // Only a Space that started here; on a button it must still click.
+      if (event.code !== "Space" || !spaced) return;
+      spaced = false;
       event.preventDefault();
-      setHolding(false);
+      if (state.holding && press === null) setHolding(false);
+      // Focus moves on only once the key is up, so it cannot click by itself.
+      if (state.mode === "done") $("next").focus({ preventScroll: true });
     });
     window.addEventListener("blur", function () { press = null; setHolding(false); });
   }
 
   function resize() {
     sky.layout($("skyspace").offsetTop, $("ground").offsetTop);
-    place();
     wake();
   }
 
   build();
   input();
-  state.h = start();
-  choose(state.vehicle);
+  enter("intro");
   resize();
   render(performance.now());
   window.addEventListener("resize", resize);
+  if (window.ResizeObserver) {
+    var watch = new ResizeObserver(resize);
+    watch.observe($("ground"));
+    watch.observe($("skyspace"));
+  }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(resize);
   document.addEventListener("visibilitychange", function () { last = 0; wake(); });
   new MutationObserver(function () { sky.readTheme(); wake(); })

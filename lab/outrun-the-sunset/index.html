@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Outrun the Sunset: how fast to stop the sun? | Avijit Gupta</title>
-<meta name="description" content="The sun is going down. How fast do you have to go to stop it? Hold to chase the sunset on foot, by train or on Concorde.">
+<title>Outrun the Sunset: how long can you hold it off? | Avijit Gupta</title>
+<meta name="description" content="The sun sets in one hour. How long can you hold it off on foot, by bike, car, train, jet or Concorde?">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#b35a17">
 <link rel="canonical" href="https://526avijitgupta.github.io/lab/outrun-the-sunset/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Outrun the Sunset">
-<meta property="og:description" content="The sun is going down. How fast do you have to go to stop it?">
+<meta property="og:description" content="The sun sets in one hour. How long can you hold it off?">
 <meta property="og:url" content="https://526avijitgupta.github.io/lab/outrun-the-sunset/">
 <meta property="og:image" content="https://526avijitgupta.github.io/lab/outrun-the-sunset/share.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -30,7 +30,7 @@
 <script defer src="game.js"></script>
 </head>
 <body>
-<main id="stage">
+<main id="stage" data-mode="intro">
   <canvas id="sky" aria-hidden="true"></canvas>
 
   <header class="col">
@@ -39,46 +39,50 @@
     <a class="about" href="#notes">Sources</a>
   </header>
 
-  <div class="col readouts">
-    <div class="readout">
-      <p class="label">You</p>
-      <p class="figure" id="you">0</p>
-      <p class="unit">km/h <span id="you-source"></span></p>
-    </div>
-    <div class="readout need">
-      <p class="label">To stop the sun</p>
-      <p class="figure" id="need">&#8212;</p>
-      <p class="unit">km/h &#183; <a id="need-source"></a></p>
-    </div>
+  <!-- What is happening, and the clock that is your score. -->
+  <div class="col top">
+    <p id="status">The sun sets in 1 hour. Hold to chase it.</p>
+    <p id="clock">&#8212;</p>
+    <p id="caption">&#160;</p>
   </div>
 
   <div class="col" id="skyspace">
-    <div id="rail">
+    <div id="rail" hidden>
       <span class="end pole" aria-hidden="true">Pole</span>
       <div id="track" role="slider" tabindex="0" aria-label="Latitude" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="89.9" aria-keyshortcuts="ArrowUp ArrowDown">
         <span class="bar"><span id="zone"></span><span id="knob"></span></span>
       </div>
       <span class="end equator" aria-hidden="true">Equator</span>
-      <span class="scale">
-        <span id="knob-label" aria-hidden="true"></span>
-        <a id="win-label" href="#notes"></a>
-      </span>
+      <span class="scale" aria-hidden="true"><span id="knob-label"></span></span>
     </div>
   </div>
 
   <div class="col ground" id="ground">
-    <p id="status">Hold to chase it.</p>
-    <div class="actions">
-      <button type="button" id="hold" aria-pressed="false" aria-keyshortcuts="Space">Hold</button>
-      <button type="button" id="share" hidden>Share</button>
-    </div>
-    <div class="vehicles" id="vehicles" role="group" aria-label="How you travel"></div>
-    <div class="fine">
-      <div id="facts">
-        <p><button type="button" id="where"></button> <span id="guess"></span></p>
-        <p>Time runs <a href="#notes" id="speed-up"></a> faster</p>
+    <!-- One run at a time: walking first, Concorde last. -->
+    <div id="play">
+      <div id="steps" aria-hidden="true"></div>
+      <p id="step"></p>
+      <div class="actions">
+        <button type="button" id="hold" aria-pressed="false" aria-keyshortcuts="Space"><span id="fill"></span><span id="hold-label">Hold</span></button>
+        <button type="button" id="next" class="primary" hidden></button>
       </div>
-      <p id="eclipse" hidden></p>
+      <p class="fine" id="fine"></p>
+    </div>
+
+    <!-- The result of all six. -->
+    <section id="table" aria-labelledby="table-title" hidden>
+      <h2 id="table-title" tabindex="-1"></h2>
+      <dl id="rows"></dl>
+      <button type="button" id="share" class="primary">Share</button>
+      <button type="button" id="to-pole" class="secondary">Can walking ever win?</button>
+      <button type="button" id="again" class="plain">Start again</button>
+    </section>
+
+    <!-- The bonus: drag to the pole. -->
+    <div id="pole" hidden>
+      <p class="fine" id="pole-fine"></p>
+      <button type="button" id="share-pole" class="primary">Share</button>
+      <button type="button" id="to-table" class="secondary">Back to the table</button>
     </div>
   </div>
 </main>
