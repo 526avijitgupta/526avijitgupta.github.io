@@ -1,0 +1,94 @@
+/* One reading column for every Gokarna page, not just the homepage. */
+html {
+  scrollbar-gutter: stable;
+}
+body {
+  --site-column: 44rem;
+  --site-width: min(calc(100% - 3rem), var(--site-column));
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+}
+
+/* The fixed header and in-flow content/footer share the same edges. */
+.header .header-nav {
+  position: relative;
+  width: var(--site-width);
+  max-width: var(--site-column);
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.header-nav .nav-title {
+  padding-left: 0;
+  flex-shrink: 0;
+}
+.header-nav .nav-links {
+  float: none;
+  margin-right: 0;
+}
+.header-nav .nav-hamburger-list {
+  top: 100%;
+  box-sizing: border-box;
+}
+.search-overlay .search-container {
+  max-width: var(--site-column);
+}
+
+main#content {
+  box-sizing: border-box;
+  width: var(--site-width);
+  max-width: var(--site-column);
+  min-width: 0;
+  margin: clamp(5.5rem, 9vw, 7rem) auto 0;
+  padding: 0;
+  flex: 1;
+}
+/* Override Gokarna's 75%-wide container on both articles and static pages. */
+main#content > .container {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+main#content > .container > .post-header-section > h1,
+main#content > .container > .list-title {
+  margin-top: 0;
+  line-height: 1.25;
+}
+main#content > .post.container:not(.enhanced-post) .post-content {
+  margin-top: 1.65rem;
+}
+main#content > .post.container:not(.enhanced-post) .post-content > :first-child {
+  margin-top: 0;
+}
+
+.footer {
+  position: static;
+  box-sizing: border-box;
+  width: var(--site-width);
+  max-width: var(--site-column);
+  margin: 2rem auto 0;
+  padding: 1.1rem 0 1.5rem;
+  text-align: left;
+  border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  overflow: visible;
+}
+.footer span {
+  display: inline;
+  font-weight: 400;
+}
+
+@media (max-width: 520px) {
+  body { --site-width: calc(100% - 2.5rem); }
+  main#content { margin-top: 5.25rem; }
+}
