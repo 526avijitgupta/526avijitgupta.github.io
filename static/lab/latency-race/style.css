@@ -1,0 +1,66 @@
+@font-face { font-family: Lato; font-weight: 400; font-display: swap; src: url(/fonts/Lato-Regular.woff2) format("woff2"); }
+@font-face { font-family: Lato; font-weight: 700; font-display: swap; src: url(/fonts/Lato-Bold.woff2) format("woff2"); }
+
+:root { color-scheme: light; --bg: #ffffff; --text: #000000; --surface: #dddddd; --muted: #696969; --accent: #ff4d4d; }
+:root[data-theme="dark"] { color-scheme: dark; --bg: #22272e; --text: #ffffff; --surface: #2d333b; --muted: #a9a9a9; }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 400 1rem/1.45 Lato, sans-serif; }
+main { max-width: 44rem; margin: 0 auto; padding: 0.25rem 1rem 2rem; }
+h1 { font-size: 1.75rem; line-height: 1.2; margin: 0.25rem 0; }
+h2 { font-size: 1rem; margin: 0; }
+p { margin: 0; }
+a { color: inherit; text-underline-offset: 0.15em; }
+.back { display: inline-flex; align-items: center; min-height: 44px; }
+.lede { margin-bottom: 1rem; }
+.muted { color: var(--muted); }
+
+.status { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 0.5rem; }
+#marks { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.mark { width: 12px; height: 12px; border: 2px solid var(--muted); }
+.mark.right { background: var(--text); border-color: var(--text); }
+.mark.wrong { border-color: var(--text); background: linear-gradient(45deg, transparent 40%, var(--text) 40% 60%, transparent 60%); }
+
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible, textarea:focus-visible, h2:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+button:active:not([aria-disabled="true"]) { transform: scale(0.99); }
+
+.pick { display: block; width: 100%; min-height: 44px; padding: 0.625rem 0.75rem 0.75rem; text-align: left; background: var(--bg); border: 2px solid var(--surface); border-radius: 6px; }
+@media (hover: hover) { .pick:not([aria-disabled="true"]):hover { border-color: var(--text); } }
+.pick[aria-disabled="true"] { cursor: default; }
+.lane.chosen .pick { border-color: var(--text); }
+.label { display: block; font-weight: 700; min-height: 2.9em; }
+.tags { display: flex; justify-content: space-between; min-height: 1.45rem; font-size: 0.875rem; }
+.tag { visibility: hidden; }
+.tag.first { font-weight: 700; margin-left: auto; border-bottom: 3px solid var(--accent); }
+.lane.chosen .yours, .lane.won .first { visibility: visible; }
+.track { display: block; height: 14px; margin-top: 0.375rem; background: var(--surface); overflow: hidden; }
+.bar { display: block; height: 100%; background: var(--muted); transform-origin: left; transform: scaleX(0); }
+.lane.won .bar { background: var(--accent); }
+.meta { min-height: 1.75rem; margin: 0.25rem 0 0.5rem; font-size: 0.875rem; color: var(--muted); }
+.meta strong { color: var(--text); font-size: 1rem; margin-right: 0.5rem; font-variant-numeric: tabular-nums; }
+/* Inline padding grows the tap target to 44px without moving anything. */
+.meta a { padding: 0.85rem 0; }
+
+#reveal { visibility: hidden; }
+#reveal.shown { visibility: visible; }
+#verdict { font-size: 1.25rem; font-weight: 700; }
+#note { font-size: 0.875rem; margin: 0.25rem 0 0.75rem; }
+
+.action { min-height: 48px; padding: 0.5rem 1.25rem; background: var(--bg); border: 2px solid var(--text); border-radius: 6px; font-weight: 700; }
+.action.primary { background: var(--accent); border-color: var(--accent); color: #000000; }
+#next { width: 100%; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 1rem 0; }
+#score { font-size: 2.5rem; line-height: 1.2; }
+textarea { width: 100%; font: inherit; color: inherit; background: var(--bg); border: 2px solid var(--surface); padding: 0.5rem; }
+#answers { padding: 0; margin: 0; list-style: none; }
+#answers li { border-top: 1px solid var(--surface); padding: 0.75rem 0; }
+#answers .outcome { font-size: 0.875rem; color: var(--muted); }
+#answers ul { padding: 0; margin: 0.25rem 0 0; list-style: none; font-size: 0.875rem; }
+#answers li li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; border: 0; padding: 0; }
+#answers a { display: flex; flex: 0 0 6.5rem; align-items: center; justify-content: flex-end; min-height: 44px; text-align: right; }
+
+footer { font-size: 0.875rem; margin-top: 1.5rem; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

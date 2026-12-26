@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Latency race | Avijit Gupta</title>
+<meta name="description" content="Two operations, one question: which finishes first? Five a day, every number sourced.">
+<!-- Unlisted while being tested. Remove this line when the site links here. -->
+<meta name="robots" content="noindex">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Latency race">
+<meta property="og:description" content="Two operations, one question: which finishes first?">
+<meta property="og:url" content="https://526avijitgupta.github.io/lab/latency-race/">
+<meta property="og:image" content="https://526avijitgupta.github.io/lab/latency-race/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect y='3' width='16' height='4' fill='%23ff4d4d'/%3E%3Crect y='10' width='8' height='4' fill='%23696969'/%3E%3C/svg%3E">
+<link rel="preload" href="/fonts/Lato-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/Lato-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<script>
+  let theme;
+  try { theme = localStorage.getItem("theme-preference"); } catch (e) {}
+  if (theme !== "light" && theme !== "dark") {
+    theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+  document.documentElement.dataset.theme = theme;
+</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <nav><a class="back" href="/">&#8592; Avijit Gupta</a></nav>
+  <h1>Latency race</h1>
+  <p class="lede">Which finishes first? Pick one, then watch them race.</p>
+
+  <section id="game" aria-labelledby="progress">
+    <div class="status">
+      <h2 id="progress"></h2>
+      <span id="marks" aria-hidden="true"></span>
+    </div>
+    <div class="lane">
+      <button type="button" class="pick" aria-keyshortcuts="1">
+        <span class="label"></span>
+        <span class="tags"><span class="tag yours">Your pick</span> <span class="tag first">Finished first</span></span>
+        <span class="track" aria-hidden="true"><span class="bar"></span></span>
+      </button>
+      <p class="meta"></p>
+    </div>
+    <div class="lane">
+      <button type="button" class="pick" aria-keyshortcuts="2">
+        <span class="label"></span>
+        <span class="tags"><span class="tag yours">Your pick</span> <span class="tag first">Finished first</span></span>
+        <span class="track" aria-hidden="true"><span class="bar"></span></span>
+      </button>
+      <p class="meta"></p>
+    </div>
+    <div id="reveal">
+      <p id="verdict"></p>
+      <p id="margin"></p>
+      <p id="note" class="muted"></p>
+      <button type="button" id="next" class="action primary">Next</button>
+    </div>
+  </section>
+
+  <section id="result" aria-labelledby="score" hidden>
+    <h2 id="score" tabindex="-1"></h2>
+    <p id="summary" class="muted"></p>
+    <div class="actions">
+      <button type="button" id="copy" class="action primary">Copy result</button>
+      <button type="button" id="practice" class="action">Practice all questions</button>
+      <button type="button" id="today" class="action">Back to the daily five</button>
+    </div>
+    <textarea id="share-text" rows="4" readonly hidden aria-label="Your result, ready to copy"></textarea>
+    <ol id="answers"></ol>
+  </section>
+
+  <footer class="muted">Timings are rounded, typical figures, so your hardware will differ. The bars are to scale: the slower one always takes 2 seconds.</footer>
+
+  <p id="live" class="sr-only" aria-live="polite"></p>
+  <noscript><p>This game needs JavaScript.</p></noscript>
+</main>
+<script src="questions.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
