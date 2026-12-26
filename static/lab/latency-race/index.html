@@ -14,8 +14,6 @@
 <meta property="og:image" content="https://526avijitgupta.github.io/lab/latency-race/share.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect y='3' width='16' height='4' fill='%23ff4d4d'/%3E%3Crect y='10' width='8' height='4' fill='%23696969'/%3E%3C/svg%3E">
-<link rel="preload" href="/fonts/Lato-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/fonts/Lato-Bold.woff2" as="font" type="font/woff2" crossorigin>
 <script>
   let theme;
   try { theme = localStorage.getItem("theme-preference"); } catch (e) {}
@@ -25,19 +23,24 @@
   document.documentElement.dataset.theme = theme;
 </script>
 <link rel="stylesheet" href="style.css">
+<script defer src="questions.js" fetchpriority="high"></script>
+<script defer src="game.js" fetchpriority="high"></script>
 </head>
 <body>
 <main>
   <nav><a class="back" href="/">&#8592; Avijit Gupta</a></nav>
   <h1>Latency race</h1>
-  <p class="lede">Which finishes first? Tap your pick.</p>
 
-  <section id="game" aria-labelledby="progress">
+  <section id="game" aria-labelledby="progress" hidden>
+    <p class="lede">Which finishes first? Pick one to race.</p>
     <div class="status">
       <h2 id="progress"></h2>
       <p class="hud">Score <strong id="points">0</strong></p>
     </div>
-    <div class="marks" id="marks" aria-hidden="true"></div>
+    <div class="status">
+      <div class="marks" id="marks" aria-hidden="true"></div>
+      <p class="reward" id="reward"></p>
+    </div>
     <div class="lane">
       <button type="button" class="pick" aria-keyshortcuts="1">
         <span class="row"><span class="label"></span><span class="key" aria-hidden="true">1</span></span>
@@ -55,16 +58,17 @@
       </button>
       <p class="meta"></p>
     </div>
-    <div id="reveal">
+    <div id="reveal" hidden>
       <p class="verdict"><span id="icon" class="mark" aria-hidden="true"></span> <span id="verdict"></span> <span id="gain"></span></p>
       <p id="margin"></p>
       <p id="note" class="muted"></p>
       <button type="button" id="next" class="action primary">Next</button>
     </div>
+    <button type="button" class="back" id="exit" hidden>Back to the daily five</button>
   </section>
 
   <section id="result" aria-labelledby="score" hidden>
-    <h2 id="score" tabindex="-1"></h2>
+    <h2 id="score" tabindex="-1" aria-describedby="rank summary"></h2>
     <p id="rank"></p>
     <div class="marks big" id="result-marks" aria-hidden="true"></div>
     <dl id="stats">
@@ -75,6 +79,7 @@
     <p id="summary" class="muted"></p>
     <div class="actions">
       <button type="button" id="copy" class="action primary">Copy result</button>
+      <button type="button" id="retry" class="action" hidden></button>
       <button type="button" id="practice" class="action">Practice all questions</button>
       <button type="button" id="today" class="action">Back to the daily five</button>
     </div>
@@ -82,12 +87,10 @@
     <ol id="answers"></ol>
   </section>
 
-  <footer class="muted">Timings are rounded, typical figures, so your hardware will differ. The bars are to scale: the slower one always takes 2 seconds.</footer>
+  <footer class="muted">Timings are rounded estimates and can vary by hardware. <span id="scale"></span></footer>
 
   <p id="live" class="sr-only" aria-live="polite"></p>
   <noscript><p>This game needs JavaScript.</p></noscript>
 </main>
-<script src="questions.js"></script>
-<script src="game.js"></script>
 </body>
 </html>
