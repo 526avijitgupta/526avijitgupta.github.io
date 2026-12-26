@@ -28,43 +28,43 @@
 </head>
 <body>
 <main>
-  <nav><a class="back" href="/">&#8592; Avijit Gupta</a></nav>
-  <h1>Latency race</h1>
+  <header>
+    <a class="back" href="/" aria-label="Back to Avijit Gupta">&#8592;</a>
+    <h1>Latency race</h1>
+    <p id="hud" hidden><strong id="points">0</strong> pts</p>
+  </header>
 
   <section id="game" aria-labelledby="progress" hidden>
-    <p class="lede">Which finishes first? Pick one to race.</p>
-    <div class="status">
-      <h2 id="progress"></h2>
-      <p class="hud">Score <strong id="points">0</strong></p>
-    </div>
-    <div class="status">
-      <div class="marks" id="marks" aria-hidden="true"></div>
-      <p class="reward" id="reward"></p>
+    <div class="marks" id="marks" aria-hidden="true"></div>
+    <h2 id="progress" class="sr-only"></h2>
+    <p class="mode" id="mode" hidden></p>
+    <div class="slot">
+      <p id="ask"><span class="touch">Tap</span><span class="mouse">Click</span> the faster one</p>
+      <p id="said" hidden><span id="verdict"></span> <span id="gain"></span></p>
     </div>
     <div class="lane">
       <button type="button" class="pick" aria-keyshortcuts="1">
-        <span class="row"><span class="label"></span><span class="key" aria-hidden="true">1</span></span>
-        <span class="row readout"><span class="clock" aria-hidden="true"></span><span class="chip yours">Your pick</span><span class="chip place"></span></span>
-        <span class="track" aria-hidden="true"><span class="bar"></span></span>
+        <span class="head"><span class="what"><span class="name"></span><span class="detail"></span></span><span class="clock"></span></span>
+        <span class="track" aria-hidden="true"><span class="trail"></span><span class="run"><span class="runner"></span></span><svg class="finish" viewBox="0 0 8 32" preserveAspectRatio="xMidYMid slice"><path d="M0 0h4v4H0zM4 4h4v4H4zM0 8h4v4H0zM4 12h4v4H4zM0 16h4v4H0zM4 20h4v4H4zM0 24h4v4H0zM4 28h4v4H4z"/></svg></span>
+        <span class="sr-only said"></span>
       </button>
-      <p class="meta"></p>
+      <span class="badge" aria-hidden="true"></span>
+      <p class="source"></p>
     </div>
-    <p class="vs" aria-hidden="true">vs</p>
     <div class="lane">
       <button type="button" class="pick" aria-keyshortcuts="2">
-        <span class="row"><span class="label"></span><span class="key" aria-hidden="true">2</span></span>
-        <span class="row readout"><span class="clock" aria-hidden="true"></span><span class="chip yours">Your pick</span><span class="chip place"></span></span>
-        <span class="track" aria-hidden="true"><span class="bar"></span></span>
+        <span class="head"><span class="what"><span class="name"></span><span class="detail"></span></span><span class="clock"></span></span>
+        <span class="track" aria-hidden="true"><span class="trail"></span><span class="run"><span class="runner"></span></span><svg class="finish" viewBox="0 0 8 32" preserveAspectRatio="xMidYMid slice"><path d="M0 0h4v4H0zM4 4h4v4H4zM0 8h4v4H0zM4 12h4v4H4zM0 16h4v4H0zM4 20h4v4H4zM0 24h4v4H0zM4 28h4v4H4z"/></svg></span>
+        <span class="sr-only said"></span>
       </button>
-      <p class="meta"></p>
+      <span class="badge" aria-hidden="true"></span>
+      <p class="source"></p>
     </div>
     <div id="reveal" hidden>
-      <p class="verdict"><span id="icon" class="mark" aria-hidden="true"></span> <span id="verdict"></span> <span id="gain"></span></p>
       <p id="margin"></p>
       <p id="note" class="muted"></p>
       <button type="button" id="next" class="action primary">Next</button>
     </div>
-    <button type="button" class="back" id="exit" hidden>Back to the daily five</button>
   </section>
 
   <section id="result" aria-labelledby="score" hidden>
@@ -78,16 +78,19 @@
     </dl>
     <p id="summary" class="muted"></p>
     <div class="actions">
-      <button type="button" id="copy" class="action primary">Copy result</button>
+      <button type="button" id="more" class="action primary">Play 5 more</button>
+      <button type="button" id="copy" class="action">Share result</button>
       <button type="button" id="retry" class="action" hidden></button>
-      <button type="button" id="practice" class="action">Practice all questions</button>
-      <button type="button" id="today" class="action">Back to the daily five</button>
+      <button type="button" id="today" class="action">Today's result</button>
     </div>
     <textarea id="share-text" rows="4" readonly hidden aria-label="Your result, ready to copy"></textarea>
-    <ol id="answers"></ol>
+    <details id="review">
+      <summary>See the answers</summary>
+      <ol id="answers"></ol>
+    </details>
   </section>
 
-  <footer class="muted">Timings are rounded estimates and can vary by hardware. <span id="scale"></span></footer>
+  <footer class="muted">Typical figures. Your hardware will differ.</footer>
 
   <p id="live" class="sr-only" aria-live="polite"></p>
   <noscript><p>This game needs JavaScript.</p></noscript>
