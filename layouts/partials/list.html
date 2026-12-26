@@ -1,12 +1,16 @@
 {{ $isBlog := and (eq .Kind "section") (eq .Section "posts") }}
-<div class="container list-posts">
+<div class="container list-posts post-archive">
     <h1 class="list-title">{{ if $isBlog }}Blog{{ else }}{{ .Title }}{{ end }}</h1>
     {{ if $isBlog }}<p class="archive-tags"><a href="{{ "tags/" | relURL }}">Browse by tag</a></p>{{ end }}
     {{ range (where .Pages "Type" "post").GroupByDate "2006" }}
         <section>
             <h2 class="posts-year">{{ .Key }}</h2>
             {{ range .Pages }}
-                {{ partial "list-posts.html" . }}
+                <article class="archive-entry">
+                    <h3><a href="{{ .RelPermalink }}">{{ .Title | markdownify }}</a></h3>
+                    {{ with .Description }}<p class="post-summary">{{ . }}</p>{{ end }}
+                    {{ partial "post-meta.html" . }}
+                </article>
             {{ end }}
         </section>
     {{ end }}
