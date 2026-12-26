@@ -1,9 +1,9 @@
 ---
-title: "A used thin client, an AI pair programmer, and what survived"
+title: "Building My Smart Home with Home Assistant"
 date: 2026-12-26
 type: post
 featured: true
-description: "Six weeks of building a smart home with Claude: what I kept, what I deleted, and what I refused to automate"
+description: "Six weeks with Claude: what I kept, what I deleted, and what I refused to automate"
 image: "/images/ha/home.png"
 tags: ["home-assistant", "self-hosted", "ai", "developer-workflow"]
 ---

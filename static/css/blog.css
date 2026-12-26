@@ -1,12 +1,4 @@
 /* Typography and spacing shared by the blog archive and articles. */
-main#content > .blog-archive,
-main#content > .enhanced-post {
-  display: block;
-  width: 100%;
-  max-width: 44rem;
-  box-sizing: border-box;
-  margin-inline: auto;
-}
 .archive-heading {
   display: flex;
   align-items: baseline;
@@ -68,7 +60,6 @@ main#content > .enhanced-post {
   content: "·";
   margin-right: 0.8em;
 }
-.entry-kind { font-weight: 700; }
 .enhanced-post .post-header-section h1 { line-height: 1.25; }
 .enhanced-post .article-meta {
   color: color-mix(in srgb, currentColor 74%, transparent);

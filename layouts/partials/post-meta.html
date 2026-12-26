@@ -4,5 +4,4 @@
 <div class="entry-meta">
     {{ if $displayDate }}<time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format (site.Params.dateFormat | default "January 2006") }}</time>{{ end }}
     {{ if site.Params.DisplayReadingTime }}<span>{{ .ReadingTime }} min read</span>{{ end }}
-    {{ if .Params.note }}<span class="entry-kind">Note</span>{{ end }}
 </div>

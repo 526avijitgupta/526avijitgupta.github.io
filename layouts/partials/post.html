@@ -30,7 +30,6 @@
               {{ end }}
 
               <time datetime="{{ .Date.Format "2006-01-02" }}">{{ dateFormat (or .Site.Params.dateFormat "January 2, 2006") .Date }}</time>
-              {{ if .Params.note }} · <span class="entry-kind">Note</span>{{ end }}
 
               {{ if lt .Date .Lastmod }}
                   | Updated {{ dateFormat (or .Site.Params.dateFormat "January 2, 2006") .Lastmod }}

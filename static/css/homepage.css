@@ -1,41 +1,6 @@
-/* Keep the site's homepage in the same compact reading column. */
-body:has(.home-about) {
-  --home-column: 44rem;
-  --home-width: min(calc(100% - 3rem), var(--home-column));
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  min-height: 100vh;
-  margin: 0;
-}
-
-body:has(.home-about) .header .header-nav {
-  width: var(--home-width);
-  margin: 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-body:has(.home-about) .header-nav .nav-title {
-  padding-left: 0;
-  flex-shrink: 0;
-}
-body:has(.home-about) .header-nav .nav-links {
-  float: none;
-  margin-right: 0;
-}
-
-body:has(.home-about) main#content {
-  box-sizing: border-box;
-  width: var(--home-width);
-  max-width: var(--home-column);
-  margin: clamp(5.5rem, 9vw, 7rem) auto 0;
-  padding: 0;
-  flex: 1;
-}
-
-body:has(.home-about) .home-about,
-body:has(.home-about) .gk-social-icons {
+/* Homepage-specific styling; the common shell is in site-layout.css. */
+.home-about,
+.gk-social-icons {
   text-align: left;
 }
 .home-about h1 {
@@ -49,10 +14,10 @@ body:has(.home-about) .gk-social-icons {
   font-size: 1.05rem;
   line-height: 1.5;
 }
-body:has(.home-about) .gk-social-icons {
+.gk-social-icons {
   margin: 1.1rem 0 2.8rem;
 }
-body:has(.home-about) .gk-social-icons-list {
+.gk-social-icons-list {
   display: flex;
   align-items: center;
   gap: 0.8rem;
@@ -60,13 +25,13 @@ body:has(.home-about) .gk-social-icons-list {
   padding: 0;
   text-align: left;
 }
-body:has(.home-about) .gk-social-icons-list .gk-social-icon {
+.gk-social-icons-list .gk-social-icon {
   width: 21px;
   height: 21px;
   margin: 0;
 }
-body:has(.home-about) .gk-social-icon svg,
-body:has(.home-about) .gk-social-icon img {
+.gk-social-icon svg,
+.gk-social-icon img {
   display: block;
   width: 21px;
   height: 21px;
@@ -121,26 +86,6 @@ body:has(.home-about) .gk-social-icon img {
 .featured-post .entry-meta { margin-top: 0.9rem; }
 .home-posts { box-sizing: border-box; }
 
-body:has(.home-about) .footer {
-  position: static;
-  box-sizing: border-box;
-  width: var(--home-width);
-  margin: 0 auto;
-  padding: 1.1rem 0 1.5rem;
-  text-align: left;
-  border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem 1rem;
-  overflow: visible;
-}
-body:has(.home-about) .footer span {
-  display: inline;
-  font-weight: 400;
-}
-
 @media (max-width: 520px) {
-  body:has(.home-about) { --home-width: calc(100% - 2.5rem); }
-  body:has(.home-about) main#content { margin-top: 5.25rem; }
   .featured-post h3 { font-size: 1.25rem; }
 }
