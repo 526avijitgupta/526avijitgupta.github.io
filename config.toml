@@ -9,8 +9,9 @@ pygmentsStyle = "monokai"
 
 [params]
   footer = "Avijit Gupta"
-  description = "A personal space for projects, experiments and notes."
-  customHeadHTML = '<link rel="stylesheet" href="/css/homepage.css">'
+  description = "Software engineer based in Berlin. A place to share what I build and learn."
+  customHeadHTML = '<link rel="stylesheet" href="/css/site-layout.css"><link rel="stylesheet" href="/css/homepage.css"><link rel="stylesheet" href="/css/blog.css">'
+  displayReadingTime = true
   dateFormat = "January 2006"
   showPostsOnHomePage = "recent"
   numberPostsOnHomePage = 3
@@ -42,9 +43,9 @@ pygmentsStyle = "monokai"
     weight = 3
 
   [[menu.main]]
-    identifier = "tags"
-    name = "Tags"
-    url = "/tags/"
+    identifier = "about"
+    name = "About"
+    url = "/about/"
     weight = 4
 
 [outputs]

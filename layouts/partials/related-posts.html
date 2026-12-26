@@ -1,0 +1,20 @@
+{{ $current := . }}
+{{ $matches := slice }}
+{{ with .Params.tags }}
+    {{ range where site.RegularPages "Type" "post" }}
+        {{ $shared := intersect (.Params.tags | default slice) $current.Params.tags }}
+        {{ if and (ne .RelPermalink $current.RelPermalink) (gt (len $shared) 0) }}
+            {{ $matches = $matches | append (dict "page" . "score" (len $shared)) }}
+        {{ end }}
+    {{ end }}
+{{ end }}
+{{ with $matches }}
+<section class="related-posts" aria-labelledby="related-title">
+    <h2 id="related-title">Related posts</h2>
+    {{ range first 3 (sort . "score" "desc") }}
+        {{ with .page }}
+            {{ partial "list-posts.html" . }}
+        {{ end }}
+    {{ end }}
+</section>
+{{ end }}

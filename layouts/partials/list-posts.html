@@ -1,0 +1,5 @@
+<article class="post-entry">
+    <h3 class="post-entry-title"><a class="post-link" href="{{ .RelPermalink }}">{{ .Title | markdownify }}</a></h3>
+    {{ with .Description }}<p class="post-summary">{{ . }}</p>{{ end }}
+    {{ partial "post-meta.html" . }}
+</article>
