@@ -18,7 +18,7 @@ pygmentsStyle = "monokai"
 
   socialIcons = [
     {name = "github", url = "https://github.com/526avijitgupta"},
-    {name = "twitter", url = "https://twitter.com/526avijit"},
+    {name = "linkedin", url = "https://www.linkedin.com/in/526avijit/"},
     {name = "rss", url = "/index.xml"}
   ]
 
