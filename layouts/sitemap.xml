@@ -6,7 +6,8 @@
     <lastmod>{{ safeHTML (.Lastmod.Format "2006-01-02T15:04:05-07:00") }}</lastmod>{{ end }}
   </url>{{ end }}{{ end }}
   <!-- Experiments are static files, which Hugo doesn't list by itself. -->
+  {{ range hugo.Data.experiments }}
   <url>
-    <loc>{{ "lab/latency-race/" | absURL }}</loc>
-  </url>
+    <loc>{{ .url | absURL }}</loc>
+  </url>{{ end }}
 </urlset>

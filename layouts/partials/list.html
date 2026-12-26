@@ -8,7 +8,6 @@
             {{ range .Pages }}
                 <article class="archive-entry">
                     <h3><a href="{{ .RelPermalink }}">{{ .Title | markdownify }}</a></h3>
-                    {{ with .Description }}<p class="post-summary">{{ . }}</p>{{ end }}
                     {{ partial "post-meta.html" . }}
                 </article>
             {{ end }}

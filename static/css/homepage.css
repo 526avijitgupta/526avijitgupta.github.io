@@ -1,76 +1,18 @@
-/* Homepage-only shell: this stylesheet is loaded exclusively on the home page. */
-html {
-  scrollbar-gutter: stable;
-}
-body {
-  /* Use Gokarna’s native maximum reading width (810px). */
-  --site-column: var(--container-width, 810px);
-  --site-width: min(calc(100% - 3rem), var(--site-column));
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  min-height: 100vh;
-  min-height: 100dvh;
-  margin: 0;
-}
-
-/* The fixed header and in-flow content/footer share the same edges. */
-.header .header-nav {
-  position: relative;
-  width: var(--site-width);
-  max-width: var(--site-column);
-  margin: 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.header-nav .nav-title {
-  padding-left: 0;
-  flex-shrink: 0;
-}
-.header-nav .nav-links {
-  float: none;
-  margin-right: 0;
-}
-.header-nav .nav-hamburger-list {
-  top: 100%;
-  box-sizing: border-box;
-}
-.search-overlay .search-container {
-  max-width: var(--site-column);
-}
-
+/* Keep the original reading column without overriding Gokarna's shared shell. */
 main#content {
   box-sizing: border-box;
-  width: var(--site-width);
-  max-width: var(--site-column);
+  width: min(calc(100vw - 3rem), var(--container-width, 810px));
+  max-width: 100%;
   min-width: 0;
   margin: clamp(5.5rem, 9vw, 7rem) auto 0;
   padding: 0;
-  flex: 1;
-}
-.footer {
-  position: static;
-  box-sizing: border-box;
-  width: var(--site-width);
-  max-width: var(--site-column);
-  margin: 2rem auto 0;
-  padding: 1.1rem 0 1.5rem;
-  text-align: left;
-  border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem 1rem;
-  overflow: visible;
-}
-.footer span {
-  display: inline;
-  font-weight: 400;
 }
 
 @media (max-width: 520px) {
-  body { --site-width: calc(100% - 2.5rem); }
-  main#content { margin-top: 5.25rem; }
+  main#content {
+    width: calc(100vw - 2.5rem);
+    margin-top: 5.25rem;
+  }
 }
 
 /* Original home introduction, social links and featured cards. */

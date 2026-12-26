@@ -1,0 +1,9 @@
+- title: "Latency race"
+  description: "Which finishes first? Test your intuition about CPU, disk, network, Kafka and database latency in a daily quiz."
+  url: "/lab/latency-race/"
+  action: "Play now"
+  image:
+    src: "/images/latency-race/play.jpg"
+    alt: "Latency race in play, with a choice between sunlight and the Kafka poll limit."
+    width: 704
+    height: 464
