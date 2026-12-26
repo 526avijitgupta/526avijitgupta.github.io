@@ -27,13 +27,14 @@ main#content { margin-top: clamp(5.5rem, 9vw, 7rem); }
 .gk-social-icons .gk-social-icons-list {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  margin: 0;
+  gap: 0;
+  /* Lines the first glyph up with the text: half of (40px box - 21px icon). */
+  margin: 0 0 0 -9.5px;
   padding: 0;
   text-align: left;
 }
 .gk-social-icons-list .gk-social-icon {
-  width: 44px;
+  width: 40px;
   height: 44px;
   margin: 0;
 }
