@@ -48,7 +48,7 @@
     </div>
 
     <div class="post-content">
-        {{ $headings := len (findRE "<li>" .TableOfContents) }}
+        {{ $headings := len (findRE "<a href=" .TableOfContents) }}
         {{ $showTOC := ge $headings 4 }}
         {{ if isset .Params "showtableofcontents" }}
             {{ $showTOC = .Params.ShowTableOfContents }}
