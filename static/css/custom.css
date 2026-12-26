@@ -1,0 +1,60 @@
+/* Gokarna owns the layout, typography, navigation, footer and colour palette.
+   Keep only styles for features not supported by the upstream theme. */
+
+/* Social icons: retain generous tap targets and the existing spacing. */
+.gk-social-icons-list .gk-social-icon {
+  width: 44px;
+  height: 44px;
+  margin: 0 6px;
+  vertical-align: middle;
+}
+.gk-social-icon a {
+  display: grid;
+  place-items: center;
+  height: 100%;
+}
+.gk-social-icon svg, .gk-social-icon img { width: 24px; height: 24px; }
+
+/* Additional archive metadata and tag navigation. */
+.archive-tags { text-align: center; }
+.list-posts .post-summary { margin: 0.35rem 0 0; }
+@media (max-width: 820px) {
+  .post-title .post-link { width: auto; }
+}
+
+/* Inline contents instead of Gokarna's desktop-only sidebar. */
+.enhanced-post.container { display: block; }
+.article-toc { margin-bottom: 2rem; }
+.article-toc summary { cursor: pointer; font-weight: 700; }
+.related-posts { margin-top: 3rem; }
+
+/* Preserve the accessible copy-code control on technical articles. */
+.copy-code { margin: 1.25rem 0; }
+.copy-code-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+.copy-code-status { font-size: 0.8em; }
+.copy-code-button {
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  color: inherit;
+  font: inherit;
+  font-size: 0.82em;
+  cursor: pointer;
+  min-height: 44px;
+  padding: 0.4rem 0.7rem;
+}
+.copy-code > pre { margin-top: 0.35rem; }
+.gk-social-icon a:focus-visible,
+.copy-code-button:focus-visible,
+.article-toc summary:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
