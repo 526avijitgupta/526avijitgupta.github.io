@@ -3,7 +3,8 @@ html {
   scrollbar-gutter: stable;
 }
 body {
-  --site-column: 44rem;
+  /* Use Gokarna’s native maximum reading width (810px). */
+  --site-column: var(--container-width, 810px);
   --site-width: min(calc(100% - 3rem), var(--site-column));
   box-sizing: border-box;
   display: flex;

@@ -13,8 +13,6 @@ pygmentsStyle = "monokai"
   customHeadHTML = '<link rel="stylesheet" href="/css/site-layout.css"><link rel="stylesheet" href="/css/homepage.css"><link rel="stylesheet" href="/css/blog.css">'
   displayReadingTime = true
   dateFormat = "January 2006"
-  showPostsOnHomePage = "recent"
-  numberPostsOnHomePage = 3
   metaKeywords = ["blog", "gokarna", "hugo", "software", "avijit"]
 
   socialIcons = [
