@@ -76,12 +76,13 @@ window.OTSSky = function (canvas) {
     box.radius = Math.max(22, Math.min(34, Math.min(box.w, 704) * 0.075));
   }
 
-  // Screen position of the sun. The height axis is stretched so a few degrees
-  // fill the screen; the path still flattens as you move towards a pole.
-  function place(h, lat, south) {
-    var up = Math.max(box.horizon - box.top - box.radius * 1.5, 60) / 6.2;
+  // Screen position of the sun. "top" is the height in degrees that reaches the
+  // top of the sky, so the height axis is stretched to fill the screen; the path
+  // still flattens as you move towards a pole.
+  function place(h, lat, south, top) {
+    var up = Math.max(box.horizon - box.top - box.radius * 1.4, 40) / top;
     var sin = Math.sin(lat * RAD);
-    var along = Math.min(up, Math.min(box.w, 704) * 0.4 / (10 * sin + 0.001));
+    var along = Math.min(up, Math.min(box.w, 704) * 0.36 / (15 * sin + 0.001));
     return {
       x: box.w / 2 + (south ? -1 : 1) * h * sin * along,
       y: box.horizon - height(h, lat) * up
@@ -97,7 +98,7 @@ window.OTSSky = function (canvas) {
   // Where the sun would be if you had stood still.
   function ghost(scene, sun) {
     if (scene.ghost === null) return;
-    var p = place(scene.ghost, scene.lat, scene.south);
+    var p = place(scene.ghost, scene.lat, scene.south, scene.top);
     var r = box.radius;
     var apart = Math.hypot(p.x - sun.x, p.y - sun.y);
     if (apart < 10) return;
@@ -112,7 +113,7 @@ window.OTSSky = function (canvas) {
       ctx.fillStyle = "#ffffff";
       ctx.font = "700 12px Lato, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("if you stood still", Math.max(50, Math.min(box.w - 50, p.x)), p.y + r + 16);
+      ctx.fillText("standing still", Math.max(50, Math.min(box.w - 50, p.x)), p.y + r + 16);
     }
   }
 
@@ -141,7 +142,7 @@ window.OTSSky = function (canvas) {
     var sunHeight = height(scene.h, scene.lat);
     var sky = colourAt(sunHeight);
     var ground = [0, 1, 2].map(function (k) { return Math.round(sky[k] * 0.62); });
-    var sun = place(scene.h, scene.lat, scene.south);
+    var sun = place(scene.h, scene.lat, scene.south, scene.top);
     var r = box.radius;
 
     ctx.fillStyle = css(sky);
@@ -152,9 +153,9 @@ window.OTSSky = function (canvas) {
     ctx.lineWidth = 1.5;
     ctx.setLineDash([2, 8]);
     ctx.beginPath();
-    for (var a = -10; a <= 0; a += 1) {
-      var p = place(a, scene.lat, scene.south);
-      if (a === -10) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+    for (var a = -15; a <= 0; a += 1) {
+      var p = place(a, scene.lat, scene.south, scene.top);
+      if (a === -15) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
     }
     ctx.stroke();
     ctx.setLineDash([]);
