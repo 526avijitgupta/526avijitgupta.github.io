@@ -288,7 +288,7 @@
 
     lanes.forEach((lane, i) => {
       const side = current.sides[i];
-      lane.classList.remove("done", "won", "picked", "right", "wrong");
+      lane.classList.remove("racing", "done", "won", "picked", "right", "wrong");
       $(".name", lane).textContent = side.name;
       $(".detail", lane).textContent = side.detail;
       $(".clock", lane).textContent = "";
@@ -313,6 +313,7 @@
     const picked = i === current.picked;
     const [won, lost] = asksShorter(current.q) ? ["Shorter.", "Longer."] : ["Faster.", "Slower."];
     $(".clock", lane).textContent = side.time;
+    lane.classList.remove("racing");
     lane.classList.add("done");
     if (i === winner) lane.classList.add("won");
     if (picked) {
@@ -331,6 +332,7 @@
     current.picked = i;
 
     lanes[i].classList.add("picked");
+    lanes.forEach((lane) => lane.classList.add("racing"));
     lanes.forEach((lane) => $(".pick", lane).setAttribute("aria-disabled", "true"));
 
     const { set, answers } = run();
