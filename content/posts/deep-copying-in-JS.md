@@ -1,10 +1,13 @@
 ---
 description: "Working through the pitfalls of copying nested objects and arrays in JavaScript."
 title: "Deep copying in JS!"
+image: "/images/cards/deep-copy.png"
 type: post
 date: 2017-01-27
 tags: ["javascript", "web-development"]
 ---
+
+**Update, December 2026:** browsers now have `structuredClone` built in. [Read what it covers and where it fails](#update-structuredclone) before using the function below.
 
 ### The Problem
 
@@ -128,3 +131,33 @@ console.log(c[0].name); // 1
 ```
 
 The problem resulted to be tougher than we expected, but it certainly turned out to be a great learning experience for the both of us!
+
+### Update: structuredClone
+
+For plain data, you no longer need your own function. [`structuredClone`](https://developer.mozilla.org/en-US/docs/Web/API/Window/structuredClone) has been widely available in browsers since March 2022:
+
+```js
+const a = [{ name: 1, seen: new Date(), tags: new Set(["js"]) }];
+const b = structuredClone(a);
+b[0].name = 8;
+console.log(a[0].name); // 1
+```
+
+It keeps dates, maps, sets and circular references. It [doesn't copy everything](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Structured_clone_algorithm):
+
+* Functions and DOM nodes throw a `DataCloneError`. That includes our case above, where the objects held functions.
+* Class instances come back without their prototype, so their methods are gone.
+* Getters, setters and property descriptors aren't preserved.
+
+The recursive function above also has a bug: `typeof null` is `"object"`, so it turns `null` into `{}`. This version fixes that and shares functions with the original:
+
+```js
+function copy(o) {
+  if (typeof o !== "object" || o === null) return o;
+  const output = Array.isArray(o) ? [] : {};
+  for (const key in o) output[key] = copy(o[key]);
+  return output;
+}
+```
+
+It's still only for plain objects and arrays: dates, maps and sets become `{}`, and circular references overflow the stack.
