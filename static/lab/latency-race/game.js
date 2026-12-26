@@ -95,8 +95,7 @@
 
   let practice = null; // { set, answers } while practising
   let current = null; // the question on screen
-  let timers = [];
-  let animations = [];
+  let frame = 0;
 
   const run = () => practice || { set: daily, answers: dailyAnswers };
 
@@ -124,22 +123,104 @@
     return a;
   }
 
-  function renderMarks(set, answers) {
+  // Like replaceChildren, which older browsers lack.
+  function fill(parent, children) {
+    parent.textContent = "";
+    parent.append(...children);
+  }
+
+  // ---- Scoring ----
+
+  const completed = (a) => validAnswers(a) && a.length === daily.length;
+  const count = (answers) => answers.filter(Boolean).length;
+
+  // 100 for a right answer, plus 50 for each right answer just before it.
+  function pointsFor(answers) {
+    let total = 0;
+    let streak = 0;
+    for (const right of answers) {
+      streak = right ? streak + 1 : 0;
+      if (right) total += 100 + 50 * (streak - 1);
+    }
+    return total;
+  }
+
+  function streakOf(answers) {
+    let streak = 0;
+    for (let i = answers.length - 1; i >= 0 && answers[i]; i--) streak++;
+    return streak;
+  }
+
+  // Consecutive finished days, ending today.
+  function dayStreak(days) {
+    const date = new Date(`${today}T12:00:00`);
+    let streak = 0;
+    while (completed(days[localDate(date)])) {
+      streak++;
+      date.setDate(date.getDate() - 1);
+    }
+    return streak;
+  }
+
+  function rank(answers, total) {
+    const share = count(answers) / total;
+    if (share === 1) return "L1 cache: a perfect round";
+    if (share >= 0.8) return "Hot path";
+    if (share >= 0.4) return "Warm cache";
+    return "Cold start";
+  }
+
+  // ---- Rendering ----
+
+  function element(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function sourceLink([name, url], about) {
+    const a = element("a", "", name);
+    a.href = url;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.setAttribute("aria-label", `Source for ${about}: ${name}`);
+    return a;
+  }
+
+  // Restart a CSS animation.
+  function replay(node, className) {
+    node.classList.remove(className);
+    void node.offsetWidth;
+    node.classList.add(className);
+  }
+
+  const markClass = (right) => (right ? "mark right" : "mark wrong");
+
+  function renderMarks(target, set, answers) {
     fill(
-      $("#marks"),
+      target,
       set.map((_, i) => {
-        const mark = document.createElement("span");
-        mark.className = "mark" + (i < answers.length ? (answers[i] ? " right" : " wrong") : "");
+        let name = "mark";
+        if (i < answers.length) name = markClass(answers[i]);
+        else if (i === answers.length) name = "mark current";
+        const mark = element("span", name);
+        mark.style.setProperty("--i", i);
         return mark;
       })
     );
   }
 
+  // The running clock counts in the unit of the slower side.
+  function clockText(ns, slowest) {
+    if (slowest >= 6e10) return `${Math.floor(ns / 6e10)} min ${Math.floor(ns / 1e9) % 60} s`;
+    const [unit, size] =
+      slowest >= 1e9 ? ["s", 1e9] : slowest >= 1e6 ? ["ms", 1e6] : slowest >= 1e3 ? ["\u00B5s", 1e3] : ["ns", 1];
+    return `${(ns / size).toFixed(slowest / size < 10 ? 1 : 0)} ${unit}`;
+  }
+
   function stopRace() {
-    timers.forEach(clearTimeout);
-    animations.forEach((a) => a.cancel());
-    timers = [];
-    animations = [];
+    cancelAnimationFrame(frame);
   }
 
   function showQuestion(focus) {
@@ -154,11 +235,15 @@
     $("#progress").textContent = practice
       ? `Practice, ${where}`
       : preview ? `Preview of ${preview}, ${where}` : `Question ${where}`;
-    renderMarks(set, answers);
+    renderMarks($("#marks"), set, answers);
+    $("#points").textContent = pointsFor(answers);
 
     lanes.forEach((lane, i) => {
-      lane.classList.remove("chosen", "won");
+      lane.classList.remove("chosen", "done", "won", "miss");
+      replay(lane, "enter");
       $(".label", lane).textContent = current.sides[i].label;
+      $(".clock", lane).textContent = "";
+      $(".place", lane).textContent = "2nd";
       $(".pick", lane).removeAttribute("aria-disabled");
       $(".bar", lane).style.transform = "";
       fill($(".meta", lane), []);
@@ -168,11 +253,14 @@
     if (focus) $(".pick", lanes[0]).focus();
   }
 
-  function showTime(i) {
+  function finishLane(i, winner) {
+    const lane = lanes[i];
     const side = current.sides[i];
-    const time = document.createElement("strong");
-    time.textContent = side.time;
-    fill($(".meta", lanes[i]), [time, "Source: ", sourceLink(side.source, side.label)]);
+    $(".bar", lane).style.transform = "none";
+    $(".clock", lane).textContent = side.time;
+    $(".place", lane).textContent = i === winner ? "1st" : "2nd";
+    lane.classList.add("done");
+    fill($(".meta", lane), ["Source: ", sourceLink(side.source, side.label)]);
   }
 
   function pick(i) {
@@ -190,23 +278,35 @@
     answers.push(right ? 1 : 0);
     if (!practice && !preview) saveDay(today, answers);
 
+    const done = [false, false];
     const finish = (side) => {
-      $(".bar", lanes[side]).style.transform = "scaleX(1)";
-      showTime(side);
+      done[side] = true;
+      finishLane(side, winner);
       if (side === winner) showVerdict(winner, right, q, set, answers);
     };
 
-    lanes.forEach((lane, side) => {
-      const duration = (SLOW_MS * both[side].ns) / slowest;
-      if (reducedMotion.matches || !lane.animate) return finish(side);
-      animations.push(
-        $(".bar", lane).animate(
-          [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }],
-          { duration, easing: "linear", fill: "forwards" }
-        )
-      );
-      timers.push(setTimeout(finish, duration, side));
-    });
+    if (reducedMotion.matches) {
+      finish(winner);
+      finish(1 - winner);
+      return;
+    }
+
+    const start = performance.now();
+    const step = (now) => {
+      const elapsed = Math.max(0, now - start);
+      for (const side of [winner, 1 - winner]) {
+        if (done[side]) continue;
+        const progress = Math.min(1, elapsed / ((SLOW_MS * both[side].ns) / slowest));
+        if (progress === 1) {
+          finish(side);
+          continue;
+        }
+        $(".bar", lanes[side]).style.transform = `translateX(${(progress - 1) * 100}%)`;
+        $(".clock", lanes[side]).textContent = clockText(progress * both[side].ns, slowest);
+      }
+      if (!done[0] || !done[1]) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
   }
 
   function ratioText(q, sides) {
@@ -218,9 +318,21 @@
 
   function showVerdict(winner, right, q, set, answers) {
     const fastest = current.sides[winner];
+    const streak = streakOf(answers);
+    const gained = pointsFor(answers) - pointsFor(answers.slice(0, -1));
     lanes[winner].classList.add("won");
-    renderMarks(set, answers);
-    $("#verdict").textContent = right ? "Correct." : "Not this one.";
+    if (!right) lanes[1 - winner].classList.add("miss");
+
+    renderMarks($("#marks"), set, answers);
+    $("#marks").children[answers.length - 1].classList.add("pop");
+    const next = $("#marks").children[answers.length];
+    if (next) next.classList.remove("current");
+    $("#points").textContent = pointsFor(answers);
+    if (right) replay($("#points"), "pop");
+
+    $("#icon").className = markClass(right);
+    $("#verdict").textContent = !right ? "Not this one." : streak > 1 ? `Correct. ${streak} in a row.` : "Correct.";
+    $("#gain").textContent = right ? `+${gained}` : "";
     $("#margin").textContent = `${fastest.label} finished first. The other takes ${ratioText(q, current.sides)}.`;
     $("#note").textContent = q.note;
     $("#next").textContent = answers.length === set.length ? "See your score" : "Next";
@@ -230,21 +342,37 @@
     $("#next").scrollIntoView({ block: "nearest" });
   }
 
-  function answerItem(q, right) {
+  // One question as a two-bar chart, faster side first.
+  function answerItem(q, right, number) {
     const [fast, slow] = q.a.ns < q.b.ns ? [q.a, q.b] : [q.b, q.a];
-    const item = document.createElement("li");
-    const outcome = document.createElement("p");
-    outcome.className = "outcome";
-    outcome.textContent = right ? "You got it" : "You missed it";
-    const list = document.createElement("ul");
-    for (const [side, place] of [[fast, "First"], [slow, "Second"]]) {
-      const row = document.createElement("li");
-      const name = document.createElement(place === "First" ? "strong" : "span");
-      name.textContent = `${place}: ${side.label}, ${side.time}. `;
-      row.append(name, sourceLink(side.source, side.label));
-      list.append(row);
+    const item = element("li");
+    const title = element("h3");
+    const mark = element("span", markClass(right));
+    mark.setAttribute("aria-hidden", "true");
+    title.append(mark, `Question ${number}: ${right ? "correct" : "missed"}`);
+    item.append(title, element("p", "gap", `The second takes ${ratioText(q, [fast, slow])}.`));
+
+    for (const side of [fast, slow]) {
+      const isFast = side === fast;
+      const picked = isFast === Boolean(right);
+      const entry = element("div", "entry" + (isFast ? " won" : picked ? " miss" : ""));
+
+      const top = element("div", "top");
+      const name = element("span", "", `${isFast ? "1st" : "2nd"}. ${side.label} `);
+      if (picked) name.append(element("span", "chip", "Your pick"));
+      top.append(name, sourceLink(side.source, side.label));
+
+      const plot = element("div", "plot");
+      const track = element("span", "track");
+      track.setAttribute("aria-hidden", "true");
+      const bar = element("span", "fill");
+      bar.style.width = `${(side.ns / slow.ns) * 100}%`;
+      track.append(bar);
+      plot.append(track, element("span", "time", side.time));
+
+      entry.append(top, plot);
+      item.append(entry);
     }
-    item.append(outcome, list);
     return item;
   }
 
@@ -252,20 +380,19 @@
     new Date(`${iso}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
   function shareText() {
-    const score = dailyAnswers.filter(Boolean).length;
     const squares = dailyAnswers.map((v) => (v ? "\u25A0" : "\u25A1")).join("");
     const query = preview ? `?date=${preview}` : "";
-    return `Latency race, ${longDate(today)}: ${score} of ${daily.length}\n${squares}\n${location.origin}${location.pathname}${query}`;
+    return `Latency race, ${longDate(today)}: ${count(dailyAnswers)} of ${daily.length}, ${pointsFor(dailyAnswers)} points\n${squares}\n${location.origin}${location.pathname}${query}`;
   }
 
-  function summaryText() {
-    if (practice) return "Practice does not count towards your record.";
-    if (preview) return "Preview: nothing is recorded.";
-    const played = Object.values(loadDays()).filter((a) => validAnswers(a) && a.length === daily.length);
-    const next = "New set tomorrow.";
-    if (!played.length) return next;
-    const average = played.reduce((sum, a) => sum + a.filter(Boolean).length, 0) / played.length;
-    return `Days played: ${played.length}. Average: ${Math.round(average * 10) / 10} of ${daily.length}. ${next}`;
+  function renderStats() {
+    const days = practice || preview ? {} : loadDays();
+    const played = Object.keys(days).filter((date) => completed(days[date]));
+    $("#stats").hidden = !played.length;
+    if (!played.length) return;
+    $("#stat-streak").textContent = dayStreak(days);
+    $("#stat-days").textContent = played.length;
+    $("#stat-best").textContent = Math.max(...played.map((date) => pointsFor(days[date])));
   }
 
   function showResult(focus) {
@@ -274,15 +401,22 @@
     const { set, answers } = run();
     $("#game").hidden = true;
     $("#result").hidden = false;
-    $("#score").textContent = `${answers.filter(Boolean).length} of ${set.length}`;
-    $("#summary").textContent = summaryText();
+    $("#score").textContent = `${count(answers)} of ${set.length}`;
+    $("#rank").textContent = `${pointsFor(answers)} points. ${rank(answers, set.length)}.`;
+    renderMarks($("#result-marks"), set, answers);
+    renderStats();
+    $("#summary").textContent = practice
+      ? "Practice does not count towards your record."
+      : preview ? "Preview: nothing is recorded." : "New set tomorrow.";
     $("#copy").hidden = Boolean(practice);
     $("#copy").textContent = "Copy result";
     $("#share-text").hidden = true;
     $("#practice").textContent = practice ? "Practice again" : "Practice all questions";
+    $("#practice").classList.toggle("primary", Boolean(practice));
     $("#today").hidden = !practice;
-    fill($("#answers"), set.map((q, i) => answerItem(q, answers[i])));
-    if (focus) $("#score").focus();
+    fill($("#answers"), set.map((q, i) => answerItem(q, answers[i], i + 1)));
+    window.scrollTo(0, 0);
+    if (focus) $("#score").focus({ preventScroll: true });
   }
 
   const finished = () => run().answers.length >= run().set.length;

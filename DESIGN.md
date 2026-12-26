@@ -26,8 +26,8 @@ done properly beats five rough ones.
 
 ## 2. Colour
 
-Use the site's colours (from the Gokarna theme). Add no others, and no
-gradients or glows.
+Use the site's colours (from the Gokarna theme), plus one green for right
+answers. Add no others, and no gradients or glows.
 
 | Token       | Light     | Dark      | Use                        |
 | ----------- | --------- | --------- | -------------------------- |
@@ -36,6 +36,10 @@ gradients or glows.
 | `--surface` | `#dddddd` | `#2d333b` | Panels, tracks, dividers   |
 | `--muted`   | `#696969` | `#a9a9a9` | Secondary text             |
 | `--accent`  | `#ff4d4d` | `#ff4d4d` | The one thing to look at   |
+| `--good`    | `#1a7f37` | `#3fb950` | Right answers only         |
+
+- In games, `--good` means right and `--accent` means wrong. Do not use
+  either red or green for buttons or decoration there.
 
 - On the light background, `--accent` is too faint for body-size text. Use it
   for shapes, borders and large bold text. Text on an accent fill is black.

@@ -30,31 +30,33 @@
 <main>
   <nav><a class="back" href="/">&#8592; Avijit Gupta</a></nav>
   <h1>Latency race</h1>
-  <p class="lede">Which finishes first? Pick one, then watch them race.</p>
+  <p class="lede">Which finishes first? Tap your pick.</p>
 
   <section id="game" aria-labelledby="progress">
     <div class="status">
       <h2 id="progress"></h2>
-      <span id="marks" aria-hidden="true"></span>
+      <p class="hud">Score <strong id="points">0</strong></p>
     </div>
+    <div class="marks" id="marks" aria-hidden="true"></div>
     <div class="lane">
       <button type="button" class="pick" aria-keyshortcuts="1">
-        <span class="label"></span>
-        <span class="tags"><span class="tag yours">Your pick</span> <span class="tag first">Finished first</span></span>
+        <span class="row"><span class="label"></span><span class="key" aria-hidden="true">1</span></span>
+        <span class="row readout"><span class="clock" aria-hidden="true"></span><span class="chip yours">Your pick</span><span class="chip place"></span></span>
         <span class="track" aria-hidden="true"><span class="bar"></span></span>
       </button>
       <p class="meta"></p>
     </div>
+    <p class="vs" aria-hidden="true">vs</p>
     <div class="lane">
       <button type="button" class="pick" aria-keyshortcuts="2">
-        <span class="label"></span>
-        <span class="tags"><span class="tag yours">Your pick</span> <span class="tag first">Finished first</span></span>
+        <span class="row"><span class="label"></span><span class="key" aria-hidden="true">2</span></span>
+        <span class="row readout"><span class="clock" aria-hidden="true"></span><span class="chip yours">Your pick</span><span class="chip place"></span></span>
         <span class="track" aria-hidden="true"><span class="bar"></span></span>
       </button>
       <p class="meta"></p>
     </div>
     <div id="reveal">
-      <p id="verdict"></p>
+      <p class="verdict"><span id="icon" class="mark" aria-hidden="true"></span> <span id="verdict"></span> <span id="gain"></span></p>
       <p id="margin"></p>
       <p id="note" class="muted"></p>
       <button type="button" id="next" class="action primary">Next</button>
@@ -63,6 +65,13 @@
 
   <section id="result" aria-labelledby="score" hidden>
     <h2 id="score" tabindex="-1"></h2>
+    <p id="rank"></p>
+    <div class="marks big" id="result-marks" aria-hidden="true"></div>
+    <dl id="stats">
+      <div><dt>Day streak</dt><dd id="stat-streak"></dd></div>
+      <div><dt>Days played</dt><dd id="stat-days"></dd></div>
+      <div><dt>Best score</dt><dd id="stat-best"></dd></div>
+    </dl>
     <p id="summary" class="muted"></p>
     <div class="actions">
       <button type="button" id="copy" class="action primary">Copy result</button>
