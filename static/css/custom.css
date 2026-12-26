@@ -122,18 +122,6 @@ main#content .list-title { text-align: left; }
 .article-toc a { text-underline-offset: 0.2em; }
 .related-posts { margin-top: 3rem; }
 
-/* Tags: quiet links after the article. */
-.post-footer-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-  list-style: none;
-  margin: 2.5rem 0 0;
-  padding: 0;
-  font-size: 0.9rem;
-}
-.post-footer-tags a::before { content: "#"; opacity: 0.6; }
-
 /* Preserve the accessible copy-code control on technical articles. */
 .copy-code { margin: 1.25rem 0; }
 .copy-code-toolbar {
@@ -165,7 +153,7 @@ main#content .list-title { text-align: left; }
   html { scroll-behavior: auto; }
 }
 
-/* Experiment cards on the Projects page. */
+/* Experiments: a visual catalogue, independent of the blog archive. */
 .experiment-list {
   display: grid;
   gap: 1.5rem;
@@ -181,12 +169,15 @@ main#content .list-title { text-align: left; }
   text-decoration: none;
   overflow-wrap: anywhere;
 }
+.experiment-card,
+.experiment-card h2 { transition: color 0.2s ease, border-color 0.2s ease; }
 .experiment-card:hover {
   color: inherit;
-  border-color: currentColor;
+  border-color: var(--accent-color);
 }
+.experiment-card:hover h2 { color: var(--accent-color); }
 .experiment-card:focus-visible {
-  outline: 2px solid currentColor;
+  outline: 2px solid var(--accent-color);
   outline-offset: 3px;
 }
 .experiment-card img {
@@ -202,4 +193,10 @@ main#content .list-title { text-align: left; }
 .experiment-action { font-weight: 700; text-decoration: underline; text-underline-offset: 0.2em; }
 @media (min-width: 700px) {
   .experiment-card.has-image { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+
+/* The theme's boxed tags, with a gap so neighbours don't touch. */
+.post-header-section .post-tags .post-tag {
+  margin: 0 0.4rem 0.4rem 0;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
