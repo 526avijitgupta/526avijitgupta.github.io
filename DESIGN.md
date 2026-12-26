@@ -26,8 +26,28 @@ done properly beats five rough ones.
 
 ## 2. Colour
 
-Use the site's colours (from the Gokarna theme), plus one green for right
-answers. Add no others, and no gradients or glows.
+Experiments may be colourful. **They must never look tacky or childish.** This
+is a release blocker: colour that fails it comes out, even if everything else
+is finished.
+
+The bar is [neal.fun](https://neal.fun) and [Krillion](https://krillion.io):
+each experiment feels like one deliberate world, not a box of crayons. In The
+Deep Sea and in Krillion, the background darkens because you are going deeper.
+Borrow that discipline, not their art or styling.
+
+### The palette
+
+- Take it from the subject. Before building, write one line for each hue saying
+  what it means: a state, a category or a quantity. No meaning, no hue.
+- At most four hues besides neutrals. Ask Avi for a fifth.
+- A hue keeps its meaning on every screen of that experiment, share image
+  included.
+- Keep large areas muted or deep. Save full-strength colour for the small
+  things that change or that the player acts on.
+- Define every colour as a token, with a light and a dark value, in the
+  experiment's `style.css`.
+- The site colours below are the starting point. Text and the link back to the
+  site use them unless the experiment's background needs another value.
 
 | Token       | Light     | Dark      | Use                        |
 | ----------- | --------- | --------- | -------------------------- |
@@ -36,15 +56,34 @@ answers. Add no others, and no gradients or glows.
 | `--surface` | `#dddddd` | `#2d333b` | Panels, tracks, dividers   |
 | `--muted`   | `#696969` | `#a9a9a9` | Secondary text             |
 | `--accent`  | `#ff4d4d` | `#ff4d4d` | The one thing to look at   |
-| `--good`    | `#1a7f37` | `#3fb950` | Right answers only         |
+| `--good`    | `#1a7f37` | `#3fb950` | Right or healthy only      |
 
-- In games, `--good` means right and `--accent` means wrong. Do not use
-  either red or green for buttons or decoration there.
+### Gradients and glows
 
-- On the light background, `--accent` is too faint for body-size text. Use it
-  for shapes, borders and large bold text. Text on an accent fill is black.
-- Muted text goes on `--bg`, not on `--surface`.
-- Never signal right or wrong by colour alone. Add words or shape.
+- A gradient must show a change that is in the subject, such as depth, heat or
+  time, and run between neighbouring hues.
+- A glow marks something live or active, on one kind of element at a time.
+
+### Never
+
+- Rainbow fills or gradient text.
+- Confetti, mascots, faces or cartoon characters.
+- Bouncing, wobbling or elastic motion to add excitement.
+- Glossy "candy" buttons or sticker-style outlines and shadows.
+- A second saturated hue on one element just to liven it up.
+
+### Readability
+
+- Red means wrong or failed and green means right or healthy. Use neither for
+  buttons or decoration.
+- Never signal a state by colour alone. Add words or shape.
+- Check that hues which appear together stay distinct for colour-blind
+  visitors.
+- Text meets WCAG AA. Shapes that carry meaning have at least 3:1 contrast
+  against what is behind them.
+- With the site colours: on the light background, `--accent` is too faint for
+  body-size text, so use it for shapes, borders and large bold text. Text on an
+  accent fill is black. Muted text goes on `--bg`, not on `--surface`.
 
 ## 3. Typography
 
@@ -116,6 +155,10 @@ you have not tried.
 
 - [ ] Works at 360 px and on desktop
 - [ ] Works in light and dark themes
+- [ ] Every hue has a written meaning, and hues stay distinct for colour-blind
+      visitors
+- [ ] Not tacky or childish: Avi has compared 360 px screenshots, light and
+      dark, with neal.fun and Krillion
 - [ ] Works with keyboard only, and with reduced motion
 - [ ] Meets the speed and size limits in section 1
 - [ ] No console errors

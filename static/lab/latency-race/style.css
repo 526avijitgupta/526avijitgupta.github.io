@@ -1,8 +1,11 @@
 @font-face { font-family: Lato; font-weight: 400; font-display: swap; src: url(/fonts/Lato-Regular.woff2) format("woff2"); }
 @font-face { font-family: Lato; font-weight: 700; font-display: swap; src: url(/fonts/Lato-Bold.woff2) format("woff2"); }
 
-:root { color-scheme: light; --bg: #ffffff; --text: #000000; --surface: #dddddd; --muted: #696969; --accent: #ff4d4d; --good: #1a7f37; --bad: var(--accent); }
-:root[data-theme="dark"] { color-scheme: dark; --bg: #22272e; --text: #ffffff; --surface: #2d333b; --muted: #a9a9a9; --good: #3fb950; }
+/* Night lanes. One meaning per hue:
+   cyan (--one) is the first contender, violet (--two) the second,
+   green is right and red is wrong. */
+:root { color-scheme: light; --bg: #ffffff; --card: #f4f5f7; --surface: #d5d9e0; --text: #101318; --muted: #555e6b; --one: #006c88; --two: #5b3fc4; --good: #1a7f37; --bad: #c62828; }
+:root[data-theme="dark"] { color-scheme: dark; --bg: #0e1116; --card: #181d25; --surface: #2a313c; --text: #ffffff; --muted: #aab4c0; --one: #4cc9f0; --two: #b79cff; --good: #6fdd8b; --bad: #f85149; }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -21,7 +24,7 @@ header { display: flex; align-items: center; gap: 0.25rem; min-height: 48px; }
 /* The instruction turns into the verdict in the same place, so nothing moves. */
 .slot { display: flex; align-items: center; justify-content: center; min-height: 3.5rem; font-size: clamp(1.375rem, 6.5vw, 1.75rem); font-weight: 700; text-align: center; }
 #said { animation: pop 0.3s ease-out; }
-#said.wrong { color: var(--accent); }
+#said.wrong { color: var(--bad); }
 #gain { color: var(--good); margin-left: 0.5rem; }
 .mouse { display: none; }
 @media (hover: hover) { .touch { display: none; } .mouse { display: inline; } }
@@ -38,37 +41,43 @@ header { display: flex; align-items: center; gap: 0.25rem; min-height: 48px; }
 
 button, summary { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 button:focus-visible, a:focus-visible, summary:focus-visible, textarea:focus-visible, h2:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+/* The score takes focus so it is read out; it is not a control. */
+#score:focus { outline: none; }
 
-/* Each contender is one big raised button that presses down. */
+/* Each contender is one big button in its own lane colour. */
 .lane { position: relative; margin-bottom: 0.875rem; }
-.pick, .action { border: 2px solid var(--text); box-shadow: 0 5px 0 var(--muted); transition: transform 0.08s, box-shadow 0.08s; }
-.pick:active:not([aria-disabled]), .action:active { transform: translateY(5px); box-shadow: 0 0 0 var(--muted); }
-.pick { display: block; width: 100%; padding: 0.625rem 0.75rem 0.5rem; text-align: left; background: var(--bg); border-radius: 14px; }
+.lane.one { --hue: var(--one); }
+.lane.two { --hue: var(--two); }
+.pick, .action { border: 2px solid var(--text); transition: transform 0.08s, border-color 0.15s, background-color 0.15s; }
+.pick:active:not([aria-disabled]), .action:active { transform: scale(0.98); }
+.pick { display: block; width: 100%; padding: 0.625rem 0.75rem 0.5rem; text-align: left; background: var(--card); border-color: color-mix(in srgb, var(--hue) 45%, var(--card)); border-radius: 16px; }
 @media (hover: hover) {
-  .pick:not([aria-disabled]):hover, .action:hover { transform: translateY(-2px); box-shadow: 0 7px 0 var(--muted); }
+  .pick:not([aria-disabled]):hover { border-color: var(--hue); }
+  .action:hover { background: var(--card); }
+  .action.primary:hover { background: color-mix(in srgb, var(--text) 85%, var(--bg)); }
 }
-.pick[aria-disabled="true"] { cursor: default; box-shadow: none; border-color: var(--surface); }
+.pick[aria-disabled="true"] { cursor: default; }
 .head { display: flex; gap: 0.5rem; min-height: 3.75rem; }
 .what { flex: 1; display: flex; flex-direction: column; }
 .name { font-size: 1.25rem; font-weight: 700; line-height: 1.25; }
 .detail { font-size: 0.875rem; color: var(--muted); }
-.clock { flex: 0 0 7rem; font-size: 1.25rem; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.clock { flex: 0 0 auto; color: var(--hue); font-size: 1.375rem; font-weight: 700; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 /* The race: a pictogram runs from the left edge to the chequered line. */
-.track { display: block; position: relative; height: 40px; overflow: hidden; }
-.track::before { content: ""; position: absolute; left: 0; right: 0; top: 19px; border-top: 2px solid var(--surface); }
-.finish { position: absolute; right: 0; top: 4px; width: 8px; height: 32px; fill: var(--muted); }
-.trail { position: absolute; left: 20px; right: 28px; top: 17px; height: 6px; background: var(--muted); border-radius: 3px; transform-origin: left; transform: scaleX(0); }
-.run { position: absolute; left: 0; right: 48px; top: 0; }
-.runner { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; background: var(--bg); border: 2px solid var(--text); border-radius: 50%; }
+.track { display: block; position: relative; }
+/* Taller than the runner, so its glow is not cut off. */
+.lane .track { height: 64px; margin: -12px 0; overflow: hidden; }
+.track::before { content: ""; position: absolute; left: 0; right: 0; top: 31px; border-top: 2px solid var(--surface); }
+.finish { position: absolute; right: 0; top: 16px; width: 8px; height: 32px; fill: var(--muted); }
+.trail { position: absolute; left: 20px; right: 28px; top: 29px; height: 6px; background: var(--hue); border-radius: 3px; transform-origin: left; transform: scaleX(0); }
+.run { position: absolute; left: 0; right: 48px; top: 12px; }
+.runner { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; background: var(--hue); color: var(--bg); border-radius: 50%; }
 .runner svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 
 .lane.won .pick { border-color: var(--good); border-width: 3px; padding: calc(0.625rem - 1px) calc(0.75rem - 1px) calc(0.5rem - 1px); }
-.lane.won .trail { background: var(--good); }
-.lane.won .runner { border-color: var(--good); }
 .lane.wrong .pick { border-color: var(--bad); border-width: 3px; padding: calc(0.625rem - 1px) calc(0.75rem - 1px) calc(0.5rem - 1px); }
-.lane.wrong .trail { background: var(--bad); }
-.lane.wrong .runner { border-color: var(--bad); }
+/* Glow means live: the runners while they race, then the winner. */
+.lane.racing .runner, .lane.won .runner { box-shadow: 0 0 18px 3px color-mix(in srgb, var(--hue) 75%, transparent); }
 .badge { position: absolute; left: -10px; top: -13px; display: none; width: 30px; height: 30px; border-radius: 50%; }
 .badge.mark { display: block; transform: scale(1.1); }
 .source { position: absolute; text-align: right; right: 0.875rem; top: 2rem; font-size: 0.8125rem; color: var(--muted); }
@@ -115,15 +124,7 @@ footer { font-size: 0.875rem; margin-top: 1.25rem; text-align: center; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @keyframes enter { from { opacity: 0; transform: translateY(16px); } }
-@keyframes pop { from { opacity: 0; transform: scale(0.6); } 70% { transform: scale(1.12); } }
-@keyframes pulse { 50% { transform: scale(1.025); } }
-@keyframes shake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
-/* A small hop on each new question shows that both cards can be pressed. */
-@keyframes hop { 40% { transform: translateY(-7px); } }
-.pick:not([aria-disabled]) { animation: hop 0.35s ease-out 0.25s; }
-.lane + .lane .pick:not([aria-disabled]) { animation-delay: 0.4s; }
-.lane.won .pick { animation: pulse 0.35s ease-out; }
-.lane.wrong .pick { animation: shake 0.35s ease-out; }
+@keyframes pop { from { opacity: 0; } }
 .pop { display: inline-block; animation: pop 0.3s ease-out; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
