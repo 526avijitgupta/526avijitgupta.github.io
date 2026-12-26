@@ -1,18 +1,8 @@
-/* Keep the original reading column without overriding Gokarna's shared shell. */
-main#content {
-  box-sizing: border-box;
-  width: min(calc(100vw - 3rem), var(--container-width, 810px));
-  max-width: 100%;
-  min-width: 0;
-  margin: clamp(5.5rem, 9vw, 7rem) auto 0;
-  padding: 0;
-}
+/* Home page only; loaded after custom.css. */
+main#content { margin-top: clamp(5.5rem, 9vw, 7rem); }
 
 @media (max-width: 520px) {
-  main#content {
-    width: calc(100vw - 2.5rem);
-    margin-top: 5.25rem;
-  }
+  main#content { margin-top: 5.25rem; }
 }
 
 /* Original home introduction, social links and featured cards. */
@@ -77,6 +67,7 @@ main#content {
 }
 .featured-post,
 .featured-project {
+  position: relative; /* the title link stretches over the card */
   border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
   padding: clamp(1rem, 3vw, 1.5rem);
   border-radius: 0.4rem;
@@ -119,11 +110,22 @@ main#content {
   content: "·";
   margin-right: 0.8em;
 }
-.featured-post h3 a:focus-visible,
-.featured-project h3 a:focus-visible {
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
+.featured-post h3 a::after,
+.featured-project h3 a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
 }
+.featured-post:hover,
+.featured-project:hover { border-color: currentColor; }
+.featured-post:hover { border-left-color: var(--accent-color); }
+.featured-post:has(a:focus-visible),
+.featured-project:has(a:focus-visible) {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.featured-post h3 a:focus-visible,
+.featured-project h3 a:focus-visible { outline: none; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
