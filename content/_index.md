@@ -1,5 +1,4 @@
 ---
 title: "Avijit Gupta"
+description: "A personal space for projects, experiments and notes."
 ---
-
-Co-author of [Gokarna](/projects/), the open-source Hugo theme powering this website.
