@@ -1,7 +1,7 @@
 {{- /* Shared compact metadata for entries, featured posts and related links. */ -}}
 {{- $hiddenDates := site.Params.Hidden.TagsPostDate | default slice -}}
 {{- $displayDate := eq (len (intersect $hiddenDates (.Params.tags | default slice))) 0 -}}
-<small>
+<div class="entry-meta">
     {{ if $displayDate }}<time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format (site.Params.dateFormat | default "January 2006") }}</time>{{ end }}
-    {{ if site.Params.DisplayReadingTime }}{{ if $displayDate }} · {{ end }}{{ .ReadingTime }} min read{{ end }}
-</small>
+    {{ if site.Params.DisplayReadingTime }}<span>{{ .ReadingTime }} min read</span>{{ end }}
+</div>
