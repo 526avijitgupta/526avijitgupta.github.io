@@ -108,6 +108,12 @@
 
   // ---- Rendering ----
 
+  // Like replaceChildren, which older browsers lack.
+  function fill(parent, children) {
+    parent.textContent = "";
+    parent.append(...children);
+  }
+
   function sourceLink([name, url], about) {
     const a = document.createElement("a");
     a.href = url;
@@ -119,8 +125,9 @@
   }
 
   function renderMarks(set, answers) {
-    $("#marks").replaceChildren(
-      ...set.map((_, i) => {
+    fill(
+      $("#marks"),
+      set.map((_, i) => {
         const mark = document.createElement("span");
         mark.className = "mark" + (i < answers.length ? (answers[i] ? " right" : " wrong") : "");
         return mark;
@@ -154,7 +161,7 @@
       $(".label", lane).textContent = current.sides[i].label;
       $(".pick", lane).removeAttribute("aria-disabled");
       $(".bar", lane).style.transform = "";
-      $(".meta", lane).replaceChildren();
+      fill($(".meta", lane), []);
     });
     $("#reveal").classList.remove("shown");
     $("#live").textContent = "";
@@ -165,7 +172,7 @@
     const side = current.sides[i];
     const time = document.createElement("strong");
     time.textContent = side.time;
-    $(".meta", lanes[i]).replaceChildren(time, "Source: ", sourceLink(side.source, side.label));
+    fill($(".meta", lanes[i]), [time, "Source: ", sourceLink(side.source, side.label)]);
   }
 
   function pick(i) {
@@ -274,7 +281,7 @@
     $("#share-text").hidden = true;
     $("#practice").textContent = practice ? "Practice again" : "Practice all questions";
     $("#today").hidden = !practice;
-    $("#answers").replaceChildren(...set.map((q, i) => answerItem(q, answers[i])));
+    fill($("#answers"), set.map((q, i) => answerItem(q, answers[i])));
     if (focus) $("#score").focus();
   }
 
