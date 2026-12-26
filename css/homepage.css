@@ -27,13 +27,14 @@ main#content { margin-top: clamp(5.5rem, 9vw, 7rem); }
 .gk-social-icons .gk-social-icons-list {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  margin: 0;
+  gap: 0;
+  /* Lines the first glyph up with the text: half of (40px box - 21px icon). */
+  margin: 0 0 0 -9.5px;
   padding: 0;
   text-align: left;
 }
 .gk-social-icons-list .gk-social-icon {
-  width: 44px;
+  width: 40px;
   height: 44px;
   margin: 0;
 }
@@ -45,7 +46,7 @@ main#content { margin-top: clamp(5.5rem, 9vw, 7rem); }
   border-radius: 0.25rem;
 }
 .gk-social-icons-list .gk-social-icon a:focus-visible {
-  outline: 2px solid currentColor;
+  outline: 2px solid var(--accent-color);
   outline-offset: 2px;
 }
 .gk-social-icon svg,
@@ -116,9 +117,13 @@ main#content { margin-top: clamp(5.5rem, 9vw, 7rem); }
   position: absolute;
   inset: 0;
 }
+/* Card border and title fade to the accent colour together. */
+.featured-post,
+.featured-project,
+.featured-post h3 a,
+.featured-project h3 a { transition: border-color 0.2s ease, color 0.2s ease; }
 .featured-post:hover,
-.featured-project:hover { border-color: currentColor; }
-.featured-post:hover { border-left-color: var(--accent-color); }
+.featured-project:hover { border-color: var(--accent-color); }
 .featured-post:has(a:focus-visible),
 .featured-project:has(a:focus-visible) {
   outline: 2px solid currentColor;
