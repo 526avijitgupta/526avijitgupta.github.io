@@ -94,6 +94,49 @@ window.OTSSky = function (canvas) {
     ctx.fill();
   }
 
+  // Where the sun would be if you had stood still.
+  function ghost(scene, sun) {
+    if (scene.ghost === null) return;
+    var p = place(scene.ghost, scene.lat, scene.south);
+    var r = box.radius;
+    var apart = Math.hypot(p.x - sun.x, p.y - sun.y);
+    if (apart < 10) return;
+    ctx.strokeStyle = "rgba(255,255,255,0.75)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 5]);
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, r - 1, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    if (apart > r * 2.4 && p.y + r + 18 < box.horizon) {
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "700 12px Lato, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("if you stood still", Math.max(50, Math.min(box.w - 50, p.x)), p.y + r + 16);
+    }
+  }
+
+  // Short marks that come towards you: the ground passing as you travel.
+  function road(scene) {
+    if (scene.speed < 0.5) return;
+    var strength = Math.min(1, scene.speed / 5);
+    ctx.lineCap = "round";
+    for (var i = 0; i < 18; i++) {
+      // A fixed scatter, so the marks do not jump from frame to frame.
+      var lane = ((i * 7) % 18 - 8.5) / 8.5;
+      var z = (i * 0.618 + scene.phase) % 1;
+      var near = z * z;
+      var x = box.w / 2 + lane * (14 + near * box.w * 0.62);
+      var y = box.horizon + 3 + near * 34;
+      ctx.strokeStyle = "rgba(255,255,255," + (0.45 * z * strength).toFixed(3) + ")";
+      ctx.lineWidth = 1 + near * 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + lane * near * 16, y + near * 6);
+      ctx.stroke();
+    }
+  }
+
   function draw(scene) {
     var sunHeight = height(scene.h, scene.lat);
     var sky = colourAt(sunHeight);
@@ -130,14 +173,39 @@ window.OTSSky = function (canvas) {
     disc(sun.x, sun.y, reach);
     ctx.fillStyle = sunColour;
     disc(sun.x, sun.y, r);
+    ghost(scene, sun);
+
+    // One ring spreads out when the sun comes back over the horizon.
+    if (scene.ring !== null && scene.ring < 1.6) {
+      var t = scene.ring / 1.6;
+      ctx.strokeStyle = "rgba(255,203,92," + (0.9 * (1 - t)).toFixed(3) + ")";
+      ctx.lineWidth = 1 + 5 * (1 - t);
+      ctx.beginPath();
+      ctx.arc(sun.x, box.horizon, r + (1 - Math.pow(1 - t, 3)) * box.w * 0.8, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     ctx.restore();
+
+    // A replay fades in from the sky it replaces.
+    var shown = sky;
+    if (scene.veil) {
+      ctx.fillStyle = "rgba(" + scene.veil.rgb.join(",") + "," + scene.veil.alpha.toFixed(3) + ")";
+      ctx.fillRect(0, 0, box.w, box.horizon);
+      shown = sky.map(function (c, k) { return Math.round(c + (scene.veil.rgb[k] - c) * scene.veil.alpha); });
+      ground = shown.map(function (c) { return Math.round(c * 0.62); });
+    }
 
     ctx.fillStyle = css(ground);
     ctx.fillRect(0, box.horizon, box.w, box.h - box.horizon);
     ctx.fillStyle = "rgba(255,255,255,0.45)";
     ctx.fillRect(0, box.horizon - 1, box.w, 2);
+    if (scene.ring !== null && scene.ring < 2) {
+      ctx.fillStyle = "rgba(255,203,92," + (1 - scene.ring / 2).toFixed(3) + ")";
+      ctx.fillRect(0, box.horizon - 2, box.w, 4);
+    }
+    road(scene);
 
-    return { sky: sky, ground: ground, sun: sun, height: sunHeight };
+    return { sky: shown, latest: sky };
   }
 
   readTheme();

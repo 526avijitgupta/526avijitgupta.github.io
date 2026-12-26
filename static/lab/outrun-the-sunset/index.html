@@ -8,6 +8,12 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#b35a17">
 <link rel="canonical" href="https://526avijitgupta.github.io/lab/outrun-the-sunset/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Outrun the Sunset">
+<meta property="og:description" content="The sun is going down. How fast do you have to go to stop it?">
+<meta property="og:url" content="https://526avijitgupta.github.io/lab/outrun-the-sunset/">
+<meta property="og:image" content="https://526avijitgupta.github.io/lab/outrun-the-sunset/share.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%239e3a62'/%3E%3Ccircle cx='8' cy='10' r='4' fill='%23ffcb5c'/%3E%3Crect y='10' width='16' height='6' fill='%2361243c'/%3E%3C/svg%3E">
 <script>
   let theme;
@@ -46,13 +52,34 @@
     </div>
   </div>
 
-  <div class="col" id="skyspace"></div>
+  <div class="col" id="skyspace">
+    <div id="rail">
+      <span class="end pole" aria-hidden="true">Pole</span>
+      <div id="track" role="slider" tabindex="0" aria-label="Latitude" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="89.9" aria-keyshortcuts="ArrowUp ArrowDown">
+        <span class="bar"><span id="zone"></span><span id="knob"></span></span>
+      </div>
+      <span class="end equator" aria-hidden="true">Equator</span>
+      <span class="scale">
+        <span id="knob-label" aria-hidden="true"></span>
+        <a id="win-label" href="#notes"></a>
+      </span>
+    </div>
+  </div>
 
   <div class="col ground" id="ground">
     <p id="status">Hold to chase it.</p>
-    <button type="button" id="hold" aria-pressed="false" aria-keyshortcuts="Space">Hold</button>
+    <div class="actions">
+      <button type="button" id="hold" aria-pressed="false" aria-keyshortcuts="Space">Hold</button>
+      <button type="button" id="share" hidden>Share</button>
+    </div>
     <div class="vehicles" id="vehicles" role="group" aria-label="How you travel"></div>
-    <p class="fine"><span id="where"></span> &#183; time runs <a href="#notes" id="speed-up"></a> faster</p>
+    <div class="fine">
+      <div id="facts">
+        <p><button type="button" id="where"></button> <span id="guess"></span></p>
+        <p>Time runs <a href="#notes" id="speed-up"></a> faster</p>
+      </div>
+      <p id="eclipse" hidden></p>
+    </div>
   </div>
 </main>
 
@@ -60,6 +87,7 @@
   <div class="col">
     <h2 id="notes-title">Sources and assumptions</h2>
     <ul id="notes-list"></ul>
+    <p><a class="return" href="#stage">Back to the sunset</a></p>
   </div>
 </section>
 
