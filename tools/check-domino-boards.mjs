@@ -10,7 +10,7 @@ vm.runInNewContext(readFileSync(file, "utf8"), sandbox);
 const BOARDS = JSON.parse(JSON.stringify(sandbox.window.DOMINO_BOARDS));
 const { cascade, score, won, solve, curve } = sandbox.window.DOMINO_RULES;
 
-const BOX = { w: 92, h: 52 };
+const BOX = { w: 84, h: 46 };
 const SOCKET = 22;
 
 // Waves with no breaker, then the number of placements and the winning ones.

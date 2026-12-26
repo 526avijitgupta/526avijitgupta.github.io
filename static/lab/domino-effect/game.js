@@ -97,16 +97,11 @@
     const curves = board.links.map((link) => curve(board, link));
     const wires = $("#wires");
     wires.textContent = "";
-    wires.setAttribute("viewBox", `0 0 328 ${board.height}`);
-    wires.style.height = `${board.height}px`;
 
     // Each line is split at its socket, so a breaker can show it broken.
-    const lines = curves.map(({ a, b, c, t, socket }) => {
+    const lines = curves.map(() => {
       const group = shape("g", { class: "wire" });
-      group.append(
-        shape("path", { class: "upper", d: `M${point(a)}Q${point(mix(a, c, t))} ${point(socket)}` }),
-        shape("path", { class: "lower", d: `M${point(socket)}Q${point(mix(c, b, t))} ${point(b)}` })
-      );
+      group.append(shape("path", { class: "upper" }), shape("path", { class: "lower" }));
       wires.append(group);
       return group;
     });
@@ -118,8 +113,6 @@
     for (const [name, s] of Object.entries(board.services)) {
       const node = element("div", "service");
       if (name === "Gateway" || name === "Checkout") node.classList.add("keep-up");
-      node.style.left = `${s.x}px`;
-      node.style.top = `${s.y}px`;
       const slots = element("span", "slots");
       for (let i = 0; i < (s.slots || 0); i++) slots.append(element("span", "slot"));
       const fallen = element("span", "fallen");
@@ -138,8 +131,6 @@
       const [from, to, holds] = board.links[i];
       const button = element("button", "socket");
       button.type = "button";
-      button.style.left = `${curves[i].socket.x}px`;
-      button.style.top = `${curves[i].socket.y}px`;
       button.setAttribute("aria-label",
         `Breaker on ${from} to ${to}. This call holds ${holds} of the ${board.services[from].slots} slots of ${from}.`);
       // An open switch: the contact arm is lifted.
@@ -154,13 +145,42 @@
     fit();
   }
 
-  // Scale the board up on wider screens, never below 1 so sockets stay 44px.
+  // Spread the positions over the space there is. Boxes and sockets grow less
+  // than the distances between them, and positions never move closer than on a
+  // 360 by 640 phone, so nothing that was apart there can touch here.
   function fit() {
-    const around = 44 + 44 + 50 + 40;
-    const scale = Math.max(1, Math.min(1.4, $("#game").clientWidth / 328, (innerHeight - around) / 462));
-    $("#board").style.transform = `scale(${scale})`;
-    $("#stage").style.width = `${328 * scale}px`;
-    $("#stage").style.height = `${462 * scale}px`;
+    const { board, curves, lines, services, sockets } = view;
+    const around = 44 + 44 + 50 + 40; // header, status, bar, footer
+    const width = Math.max(328, $("#game").clientWidth);
+    const room = Math.max(462, Math.min(640, innerHeight - around));
+    // The first board leaves space under it for the legend.
+    const height = index ? room : Math.max(board.height, Math.min(board.height * 1.4, room - 96));
+    const sx = width / 328;
+    const sy = height / board.height;
+    const to = (p) => ({ x: p.x * sx, y: p.y * sy });
+    // Only wide screens enlarge the pieces, and never more than the distances.
+    $("#stage").style.setProperty("--k", width >= 420 ? Math.max(1, Math.min(1.2, sx, sy)) : 1);
+
+    $("#stage").style.width = `${width}px`;
+    $("#stage").style.height = `${room}px`;
+    $("#board").style.height = `${height}px`;
+    $("#legend").style.top = `${height + 8}px`;
+    $("#wires").setAttribute("viewBox", `0 0 ${width} ${height}`);
+    $("#wires").style.width = `${width}px`;
+    $("#wires").style.height = `${height}px`;
+
+    const put = (node, p) => {
+      node.style.left = `${p.x}px`;
+      node.style.top = `${p.y}px`;
+    };
+    for (const [name, s] of Object.entries(board.services)) put(services[name], to(s));
+    view.at = curves.map(({ at }) => (u) => to(at(u)));
+    curves.forEach(({ a, b, c, t, socket }, i) => {
+      const s = to(socket);
+      put(sockets[i], s);
+      lines[i].firstChild.setAttribute("d", `M${point(to(a))}Q${point(to(mix(a, c, t)))} ${point(s)}`);
+      lines[i].lastChild.setAttribute("d", `M${point(s)}Q${point(to(mix(c, b, t)))} ${point(to(b))}`);
+    });
   }
 
   // ---- Painting ----
@@ -300,7 +320,8 @@
   // hang. A breaker stops it at the socket.
   function sendCall(i, hangs) {
     const { curves, dots } = view;
-    const { at, t } = curves[i];
+    const { t } = curves[i];
+    const at = (u) => view.at[i](u);
     const stopped = hangs && cut.has(i);
     const end = stopped ? t : 1;
     const duration = CALL_MS * end;
