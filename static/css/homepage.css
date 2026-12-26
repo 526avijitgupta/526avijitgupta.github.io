@@ -55,7 +55,7 @@ body:has(.home-about) .home-about h2 {
   line-height: 1.5;
 }
 body:has(.home-about) .gk-social-icons {
-  margin: 1.1rem 0 2.5rem;
+  margin: 1.1rem 0 3.1rem;
 }
 body:has(.home-about) .gk-social-icons-list {
   display: flex;

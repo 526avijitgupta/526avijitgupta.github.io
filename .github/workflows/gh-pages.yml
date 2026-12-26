@@ -31,6 +31,118 @@ jobs:
       - name: Build
         run: hugo --minify
 
+      - name: Preview homepage at desktop and mobile widths
+        run: |
+          mkdir -p homepage-previews
+          python3 -m http.server 8765 --directory public --bind 127.0.0.1 >/tmp/home-server.log 2>&1 &
+          google-chrome --headless --no-sandbox --disable-gpu --remote-debugging-port=9222 --user-data-dir="$RUNNER_TEMP/home-chrome" about:blank >/tmp/home-chrome.log 2>&1 &
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:8765/ >/dev/null && curl -fsS http://127.0.0.1:9222/json/list >/dev/null; then break; fi
+            sleep 1
+          done
+          node --input-type=module <<'JS'
+          import fs from 'node:fs/promises';
+          const targets = await (await fetch('http://127.0.0.1:9222/json/list')).json();
+          const ws = new WebSocket(targets.find(t => t.type === 'page').webSocketDebuggerUrl);
+          await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject; });
+          let id = 0;
+          const pending = new Map();
+          ws.onmessage = ({data}) => {
+            const msg = JSON.parse(data);
+            if (pending.has(msg.id)) {
+              const {resolve, reject} = pending.get(msg.id);
+              pending.delete(msg.id);
+              msg.error ? reject(new Error(JSON.stringify(msg.error))) : resolve(msg.result);
+            }
+          };
+          function send(method, params = {}) {
+            return new Promise((resolve, reject) => {
+              const seq = ++id;
+              pending.set(seq, {resolve, reject});
+              ws.send(JSON.stringify({id: seq, method, params}));
+            });
+          }
+          await send('Page.enable');
+          let failed = false;
+          for (const [label, width, height, theme] of [
+            ['desktop-light', 1363, 936, 'light'],
+            ['desktop-dark', 1363, 936, 'dark'],
+            ['mobile-light', 390, 844, 'light'],
+            ['mobile-dark', 390, 844, 'dark'],
+            ['narrow-mobile', 320, 740, 'light']
+          ]) {
+            await send('Storage.clearDataForOrigin', {origin: 'http://127.0.0.1:8765', storageTypes:'local_storage'});
+            await send('Emulation.setEmulatedMedia', {features: [{name:'prefers-color-scheme',value:theme}]});
+            await send('Emulation.setDeviceMetricsOverride', {width, height, deviceScaleFactor:1, mobile:width<600});
+            await send('Page.navigate', {url:'http://127.0.0.1:8765/?preview='+label});
+            await new Promise(r=>setTimeout(r, 1200));
+            const {result} = await send('Runtime.evaluate', {expression: `(async () => {
+              await document.fonts.ready;
+              const q = s=>document.querySelector(s);
+              const x = s=>Math.round(q(s).getBoundingClientRect().left);
+              return {
+                title:q('.home-about h1')?.textContent,
+                left:[x('.nav-title'), x('.home-about h1'), x('.gk-social-icons-list'), x('.home-posts h2'), x('.post-link'), x('.footer')],
+                avatar:document.querySelectorAll('header .avatar img, .home-about .avatar img').length,
+                posts:document.querySelectorAll('.home-posts .post-title').length,
+                firstPost:q('.home-posts .post-link')?.textContent,
+                socialGap:Math.round(q('.home-posts h2').getBoundingClientRect().top-q('.gk-social-icons-list').getBoundingClientRect().bottom),
+                overflow:document.documentElement.scrollWidth>innerWidth,
+                viewport:[innerWidth,innerHeight],
+                height:document.documentElement.scrollHeight,
+                theme:getComputedStyle(document.documentElement).backgroundColor,
+                css:!!document.querySelector('link[href="/css/homepage.css"]')?.sheet
+              };
+            })()`, awaitPromise:true, returnByValue:true});
+            const data = result.value;
+            console.log(label, JSON.stringify(data));
+            const ok = data && data.css && !data.avatar && data.title === 'Avijit Gupta' && data.posts === 3 && data.firstPost === 'A used thin client, an AI pair programmer, and what survived' && data.socialGap >= 50 && !data.overflow && Math.max(...data.left)-Math.min(...data.left)<=2;
+            if (!ok) failed = true;
+            const shot = await send('Page.captureScreenshot', {format:'png', captureBeyondViewport:false});
+            await fs.writeFile('homepage-previews/'+label+'.png', Buffer.from(shot.data,'base64'));
+          }
+          for (const [label, width, height, theme] of [
+            ['article-desktop', 1363, 936, 'light'],
+            ['article-mobile', 390, 844, 'dark']
+          ]) {
+            await send('Storage.clearDataForOrigin', {origin: 'http://127.0.0.1:8765',storageTypes:'local_storage'});
+            await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:theme}]});
+            await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<600});
+            await send('Page.navigate',{url:'http://127.0.0.1:8765/posts/home-assistant-with-an-ai-pair-programmer/'});
+            await new Promise(r=>setTimeout(r,1400));
+            const {result}=await send('Runtime.evaluate',{expression:`(async()=>{
+              const images=[...document.querySelectorAll('main img')].filter(i=>i.getAttribute('src')?.includes('/images/ha/'));
+              for(const image of images){image.loading='eager'; await image.decode().catch(()=>{});}
+              await document.fonts.ready;
+              return {
+                title:document.querySelector('main h1')?.textContent,
+                bodyImages:images.map(i=>({src:i.getAttribute('src'),width:i.naturalWidth,renderWidth:Math.round(i.getBoundingClientRect().width),alt:!!i.alt})),
+                viewport:innerWidth,overflow:document.documentElement.scrollWidth>innerWidth,
+                snippet:document.querySelector('main')?.textContent.includes('git fetch -q origin main')
+              };
+            })()`, awaitPromise:true, returnByValue:true});
+            const data=result.value;
+            console.log(label,JSON.stringify(data));
+            const ok = data && data.title?.includes('A used thin client') && data.bodyImages.length===4 && data.bodyImages.every(i=>i.width>0 && i.renderWidth<=width && i.alt) && data.snippet && !data.overflow;
+            if(!ok)failed=true;
+            const shot=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
+            await fs.writeFile('homepage-previews/'+label+'.png',Buffer.from(shot.data,'base64'));
+            await send('Runtime.evaluate',{expression:"document.querySelector('main img[src*=\"/images/ha/setup.svg\"]')?.scrollIntoView({block:'center',behavior:'instant'})"});
+            await new Promise(r=>setTimeout(r,700));
+            const setup=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
+            await fs.writeFile('homepage-previews/'+label+'-diagram.png',Buffer.from(setup.data,'base64'));
+          }
+          ws.close();
+          if (failed) process.exitCode = 1;
+          JS
+      - name: Upload homepage previews
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ha-article-and-homepage-previews
+          path: homepage-previews/
+          retention-days: 7
+
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
