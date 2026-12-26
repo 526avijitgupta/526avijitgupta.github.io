@@ -10,7 +10,6 @@ pygmentsStyle = "monokai"
 [params]
   footer = "Avijit Gupta"
   description = "Software engineer based in Berlin. A place to share what I build and learn."
-  customHeadHTML = '<link rel="stylesheet" href="/css/custom.css">'
   displayReadingTime = true
   dateFormat = "January 2006"
   metaKeywords = ["blog", "gokarna", "hugo", "software", "avijit"]

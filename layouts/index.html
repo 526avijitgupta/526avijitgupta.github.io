@@ -8,7 +8,7 @@
 
 <section class="home-about">
     <h1>{{ site.Title }}</h1>
-    <h2>{{ site.Params.Description }}</h2>
+    <p class="home-intro">{{ site.Params.Description }}</p>
 </section>
 {{ with site.Params.SocialIcons }}
 <div class="gk-social-icons">
@@ -26,26 +26,30 @@
     </ul>
 </div>
 {{ end }}
-<section class="container home-content">
 {{ with $featuredPosts }}
+<section class="home-section home-featured">
     <h2>Featured writing</h2>
     {{ range . }}
-        <article>
+        <article class="featured-post">
             <h3><a href="{{ .RelPermalink }}">{{ .Title | markdownify }}</a></h3>
             {{ with .Description }}<p>{{ . }}</p>{{ end }}
             {{ partial "post-meta.html" . }}
         </article>
     {{ end }}
+</section>
 {{ end }}
 {{ with site.GetPage "/projects" }}
+<section class="home-section home-project">
     <h2>Featured project</h2>
-    <article>
+    <article class="featured-project">
         <h3><a href="{{ .RelPermalink }}">{{ .Params.featuredTitle | default .Title }}</a></h3>
         {{ with .Description }}<p>{{ . }}</p>{{ end }}
     </article>
+</section>
 {{ end }}
+<section class="home-section home-project">
     <h2>Experiment</h2>
-    <article>
+    <article class="featured-project">
         <h3><a href="{{ relURL "lab/latency-race/" }}">Latency race</a></h3>
         <p>A daily latency numbers quiz for backend engineers.</p>
     </article>
