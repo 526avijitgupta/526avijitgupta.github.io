@@ -1,0 +1,74 @@
+@font-face { font-family: Lato; font-weight: 400; font-display: swap; src: url(/fonts/Lato-Regular.woff2) format("woff2"); }
+@font-face { font-family: Lato; font-weight: 700; font-display: swap; src: url(/fonts/Lato-Bold.woff2) format("woff2"); }
+
+/* One meaning per hue. The whole screen is the sky; its colour follows the sun.
+   gold: direct sunlight (and --sun, the sun itself)
+   rose: the horizon at sunset
+   blue: twilight
+   night: night
+   Text is white in both themes. The dark theme deepens the sky. */
+:root { color-scheme: dark; --gold: #b35a17; --rose: #9e3a62; --blue: #31478a; --night: #121a3a; --sun: #ffcb5c; --ink: #ffffff; --on-ink: #14182b; }
+:root[data-theme="dark"] { --gold: #9a4a14; --rose: #842f54; --blue: #24356b; --night: #080c1f; --sun: #ffc54d; --ink: #ffffff; --on-ink: #0b0e1a; }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--night); color: var(--ink); font: 400 1rem/1.4 Lato, sans-serif; }
+p, h1, h2 { margin: 0; }
+a { color: inherit; text-underline-offset: 0.2em; }
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* The first screen. The canvas sits behind it all. */
+#stage { position: relative; display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; overflow: hidden; }
+#sky { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.col { position: relative; width: 100%; max-width: 44rem; margin: 0 auto; padding: 0 1rem; }
+
+/* Holding and dragging must not select text or scroll the page. */
+#stage { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#sky, #skyspace { touch-action: none; }
+
+header { display: flex; align-items: center; gap: 0.25rem; min-height: 52px; }
+header h1 { flex: 1; font-size: 1rem; }
+.back { display: inline-flex; align-items: center; width: 44px; height: 44px; font-size: 1.375rem; text-decoration: none; }
+.about { display: inline-flex; align-items: center; justify-content: flex-end; min-width: 44px; min-height: 44px; font-size: 0.875rem; }
+
+.readouts { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; padding-top: 0.5rem; }
+.readout.need { text-align: right; }
+.label { font-size: 0.875rem; font-weight: 700; }
+.figure { font-size: clamp(2.75rem, 13.5vw, 4.25rem); font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.unit { font-size: 0.875rem; }
+.unit a { display: inline-block; padding: 0.75rem 0; margin: -0.75rem 0; }
+
+#skyspace { flex: 1; min-height: 210px; cursor: grab; }
+
+.ground { padding-top: 1.5rem; padding-bottom: 0.75rem; padding-bottom: calc(0.75rem + env(safe-area-inset-bottom)); text-align: center; }
+/* Two lines are reserved, so nothing moves when the message changes. */
+#status { display: flex; align-items: center; justify-content: center; min-height: 4rem; font-size: clamp(1.125rem, 5vw, 1.375rem); font-weight: 700; line-height: 1.3; }
+
+#hold { display: block; width: 100%; min-height: 64px; margin-top: 0.75rem; background: var(--ink); color: var(--on-ink); border: 0; border-radius: 999px; font-size: 1.25rem; font-weight: 700; touch-action: none; transition: transform 0.08s, background-color 0.15s; }
+#hold.held { background: var(--sun); transform: scale(0.97); }
+
+.vehicles { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-top: 0.75rem; }
+.vehicles button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 58px; padding: 4px 0; background: transparent; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 12px; font-size: 0.6875rem; letter-spacing: -0.01em; }
+.vehicles button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--on-ink); font-weight: 700; }
+.vehicles svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+.fine { margin-top: 0.625rem; font-size: 0.8125rem; }
+.fine a { display: inline-block; padding: 0.375rem 0; }
+
+#notes { background: var(--night); padding: 2rem 0 3rem; }
+#notes h2 { font-size: 1.125rem; margin-bottom: 0.75rem; }
+#notes li { margin-bottom: 0.625rem; }
+#notes ul { padding-left: 1.125rem; margin: 0; }
+noscript p { padding: 1rem; }
+
+/* Short screens, such as a phone on its side: the page may scroll. */
+@media (max-height: 600px) {
+  #skyspace { min-height: 150px; }
+  .figure { font-size: 2.25rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

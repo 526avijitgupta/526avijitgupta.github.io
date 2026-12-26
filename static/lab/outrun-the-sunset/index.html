@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Outrun the Sunset: how fast to stop the sun? | Avijit Gupta</title>
+<meta name="description" content="The sun is going down. How fast do you have to go to stop it? Hold to chase the sunset on foot, by train or on Concorde.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#b35a17">
+<link rel="canonical" href="https://526avijitgupta.github.io/lab/outrun-the-sunset/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%239e3a62'/%3E%3Ccircle cx='8' cy='10' r='4' fill='%23ffcb5c'/%3E%3Crect y='10' width='16' height='6' fill='%2361243c'/%3E%3C/svg%3E">
+<script>
+  let theme;
+  try { theme = localStorage.getItem("theme-preference"); } catch (e) {}
+  if (theme !== "light" && theme !== "dark") {
+    theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+  document.documentElement.dataset.theme = theme;
+</script>
+<link rel="stylesheet" href="style.css">
+<script defer src="data.js"></script>
+<script defer src="zones.js"></script>
+<script defer src="sky.js"></script>
+<script defer src="game.js"></script>
+</head>
+<body>
+<main id="stage">
+  <canvas id="sky" aria-hidden="true"></canvas>
+
+  <header class="col">
+    <a class="back" href="/" aria-label="Back to Avijit Gupta">&#8592;</a>
+    <h1>Outrun the sunset</h1>
+    <a class="about" href="#notes">Sources</a>
+  </header>
+
+  <div class="col readouts">
+    <div class="readout">
+      <p class="label">You</p>
+      <p class="figure" id="you">0</p>
+      <p class="unit">km/h <span id="you-source"></span></p>
+    </div>
+    <div class="readout need">
+      <p class="label">To stop the sun</p>
+      <p class="figure" id="need">&#8212;</p>
+      <p class="unit">km/h &#183; <a id="need-source"></a></p>
+    </div>
+  </div>
+
+  <div class="col" id="skyspace"></div>
+
+  <div class="col ground" id="ground">
+    <p id="status">Hold to chase it.</p>
+    <button type="button" id="hold" aria-pressed="false" aria-keyshortcuts="Space">Hold</button>
+    <div class="vehicles" id="vehicles" role="group" aria-label="How you travel"></div>
+    <p class="fine"><span id="where"></span> &#183; time runs <a href="#notes" id="speed-up"></a> faster</p>
+  </div>
+</main>
+
+<section id="notes" aria-labelledby="notes-title">
+  <div class="col">
+    <h2 id="notes-title">Sources and assumptions</h2>
+    <ul id="notes-list"></ul>
+  </div>
+</section>
+
+<p id="live" class="col sr-only" aria-live="polite"></p>
+<noscript><p>This game needs JavaScript.</p></noscript>
+</body>
+</html>
