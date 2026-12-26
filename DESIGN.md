@@ -62,6 +62,10 @@ Borrow that discipline, not their art or styling.
 
 - A gradient must show a change that is in the subject, such as depth, heat or
   time, and run between neighbouring hues.
+  - **Exception, A Window onto Right Now only** (approved by Avi, 26 December
+    2026): its sky may run between hues that are not neighbours, such as orange
+    to blue, when the colours follow the sun's real height for that place and
+    moment. The four-hue limit and the ban on rainbow fills still apply.
 - A glow marks something live or active, on one kind of element at a time.
 
 ### Never
@@ -144,6 +148,17 @@ paint:
 - Plain HTML, CSS and JavaScript with no build step. Ask before adding a
   dependency.
 - No third-party requests: no CDNs, external fonts or trackers.
+  - **Exception, A Window onto Right Now only** (approved by Avi, 26 December
+    2026): it may request two things from outside.
+    - Weather for the place shown, from
+      [Open-Meteo](https://open-meteo.com/en/terms). Credit it on screen. Its
+      free tier is for non-commercial use, so this goes if the site earns money.
+    - A live radio stream over HTTPS, from a hand-checked station list shipped
+      with the page. Nothing connects to a station until the visitor turns sound
+      on.
+  - Conditions: no API key, account, cookies or third-party scripts. The page
+    still works when either request fails. It names and links both services and
+    says they see the visitor's IP address.
 - `localStorage` is optional convenience. The page must work if it fails.
 - Public or synthetic data only. Never employer data or internal systems.
 
