@@ -1,0 +1,4 @@
+# Hugo output from local builds
+/public/
+/resources/_gen/
+.hugo_build.lock
