@@ -2,13 +2,41 @@
   "use strict";
 
   const QUESTIONS = window.LATENCY_QUESTIONS;
-  const STORE_KEY = "latency-race:v1";
-  const RACE_MS = 480; // Freeze both bars when the winner crosses the line.
+  const STORE_KEY = "latency-race:v2";
+  const RACE_MS = 700; // Both runners stop when the winner crosses the line.
   const DAILY_MIX = { easy: 1, medium: 1, hard: 3 };
 
   const $ = (selector, root = document) => root.querySelector(selector);
   const lanes = [...document.querySelectorAll(".lane")];
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
+  // Runners: pictograms of plain shapes that say what kind of work is racing.
+  const ICONS = {
+    cpu: "M7 7h10v10H7zM10 10h4v4h-4zM9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4",
+    ram: "M3 7h18v9H3zM7 10v3M12 10v3M17 10v3M6 16v3M10 16v3M14 16v3M18 16v3",
+    ssd: "M5 3h14v18H5zM8 6h8v5H8zM8 14h3v3H8zM14 14h2v3h-2z",
+    disk: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 10a2 2 0 1 0 0 4a2 2 0 1 0 0-4M13.5 13.5L18 18",
+    net: "M5 15a3 3 0 1 0 0 6a3 3 0 1 0 0-6M19 15a3 3 0 1 0 0 6a3 3 0 1 0 0-6M12 3a3 3 0 1 0 0 6a3 3 0 1 0 0-6M10.5 8.5L6.5 15.5M13.5 8.5L17.5 15.5M8 18h8",
+    db: "M5 6a7 3 0 1 0 14 0a7 3 0 1 0-14 0M5 6v12a7 3 0 0 0 14 0V6M5 12a7 3 0 0 0 14 0",
+    blob: "M4 8l8-4 8 4v9l-8 4-8-4zM4 8l8 4 8-4M12 12v9",
+    lock: "M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4M12 15v2",
+    queue: "M2 8h5v8H2zM9.5 8h5v8h-5zM17 8h5v8h-5z",
+    clock: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 7v5l4 3",
+    light: "M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2",
+    eye: "M2 12q10-12 20 0q-10 12-20 0zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6",
+    zip: "M12 2v7M9 6l3 3 3-3M12 22v-7M9 18l3-3 3 3M4 12h16",
+  };
+
+  function icon(name) {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    const path = document.createElementNS(ns, "path");
+    path.setAttribute("d", ICONS[name]);
+    svg.append(path);
+    return svg;
+  }
 
   // ---- Dates and seeded draws ----
 
@@ -43,25 +71,54 @@
     return out;
   }
 
-  // One easy question first, then a mix, never two sharing a tag.
+  // Fill the slots in mix from the pool, never two questions sharing a tag.
+  // Returns null if this shuffle runs out before the round is full.
+  function draw(pool, mix, random) {
+    const picked = [];
+    const used = new Set();
+    for (const [level, count] of Object.entries(mix)) {
+      let taken = 0;
+      for (const q of shuffle(pool.filter((q) => q.level === level), random)) {
+        if (taken === count) break;
+        if (q.tags.some((tag) => used.has(tag))) continue;
+        q.tags.forEach((tag) => used.add(tag));
+        picked.push(q);
+        taken++;
+      }
+      if (taken < count) return null;
+    }
+    // Easy first, the rest in any order.
+    return [picked[0], ...shuffle(picked.slice(1), random)];
+  }
+
   function dailySet(date) {
     const random = seeded(date);
-    for (;;) {
-      const picked = [];
-      const used = new Set();
-      for (const [level, count] of Object.entries(DAILY_MIX)) {
-        const pool = shuffle(QUESTIONS.filter((q) => q.level === level), random);
-        let taken = 0;
-        for (const q of pool) {
-          if (taken === count) break;
-          if (q.tags.some((tag) => used.has(tag))) continue;
-          q.tags.forEach((tag) => used.add(tag));
-          picked.push(q);
-          taken++;
-        }
-      }
-      if (picked.length === 5) return [picked[0], ...shuffle(picked.slice(1), random)];
+    let set = null;
+    while (!set) set = draw(QUESTIONS, DAILY_MIX, random);
+    return set;
+  }
+
+  // Questions already played since the page loaded, so "more" means new ones.
+  const seen = new Set();
+
+  // Five unplayed questions, on different topics where the leftovers allow it.
+  function extraSet() {
+    const unseen = () => shuffle(QUESTIONS.filter((q) => !seen.has(q.id)), Math.random);
+    let pool = unseen();
+    if (pool.length < 5) {
+      seen.clear();
+      daily.forEach((q) => seen.add(q.id));
+      pool = unseen();
     }
+    const picked = [];
+    const used = new Set();
+    for (const q of pool) {
+      if (picked.length === 5 || q.tags.some((tag) => used.has(tag))) continue;
+      q.tags.forEach((tag) => used.add(tag));
+      picked.push(q);
+    }
+    for (const q of pool) if (picked.length < 5 && !picked.includes(q)) picked.push(q);
+    return picked;
   }
 
   // ---- Local record (optional: the game works without it) ----
@@ -94,6 +151,7 @@
   const dailyAnswers = validAnswers(stored) ? stored.slice() : [];
 
   let practice = null; // { set, answers, retry } never touches the daily record
+  daily.forEach((q) => seen.add(q.id));
   let current = null; // the question on screen
   let frame = 0;
 
@@ -191,6 +249,12 @@
     cancelAnimationFrame(frame);
   }
 
+  // Put both runners at a point between the start (0) and the finish (1).
+  function place(lane, fraction) {
+    $(".run", lane).style.transform = `translateX(${fraction * 100}%)`;
+    $(".trail", lane).style.transform = `scaleX(${fraction})`;
+  }
+
   function showQuestion(focus) {
     stopRace();
     const { set, answers } = run();
@@ -198,30 +262,30 @@
     current = { q, sides: sides(q), picked: null };
 
     $("#game").hidden = false;
-    $("#exit").hidden = !practice;
-    $("#scale").textContent = "The bars stop when the winner finishes.";
+    $("#hud").hidden = false;
     $("#result").hidden = true;
-    const where = `${answers.length + 1} of ${set.length}`;
-    $("#progress").textContent = practice
-      ? `${practice.retry ? "Retry" : "Practice"}, ${where}`
-      : preview ? `Preview of ${preview}, ${where}` : `Question ${where}`;
+    $("#ask").hidden = false;
+    $("#said").hidden = true;
+    $("#progress").textContent = `Question ${answers.length + 1} of ${set.length}`;
+    const mode = practice ? (practice.retry ? "Retry" : "Bonus round") : preview ? `Preview of ${preview}` : "";
+    $("#mode").textContent = mode;
+    $("#mode").hidden = !mode;
     renderMarks($("#marks"), set, answers);
     $("#points").textContent = pointsFor(answers);
-
-    const streak = streakOf(answers);
-    $("#reward").textContent = streak > 1
-      ? `${streak} in a row · +${rewardFor(streak)} next`
-      : `+${rewardFor(streak)} if correct`;
     $("#points").classList.remove("pop");
 
     lanes.forEach((lane, i) => {
-      lane.classList.remove("chosen", "done", "won", "miss");
-      $(".label", lane).textContent = current.sides[i].label;
+      const side = current.sides[i];
+      lane.classList.remove("done", "won", "picked", "right", "wrong");
+      $(".name", lane).textContent = side.name;
+      $(".detail", lane).textContent = side.detail;
       $(".clock", lane).textContent = "";
-      $(".place", lane).textContent = "2nd";
+      $(".said", lane).textContent = "";
+      $(".badge", lane).className = "badge";
       $(".pick", lane).removeAttribute("aria-disabled");
-      $(".bar", lane).style.transform = "";
-      fill($(".meta", lane), []);
+      fill($(".runner", lane), [icon(side.icon)]);
+      place(lane, 0);
+      fill($(".source", lane), []);
     });
     $("#reveal").hidden = true;
     $("#live").textContent = "";
@@ -231,13 +295,19 @@
     }
   }
 
-  function finishLane(i, winner) {
+  function finishLane(i, winner, right) {
     const lane = lanes[i];
     const side = current.sides[i];
+    const picked = i === current.picked;
     $(".clock", lane).textContent = side.time;
-    $(".place", lane).textContent = i === winner ? "1st" : "2nd";
     lane.classList.add("done");
-    fill($(".meta", lane), ["Source: ", sourceLink(side.source, side.label)]);
+    if (i === winner) lane.classList.add("won");
+    if (picked) {
+      lane.classList.add(right ? "right" : "wrong");
+      $(".badge", lane).className = `badge ${markClass(right)}`;
+    }
+    $(".said", lane).textContent = `${i === winner ? "Faster." : "Slower."}${picked ? " Your pick." : ""}`;
+    fill($(".source", lane), [sourceLink(side.source, side.label)]);
   }
 
   function pick(i) {
@@ -247,7 +317,7 @@
     const right = i === winner;
     current.picked = i;
 
-    lanes[i].classList.add("chosen");
+    lanes[i].classList.add("picked");
     lanes.forEach((lane) => $(".pick", lane).setAttribute("aria-disabled", "true"));
 
     const { set, answers } = run();
@@ -255,20 +325,16 @@
     if (!practice && !preview) saveDay(today, answers);
 
     // Run on a shared time scale. Only the transforms change between frames.
-    const bars = lanes.map((lane) => $(".bar", lane));
     const start = performance.now();
     const step = (now) => {
       const progress = reducedMotion.matches ? 1 : Math.min(1, Math.max(0, now - start) / RACE_MS);
-      bars.forEach((bar, side) => {
-        const fraction = progress * both[winner].ns / both[side].ns;
-        bar.style.transform = `translateX(${(fraction - 1) * 100}%)`;
-      });
+      lanes.forEach((lane, side) => place(lane, (progress * both[winner].ns) / both[side].ns));
       if (progress < 1) {
         frame = requestAnimationFrame(step);
         return;
       }
-      finishLane(0, winner);
-      finishLane(1, winner);
+      finishLane(0, winner, right);
+      finishLane(1, winner, right);
       showVerdict(winner, right, q, set, answers);
     };
     step(start);
@@ -278,15 +344,13 @@
     const ratio = Math.max(sides[0].ns, sides[1].ns) / Math.min(sides[0].ns, sides[1].ns);
     // "At least" figures round down so they never overstate.
     const shown = q.qualifier === "at least" ? Math.floor(ratio * 10) / 10 : Math.round(ratio * 10) / 10;
-    return `${q.qualifier} ${shown} times as long`;
+    return `${q.qualifier} ${shown.toLocaleString("en-GB")}\u00D7 faster`;
   }
 
   function showVerdict(winner, right, q, set, answers) {
     const fastest = current.sides[winner];
     const streak = streakOf(answers);
     const gained = right ? rewardFor(streak - 1) : 0;
-    lanes[winner].classList.add("won");
-    if (!right) lanes[1 - winner].classList.add("miss");
 
     renderMarks($("#marks"), set, answers);
     $("#marks").children[answers.length - 1].classList.add("pop");
@@ -294,42 +358,35 @@
     if (next) next.classList.remove("current");
     $("#points").textContent = pointsFor(answers);
     if (right) $("#points").classList.add("pop");
-    $("#reward").textContent = answers.length === set.length
-      ? "Round complete"
-      : `Next correct +${rewardFor(streak)}`;
 
-    $("#icon").className = markClass(right);
-    $("#verdict").textContent = !right ? "Missed" : streak > 1 ? `${streak} in a row!` : "Correct!";
+    $("#ask").hidden = true;
+    $("#said").hidden = false;
+    $("#said").className = right ? "right" : "wrong";
+    $("#verdict").textContent = !right ? "Not this one" : streak > 1 ? `${streak} in a row!` : "Correct!";
     $("#gain").textContent = right ? `+${gained}` : "";
-    $("#margin").textContent = `${fastest.label} finished first. The other takes ${ratioText(q, current.sides)}.`;
+    $("#margin").textContent = `${fastest.name} is ${ratioText(q, current.sides)}.`;
     $("#note").textContent = q.note;
     $("#next").textContent = answers.length === set.length ? "See your score" : "Next";
     $("#reveal").hidden = false;
-    $("#live").textContent = `${right ? "Correct" : "Missed"}. ${gained} points. ${$("#margin").textContent} ${q.note}`;
+    $("#live").textContent = `${right ? "Correct" : "Wrong"}. ${gained} points. ${$("#margin").textContent} ${q.note}`;
     $("#next").focus({ preventScroll: true });
     $("#next").scrollIntoView({ block: "nearest" });
   }
 
   // One question as a two-bar chart, faster side first.
-  function answerItem(q, right, number) {
+  function answerItem(q, right) {
     const [fast, slow] = q.a.ns < q.b.ns ? [q.a, q.b] : [q.b, q.a];
     const item = element("li");
     const title = element("h3");
     const mark = element("span", markClass(right));
     mark.setAttribute("aria-hidden", "true");
-    title.append(mark, `Question ${number}: ${right ? "correct" : "missed"}`);
-    item.append(title, element("p", "gap", `The second takes ${ratioText(q, [fast, slow])}.`));
+    title.append(mark, element("span", "sr-only", right ? "Correct: " : "Missed: "), `${fast.name} is ${ratioText(q, [fast, slow])}`);
+    item.append(title, element("p", "gap", q.note));
 
     for (const side of [fast, slow]) {
-      const isFast = side === fast;
-      const picked = isFast === Boolean(right);
-      const entry = element("div", "entry" + (isFast ? " won" : picked ? " miss" : ""));
-
+      const entry = element("div", "entry" + (side === fast ? " won" : ""));
       const top = element("div", "top");
-      const name = element("span", "", `${isFast ? "1st" : "2nd"}. ${side.label} `);
-      if (picked) name.append(element("span", "chip", "Your pick"));
-      top.append(name, sourceLink(side.source, side.label));
-
+      top.append(element("span", "", side.label), sourceLink(side.source, side.label));
       const plot = element("div", "plot");
       const track = element("span", "track");
       track.setAttribute("aria-hidden", "true");
@@ -337,7 +394,6 @@
       bar.style.width = `${(side.ns / slow.ns) * 100}%`;
       track.append(bar);
       plot.append(track, element("span", "time", side.time));
-
       entry.append(top, plot);
       item.append(entry);
     }
@@ -368,30 +424,24 @@
     current = null;
     const { set, answers } = run();
     $("#game").hidden = true;
+    $("#hud").hidden = true;
     $("#result").hidden = false;
-    $("#scale").textContent = "The charts show elapsed time. Shorter is faster.";
     $("#score").textContent = `${count(answers)} of ${set.length}`;
     $("#rank").textContent = `${pointsFor(answers)} points. ${rank(answers, set.length)}.`;
     renderMarks($("#result-marks"), set, answers);
     renderStats();
+    $("#summary").textContent = practice
+      ? "Bonus rounds don't count towards your streak."
+      : preview ? "Preview. Nothing is recorded." : "New daily set tomorrow.";
     const missed = set.length - count(answers);
-    if (practice) {
-      $("#summary").textContent = practice.retry && !missed
-        ? "All misses cleared. Daily score unchanged."
-        : "Practice leaves your daily score unchanged.";
-    } else {
-      $("#summary").textContent = preview ? "Preview. Nothing is recorded." : "New set tomorrow.";
-    }
     $("#copy").hidden = Boolean(practice);
-    $("#copy").textContent = "Copy result";
+    $("#copy").textContent = "Share result";
     $("#share-text").hidden = true;
     $("#retry").hidden = !missed;
-    $("#retry").textContent = `Retry ${missed} missed ${missed === 1 ? "question" : "questions"}`;
-    $("#retry").classList.toggle("primary", Boolean(practice));
-    $("#practice").textContent = practice && !practice.retry ? "Practice again" : "Practice all questions";
-    $("#practice").classList.toggle("primary", Boolean(practice && !missed));
+    $("#retry").textContent = `Retry ${missed} missed`;
     $("#today").hidden = !practice;
-    fill($("#answers"), set.map((q, i) => answerItem(q, answers[i], i + 1)));
+    $("#review").open = false;
+    fill($("#answers"), set.map((q, i) => answerItem(q, answers[i])));
     window.scrollTo(0, 0);
     if (focus) $("#score").focus({ preventScroll: true });
   }
@@ -401,8 +451,9 @@
 
   // ---- Input ----
 
-  function startPractice(pool, retry) {
-    practice = { set: shuffle(pool, Math.random), answers: [], retry };
+  function startPractice(set, retry) {
+    set.forEach((q) => seen.add(q.id));
+    practice = { set, answers: [], retry };
     showQuestion(true);
   }
 
@@ -413,12 +464,11 @@
 
   lanes.forEach((lane, i) => $(".pick", lane).addEventListener("click", () => pick(i)));
   $("#next").addEventListener("click", () => advance(true));
-  $("#practice").addEventListener("click", () => startPractice(QUESTIONS, false));
+  $("#more").addEventListener("click", () => startPractice(extraSet(), false));
   $("#retry").addEventListener("click", () => {
     const { set, answers } = run();
-    startPractice(set.filter((_, i) => !answers[i]), true);
+    startPractice(shuffle(set.filter((_, i) => !answers[i]), Math.random), true);
   });
-  $("#exit").addEventListener("click", backToDaily);
   $("#today").addEventListener("click", backToDaily);
   $("#copy").addEventListener("click", async () => {
     const text = shareText();
