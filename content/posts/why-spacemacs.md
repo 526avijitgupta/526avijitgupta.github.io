@@ -2,6 +2,7 @@
 description: "Why I switched to Spacemacs and what I liked about combining Emacs and Vim."
 title: "Why Spacemacs ?"
 date: 2016-07-23
+related: ["the-journey-begins"]
 tags: ["spacemacs", "developer-workflow"]
 type: "post"
 image: '/images/spacemacs.png'

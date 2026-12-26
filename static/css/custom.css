@@ -1,9 +1,35 @@
 /* Gokarna owns the layout, typography, navigation, footer and colour palette.
    Keep only styles for features not supported by the upstream theme. */
 
-/* A narrower reading column than the theme's 810px, for shorter lines.
-   homepage.css sets the same width. */
+/* One column on every page, narrower than the theme's 810px for shorter lines.
+   The header lines up with it. */
 :root { --container-width: 680px; }
+main#content {
+  box-sizing: border-box;
+  width: min(calc(100vw - 2.5rem), var(--container-width));
+  max-width: 100%;
+  min-width: 0;
+  margin: 90px auto 0;
+  padding: 0;
+}
+main#content > .container { width: 100%; }
+
+.header .header-nav {
+  width: min(calc(100vw - 2.5rem), var(--container-width));
+  margin: 0 auto;
+}
+.header-nav .nav-title { padding-left: 0; }
+/* Cancels the last link's padding so its icon meets the column edge. */
+.header-nav .nav-links { margin-right: -8px; }
+
+/* Current page or section in the menu. */
+.header .nav-link a[aria-current],
+.header .nav-item a[aria-current] {
+  text-decoration: underline;
+  text-decoration-color: var(--accent-color);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
 .post .post-content { letter-spacing: normal; }
 
 /* Screenshots can be wider than the text and open at full size. */
@@ -42,7 +68,7 @@
 .gk-social-icon svg, .gk-social-icon img { width: 24px; height: 24px; }
 
 /* Blog and tag archives: clear hierarchy and space between entries. */
-.archive-tags { text-align: center; }
+main#content .list-title { text-align: left; }
 .post-archive .posts-year {
   margin: 2rem 0 0.6rem;
   font-size: 1.15rem;
@@ -72,10 +98,6 @@
   content: "·";
   margin-right: 0.65em;
 }
-.list-posts .post-summary { margin: 0.35rem 0 0; }
-@media (max-width: 820px) {
-  .post-title .post-link { width: auto; }
-}
 
 /* Inline contents instead of Gokarna's desktop-only sidebar. */
 .enhanced-post.container { display: block; }
@@ -99,6 +121,18 @@
 .article-toc li { margin: 0.35rem 0; }
 .article-toc a { text-underline-offset: 0.2em; }
 .related-posts { margin-top: 3rem; }
+
+/* Tags: quiet links after the article. */
+.post-footer-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  list-style: none;
+  margin: 2.5rem 0 0;
+  padding: 0;
+  font-size: 0.9rem;
+}
+.post-footer-tags a::before { content: "#"; opacity: 0.6; }
 
 /* Preserve the accessible copy-code control on technical articles. */
 .copy-code { margin: 1.25rem 0; }
@@ -131,7 +165,7 @@
   html { scroll-behavior: auto; }
 }
 
-/* Experiments: a visual catalogue, independent of the blog archive. */
+/* Experiment cards on the Projects page. */
 .experiment-list {
   display: grid;
   gap: 1.5rem;

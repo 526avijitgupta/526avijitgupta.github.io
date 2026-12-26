@@ -1,20 +1,33 @@
+{{- /* `related` in front matter lists posts by file name. Without it, only posts
+       sharing at least two tags count as related. */ -}}
 {{ $current := . }}
 {{ $matches := slice }}
-{{ with .Params.tags }}
-    {{ range where site.RegularPages "Type" "post" }}
-        {{ $shared := intersect (.Params.tags | default slice) $current.Params.tags }}
-        {{ if and (ne .RelPermalink $current.RelPermalink) (gt (len $shared) 0) }}
-            {{ $matches = $matches | append (dict "page" . "score" (len $shared)) }}
+{{ with .Params.related }}
+    {{ range . }}
+        {{ with site.GetPage (printf "/posts/%s" .) }}
+            {{ $matches = $matches | append . }}
+        {{ else }}
+            {{ errorf "%s: related post %q not found" $current.File.Path . }}
         {{ end }}
     {{ end }}
+{{ else }}
+    {{ $scored := slice }}
+    {{ range where site.RegularPages "Type" "post" }}
+        {{ $shared := intersect (.Params.tags | default slice) ($current.Params.tags | default slice) }}
+        {{ if and (ne .RelPermalink $current.RelPermalink) (ge (len $shared) 2) }}
+            {{ $scored = $scored | append (dict "page" . "score" (len $shared)) }}
+        {{ end }}
+    {{ end }}
+    {{ range sort $scored "score" "desc" }}{{ $matches = $matches | append .page }}{{ end }}
 {{ end }}
 {{ with $matches }}
-<section class="related-posts list-posts" aria-labelledby="related-title">
-    <h2 id="related-title">Related posts</h2>
-    {{ range first 3 (sort . "score" "desc") }}
-        {{ with .page }}
-            {{ partial "list-posts.html" . }}
-        {{ end }}
+<section class="related-posts post-archive" aria-labelledby="related-title">
+    <h2 id="related-title">Read next</h2>
+    {{ range first 3 . }}
+        <article class="archive-entry">
+            <h3><a href="{{ .RelPermalink }}">{{ .Title | markdownify }}</a></h3>
+            {{ partial "post-meta.html" . }}
+        </article>
     {{ end }}
 </section>
 {{ end }}

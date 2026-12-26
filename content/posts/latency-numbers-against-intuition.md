@@ -6,6 +6,7 @@ type: post
 slug: latency-numbers-against-intuition
 image: "/images/latency-race/share.png"
 showTableOfContents: false
+related: ["home-assistant-with-an-ai-pair-programmer"]
 tags: ["performance", "backend"]
 ---
 

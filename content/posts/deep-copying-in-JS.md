@@ -4,6 +4,7 @@ title: "Deep copying in JS!"
 image: "/images/cards/deep-copy.png"
 type: post
 date: 2017-01-27
+related: ["google-summer-of-code"]
 tags: ["javascript", "web-development"]
 ---
 
