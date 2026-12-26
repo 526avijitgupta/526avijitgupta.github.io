@@ -11,7 +11,7 @@ pygmentsStyle = "monokai"
   footer = "Avijit Gupta"
   description = "A personal space for projects, experiments and notes."
   customHeadHTML = '<link rel="stylesheet" href="/css/homepage.css">'
-  customFooterHTML = '<span><a href="/tags/">Tags</a></span>'
+  dateFormat = "January 2006"
   showPostsOnHomePage = "recent"
   numberPostsOnHomePage = 3
   metaKeywords = ["blog", "gokarna", "hugo", "software", "avijit"]
@@ -42,9 +42,9 @@ pygmentsStyle = "monokai"
     weight = 3
 
   [[menu.main]]
-    identifier = "resume"
-    name = "Resume"
-    url = "/Avijit_Gupta.pdf"
+    identifier = "tags"
+    name = "Tags"
+    url = "/tags/"
     weight = 4
 
 [outputs]

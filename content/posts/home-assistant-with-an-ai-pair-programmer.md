@@ -4,7 +4,7 @@ date: 2026-12-26
 type: post
 description: "Six weeks of building a smart home with Claude: what I kept, what I deleted, and what I refused to automate"
 image: "/images/ha/home.png"
-tags: ["home-assistant", "self-hosted", "ai"]
+tags: ["home-assistant", "self-hosted", "ai", "developer-workflow"]
 ---
 
 I wanted a place to self-host a bookmarking app, with the vague idea of making the flat "smart" some day. So I bought a used Dell Wyse 5070 thin client for about €90, with Home Assistant already on it. Six weeks later it runs my lights, watches the air in two rooms and has opinions about my reading list.

@@ -2,7 +2,7 @@
 title: "The Journey Begins"
 type: post
 date: 2016-07-22
-tags: ["first"] 
+tags: ["blogging", "developer-workflow"]
 ---
 
 Since this is an introductory post, I'll keep it short and simple. This is my first blog post after shifting to a new setup of writing. I'm excited to see the journey beginning.

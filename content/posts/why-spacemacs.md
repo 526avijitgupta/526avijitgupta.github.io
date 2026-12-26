@@ -1,7 +1,7 @@
 ---
 title: "Why Spacemacs ?"
 date: 2016-07-23
-tags: ["spacemacs", "emacs", "editors"]
+tags: ["spacemacs", "developer-workflow"]
 type: "post"
 image: '/images/spacemacs.png'
 ---

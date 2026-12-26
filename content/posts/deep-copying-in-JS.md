@@ -2,7 +2,7 @@
 title: "Deep copying in JS!"
 type: post
 date: 2017-01-27
-tags: ["mwos", "js"]
+tags: ["javascript", "web-development"]
 ---
 
 ### The Problem
