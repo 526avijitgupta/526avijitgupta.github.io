@@ -37,6 +37,13 @@
           </p>
 	{{ end }}
 
+        <ul class="post-tags">
+            {{ range $tag := $postTags }}
+            {{ if not (in $hiddenTags $tag) }}
+            <li class="post-tag"><a href="{{ printf "tags/%s/" (urlize $tag) | relURL }}">{{ $tag }}</a></li>
+            {{ end }}
+            {{ end }}
+        </ul>
     </div>
 
     <div class="post-content">
@@ -58,16 +65,6 @@
         </div>
         {{ end }}
     </div>
-
-    {{ $visibleTags := slice }}
-    {{ range $postTags }}{{ if not (in $hiddenTags .) }}{{ $visibleTags = $visibleTags | append . }}{{ end }}{{ end }}
-    {{ with $visibleTags }}
-    <ul class="post-footer-tags" aria-label="Tags">
-        {{ range . }}
-        <li><a href="{{ printf "tags/%s/" (urlize .) | relURL }}">{{ . }}</a></li>
-        {{ end }}
-    </ul>
-    {{ end }}
 
     {{ partial "related-posts.html" . }}
 
