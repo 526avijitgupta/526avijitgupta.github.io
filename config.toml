@@ -9,46 +9,45 @@ pygmentsStyle = "monokai"
 
 [params]
   footer = "Avijit Gupta"
-  description = "Software Engineer · Curious Builder"
+  description = "A personal space for projects, experiments and notes."
   avatarURL = "https://avatars0.githubusercontent.com/u/7583815?v=3&s=460"
   avatarSize = "size-m"
   avatarAltText = "Avijit Gupta"
   customHeadHTML = ""
+  customFooterHTML = '<span><a href="/tags/">Tags</a></span>'
   showPostsOnHomePage = "recent"
   metaKeywords = ["blog", "gokarna", "hugo", "software", "avijit"]
 
+  socialIcons = [
+    {name = "github", url = "https://github.com/526avijitgupta"},
+    {name = "twitter", url = "https://twitter.com/526avijit"},
+    {name = "rss", url = "/index.xml"}
+  ]
+
 [menu]
   [[menu.main]]
+    identifier = "home"
     name = "Home"
     url = "/"
     weight = 1
 
   [[menu.main]]
-    name = "Posts"
+    identifier = "blog"
+    name = "Blog"
     url = "/posts/"
     weight = 2
 
   [[menu.main]]
-    name = "Tags"
-    url = "/tags/"
+    identifier = "projects"
+    name = "Projects"
+    url = "/projects/"
     weight = 3
 
   [[menu.main]]
+    identifier = "resume"
     name = "Resume"
-    url = "https://github.com/526avijitgupta/526avijitgupta.github.io/raw/main/static/Avijit_Gupta.pdf"
+    url = "/Avijit_Gupta.pdf"
     weight = 4
-
-  [[menu.main]]
-    identifier = "github"
-    pre = "<span data-feather='github'></span>"
-    url = "https://github.com/526avijitgupta"
-    weight = 5
-
-  [[menu.main]]
-    identifier = "twitter"
-    pre = "<span data-feather='twitter'></span>"
-    url = "https://twitter.com/526avijit"
-    weight = 6
 
 [outputs]
   home = ["HTML", "RSS", "SearchIndex"]
