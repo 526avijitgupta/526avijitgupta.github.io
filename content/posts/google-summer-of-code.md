@@ -4,7 +4,7 @@ type: post
 date: 2016-08-20
 description: "My GSoC'16 journey with The Oppia Foundation"
 image: '/images/dashboard.png'
-tags: ["gsoc", "oppia"]
+tags: ["open-source", "web-development"]
 ---
 
 Every year, Google invites open source projects from various organizations so that students across the globe can contribute to them as a part of [Google Summer of Code](https://developers.google.com/open-source/gsoc/timeline) program.
