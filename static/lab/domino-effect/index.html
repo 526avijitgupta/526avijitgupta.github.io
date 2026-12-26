@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>The Domino Effect: a circuit breaker puzzle | Avijit Gupta</title>
+<meta name="description" content="A dependency has failed. Place circuit breakers to stop the failure before it takes down your checkout.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 4v8' stroke='%234cc9f0' stroke-width='2'/%3E%3Crect x='3' width='10' height='6' rx='2' fill='%236fdd8b'/%3E%3Crect x='3' y='10' width='10' height='6' rx='2' fill='%23f85149'/%3E%3C/svg%3E">
+<script>
+  let theme;
+  try { theme = localStorage.getItem("theme-preference"); } catch (e) {}
+  if (theme !== "light" && theme !== "dark") {
+    theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+  document.documentElement.dataset.theme = theme;
+</script>
+<link rel="stylesheet" href="style.css">
+<script defer src="boards.js" fetchpriority="high"></script>
+<script defer src="game.js" fetchpriority="high"></script>
+</head>
+<body>
+<main>
+  <header>
+    <a class="back" href="/" aria-label="Back to Avijit Gupta">&#8592;</a>
+    <h1>The Domino Effect</h1>
+    <button type="button" id="boards" hidden></button>
+  </header>
+
+  <section id="game" aria-labelledby="progress" hidden>
+    <h2 id="progress" class="sr-only"></h2>
+    <div id="status"><p id="line"></p><p id="sub"></p></div>
+    <div id="stage">
+      <div id="board">
+        <svg id="wires" aria-hidden="true"></svg>
+        <div id="services" aria-hidden="true"></div>
+        <div id="sockets" role="group" aria-label="Calls. Press one to add or remove a breaker."></div>
+        <ul id="legend" hidden>
+          <li><span class="key line" aria-hidden="true"></span>A line is a call. The upper service calls the lower one.</li>
+          <li><span class="key number" aria-hidden="true">2</span>Slots the call holds while the service below is down.</li>
+          <li><span class="key full" aria-hidden="true"><i></i><i></i></span>When all its slots are held, a service goes down.</li>
+        </ul>
+      </div>
+    </div>
+    <ul id="text-board" class="sr-only" aria-label="Services and their calls"></ul>
+    <div id="bar">
+      <p id="count"></p>
+      <button type="button" id="show" class="action" hidden>Show an answer</button>
+      <button type="button" id="again" class="action" hidden>Try again</button>
+      <button type="button" id="go" class="action primary">Send traffic</button>
+    </div>
+  </section>
+
+  <section id="result" aria-labelledby="total" hidden>
+    <h2 id="total" tabindex="-1" aria-describedby="rank"></h2>
+    <p id="rank"></p>
+    <div class="marks" id="marks" aria-hidden="true"></div>
+    <dl id="stats">
+      <div><dt>Tries</dt><dd id="stat-tries"></dd></div>
+      <div><dt>Best scores</dt><dd id="stat-best"></dd></div>
+      <div><dt>Ways to win found</dt><dd id="stat-ways"></dd></div>
+    </dl>
+    <div class="actions">
+      <button type="button" id="main" class="action primary"></button>
+      <button type="button" id="copy" class="action">Share result</button>
+    </div>
+    <textarea id="share-text" rows="4" readonly hidden aria-label="Your result, ready to copy"></textarea>
+    <ol id="list"></ol>
+    <p class="muted small">A healthy service scores 2, a degraded one 1, a service that is down 0.</p>
+  </section>
+
+  <footer class="muted">
+    <p>A simplified model,<br>not a real system.</p>
+    <a href="https://martinfowler.com/bliki/CircuitBreaker.html" target="_blank" rel="noopener noreferrer" aria-label="Source: Martin Fowler on circuit breakers">Fowler</a>
+    <a href="https://sre.google/sre-book/addressing-cascading-failures/" target="_blank" rel="noopener noreferrer" aria-label="Source: Google SRE book on cascading failures">Google SRE</a>
+  </footer>
+
+  <p id="live" class="sr-only" aria-live="polite"></p>
+  <noscript><p>This game needs JavaScript.</p></noscript>
+</main>
+</body>
+</html>
