@@ -40,10 +40,16 @@ pygmentsStyle = "monokai"
     weight = 3
 
   [[menu.main]]
+    identifier = "experiments"
+    name = "Experiments"
+    url = "/experiments/"
+    weight = 4
+
+  [[menu.main]]
     identifier = "about"
     name = "About"
     url = "/about/"
-    weight = 4
+    weight = 5
 
 [outputs]
   home = ["HTML", "RSS", "SearchIndex"]
