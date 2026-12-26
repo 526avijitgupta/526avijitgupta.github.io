@@ -1,6 +1,8 @@
 ---
 title: "Projects"
 type: page
+# Experiments used to have their own page.
+aliases: ["/experiments/"]
 featuredTitle: "Gokarna"
 description: "An open-source Hugo theme I co-created, built around simplicity and minimalism."
 ---
@@ -13,6 +15,4 @@ It's designed for personal websites, blogs and portfolios, with responsive layou
 
 [Source code](https://github.com/gokarna-theme/gokarna-hugo) · [Live demo and documentation](https://gokarna-hugo.netlify.app/)
 
-## Latency race
-
-[Latency race](/lab/latency-race/) is a daily latency numbers quiz for backend engineers. Pick the faster of two operations or the shorter of two settings, then watch them race. It covers CPU, disk, network, Kafka, Postgres and HikariCP, and every number links to its source.
+{{< experiments >}}

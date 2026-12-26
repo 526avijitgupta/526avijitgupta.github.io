@@ -4,6 +4,7 @@ type: post
 date: 2016-08-20
 description: "My GSoC'16 journey with The Oppia Foundation"
 image: '/images/dashboard.png'
+related: ["deep-copying-in-js"]
 tags: ["open-source", "web-development"]
 ---
 

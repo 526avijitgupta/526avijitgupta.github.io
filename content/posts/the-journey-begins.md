@@ -4,6 +4,7 @@ title: "The Journey Begins"
 image: "/images/cards/journey-begins.png"
 type: post
 date: 2016-07-22
+related: ["why-spacemacs"]
 tags: ["blogging", "developer-workflow"]
 ---
 

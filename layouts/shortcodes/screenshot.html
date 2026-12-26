@@ -1,0 +1,10 @@
+{{- /* A wide screenshot that opens at full size. `src` is a path under static/. */ -}}
+{{- $src := .Get "src" -}}
+{{- $url := relURL (strings.TrimPrefix "/" $src) -}}
+{{- $size := imageConfig (path.Join "static" $src) -}}
+<figure class="screenshot">
+    <a href="{{ $url }}">
+        <img src="{{ $url }}" alt="{{ .Get "alt" }}" width="{{ $size.Width }}" height="{{ $size.Height }}" loading="lazy" decoding="async">
+        <span>Open full size</span>
+    </a>
+</figure>
