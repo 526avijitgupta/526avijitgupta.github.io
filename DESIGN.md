@@ -1,0 +1,120 @@
+# Design language for Lab experiments
+
+Read this before designing, building or changing an experiment. These are
+requirements, not suggestions. If one of them blocks you, ask Avi. Do not
+work around it quietly.
+
+Experiments live in `static/lab/<name>/` and are served at `/lab/<name>/`.
+
+## 1. Quality bar
+
+**Nothing half-baked gets released.** An experiment must feel fast, polished
+and high quality. When time is short, cut scope, never finish. One mechanic
+done properly beats five rough ones.
+
+- **Fast:** usable within 1 second on a mid-range phone. Under 200 KB
+  transferred on first load, fonts included.
+- **Responsive:** every tap or key press shows feedback within 100 ms.
+- **Smooth:** animations hold 60 fps. Animate `transform` and `opacity`, or
+  draw on a canvas. Nothing jumps as content loads or numbers change.
+- **Complete:** start, play, result and replay are all designed, including
+  hover, focus, pressed and disabled states.
+- **Clear:** a first-time visitor understands the premise within 10 seconds
+  and needs no instructions page.
+- **Clean:** no console errors, broken links, placeholder text, TODOs or
+  "coming soon".
+
+## 2. Colour
+
+Use the site's colours (from the Gokarna theme). Add no others, and no
+gradients or glows.
+
+| Token       | Light     | Dark      | Use                        |
+| ----------- | --------- | --------- | -------------------------- |
+| `--bg`      | `#ffffff` | `#22272e` | Page background            |
+| `--text`    | `#000000` | `#ffffff` | Text                       |
+| `--surface` | `#dddddd` | `#2d333b` | Panels, tracks, dividers   |
+| `--muted`   | `#696969` | `#a9a9a9` | Secondary text             |
+| `--accent`  | `#ff4d4d` | `#ff4d4d` | The one thing to look at   |
+
+- On the light background, `--accent` is too faint for body-size text. Use it
+  for shapes, borders and large bold text. Text on an accent fill is black.
+- Muted text goes on `--bg`, not on `--surface`.
+- Never signal right or wrong by colour alone. Add words or shape.
+
+## 3. Typography
+
+One typeface: **Lato**, weights 400 and 700, self-hosted by the site at
+`/fonts/Lato-Regular.woff2` and `/fonts/Lato-Bold.woff2`. No second display or
+monospace font. Fallback: `sans-serif`. Give changing numbers a fixed width.
+
+## 4. Theme and layout
+
+Files in `static/` do not get the theme's CSS or scripts, so each experiment
+sets up its own. Follow the visitor's choice on the main site, before first
+paint:
+
+```html
+<script>
+  let theme;
+  try { theme = localStorage.getItem("theme-preference"); } catch (e) {}
+  if (theme !== "light" && theme !== "dark") {
+    theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+  document.documentElement.dataset.theme = theme;
+</script>
+```
+
+- One column, at most `44rem` wide, as on the home page.
+- Design for a 360 px wide phone first. No horizontal scrolling.
+- Touch targets at least 44 by 44 px.
+- Link back to the site. Set a title, description and social preview image.
+
+## 5. Look and voice
+
+- **No generated art.** No AI-made images or illustrations, and no stock art.
+  Build visuals from type, simple geometry and data.
+- **No emoji**, anywhere: interface, copy or share text.
+- No decoration that carries no information.
+- Sound, if any, is off by default.
+- Keep interface text short and plain. No hype and no filler.
+
+## 6. Numbers and sources
+
+- **Every number shown to a visitor links to a source**, next to where the
+  number appears.
+- Keep values and source URLs together in one data file.
+- Open the source and confirm it says what you claim. Never cite from memory.
+- State assumptions, and label estimates and simplified values as such.
+- No source, no number.
+
+## 7. Accessibility
+
+- Fully playable with a keyboard, with a visible focus ring.
+- Respect `prefers-reduced-motion`: show the result without the animation.
+- Announce results to screen readers.
+- Text contrast meets WCAG AA.
+
+## 8. Technical limits
+
+- GitHub Pages only: no backend, accounts, API keys or secrets.
+- Plain HTML, CSS and JavaScript with no build step. Ask before adding a
+  dependency.
+- No third-party requests: no CDNs, external fonts or trackers.
+- `localStorage` is optional convenience. The page must work if it fails.
+- Public or synthetic data only. Never employer data or internal systems.
+
+## 9. Before release
+
+Merging to `main` deploys the site, so work on a branch and open a pull
+request. Report each item below as checked or not checked. Do not tick what
+you have not tried.
+
+- [ ] Works at 360 px and on desktop
+- [ ] Works in light and dark themes
+- [ ] Works with keyboard only, and with reduced motion
+- [ ] Meets the speed and size limits in section 1
+- [ ] No console errors
+- [ ] Every number has a working source link
+- [ ] No placeholder text or TODOs
+- [ ] Avi has played it on his phone and approved it
