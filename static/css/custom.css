@@ -120,7 +120,23 @@ main#content .list-title { text-align: left; }
 .article-toc ul { margin: 0; padding-left: 1.3rem; }
 .article-toc li { margin: 0.35rem 0; }
 .article-toc a { text-underline-offset: 0.2em; }
-.related-posts { margin-top: 3rem; }
+/* Links to other posts, kept quiet so they don't read as part of the article. */
+.related-posts {
+  margin-top: 4rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  letter-spacing: normal;
+}
+.post .related-posts h2 {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: color-mix(in srgb, currentColor 74%, transparent);
+}
+.related-posts .archive-entry { border-top: 0; padding: 0.75rem 0 0; }
+.post .related-posts h3 { margin: 0; font-size: 1rem; font-weight: 400; }
+.post .related-posts h3 a { text-decoration: underline; text-underline-offset: 0.2em; }
+.related-posts .entry-meta { margin-top: 0.25rem; }
 
 /* Preserve the accessible copy-code control on technical articles. */
 .copy-code { margin: 1.25rem 0; }
