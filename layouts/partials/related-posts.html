@@ -21,13 +21,13 @@
     {{ range sort $scored "score" "desc" }}{{ $matches = $matches | append .page }}{{ end }}
 {{ end }}
 {{ with $matches }}
-<section class="related-posts post-archive" aria-labelledby="related-title">
-    <h2 id="related-title">Read next</h2>
+<aside class="related-posts post-archive" aria-labelledby="related-title">
+    <h2 id="related-title">More from this blog</h2>
     {{ range first 3 . }}
         <article class="archive-entry">
             <h3><a href="{{ .RelPermalink }}">{{ .Title | markdownify }}</a></h3>
             {{ partial "post-meta.html" . }}
         </article>
     {{ end }}
-</section>
+</aside>
 {{ end }}
