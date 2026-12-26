@@ -1,3 +1,6 @@
+/* Keep the column width in step with custom.css. */
+:root { --container-width: 680px; }
+
 /* Keep the original reading column without overriding Gokarna's shared shell. */
 main#content {
   box-sizing: border-box;

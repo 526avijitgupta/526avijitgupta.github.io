@@ -1,6 +1,32 @@
 /* Gokarna owns the layout, typography, navigation, footer and colour palette.
    Keep only styles for features not supported by the upstream theme. */
 
+/* A narrower reading column than the theme's 810px, for shorter lines.
+   homepage.css sets the same width. */
+:root { --container-width: 680px; }
+.post .post-content { letter-spacing: normal; }
+
+/* Screenshots can be wider than the text and open at full size. */
+.screenshot { margin: 1.5rem 0; text-align: center; }
+.screenshot a { display: block; text-decoration: none; }
+.screenshot img { width: 100%; height: auto; }
+.screenshot span {
+  display: inline-block;
+  margin-top: 0.4rem;
+  font-size: 0.82rem;
+  letter-spacing: normal;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.screenshot a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+@media (min-width: 820px) {
+  .screenshot {
+    width: min(960px, calc(100vw - 4rem));
+    margin-left: 50%;
+    transform: translateX(-50%);
+  }
+}
+
 /* Social icons: retain generous tap targets and the existing spacing. */
 .gk-social-icons-list .gk-social-icon {
   width: 44px;

@@ -55,19 +55,19 @@ Everything is one YAML file plus a few custom cards in plain JavaScript and Apex
 
 ### Home
 
-![Home dashboard with weather, two rooms, lights, a humidifier and a German word of the day](/images/ha/home.png)
+{{< screenshot src="/images/ha/home.png" alt="Home dashboard with weather, two rooms, lights, a humidifier and a German word of the day" >}}
 
 The things I touch daily. Each room says in words whether it's comfortable, so I don't have to interpret numbers. There's also a German word of the day, because I'm learning the language.
 
 ### Climate
 
-![Climate dashboard with temperature and humidity graphs for two rooms](/images/ha/climate.png)
+{{< screenshot src="/images/ha/climate.png" alt="Climate dashboard with temperature and humidity graphs for two rooms" >}}
 
 Dotted lines show the comfort range. My favourite detail is one sentence on each room card: whether opening the window *right now* would dry the room or make it more humid. Outside relative humidity alone is misleading in winter: when cold outside air warms up indoors without gaining moisture, its relative humidity drops.
 
 ### Reading
 
-![Reading dashboard with yearly totals, a reading goal and charts](/images/ha/reading.png)
+{{< screenshot src="/images/ha/reading.png" alt="Reading dashboard with yearly totals, a reading goal and charts" >}}
 
 A local take on StoryGraph-style stats, built from my [Hardcover](https://hardcover.app) library.
 
