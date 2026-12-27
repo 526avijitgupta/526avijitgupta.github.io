@@ -11,7 +11,7 @@ window.OTSSky = function (canvas) {
   var RAD = Math.PI / 180;
   var box = { w: 0, h: 0, top: 0, horizon: 0, radius: 28 };
   var stops = [];
-  var sunColour = "#ffcb5c";
+  var sunColour = "#ffcb5c", winColour = "#a7e4c4";
 
   // Colours are mixed in OKLab so that the steps between them stay clean.
   function linear(c) { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
@@ -44,6 +44,7 @@ window.OTSSky = function (canvas) {
       return [s[0], toLab(token(s[1]))];
     });
     sunColour = token("--sun");
+    winColour = token("--win");
   }
 
   // The sky colour for a sun at this height in degrees.
@@ -117,11 +118,65 @@ window.OTSSky = function (canvas) {
     }
   }
 
+  // Vehicles head towards the sunset: right in the north, left in the south.
+  function facing(south) {
+    if (!south) return;
+    ctx.translate(box.w, 0);
+    ctx.scale(-1, 1);
+  }
+
+  // How far down its 24-unit picture each vehicle touches the ground.
+  var FEET = { bike: 20.5, car: 19, train: 22, racecar: 19, trolley: 20.7, chair: 21.5, cheetah: 17 };
+
+  // The vehicle itself, crossing as the run goes.
+  function traveller(scene) {
+    var it = scene.traveller;
+    if (!it) return;
+    var plane = it.id === "airliner" || it.id === "concorde";
+    var size = 56, x = box.w * (0.14 + 0.56 * it.p), horizon = box.horizon;
+    ctx.save();
+    facing(scene.south);
+    if (plane) {
+      var y = horizon - 62;
+      if (it.p > 0) {
+        var trail = ctx.createLinearGradient(0, 0, x, 0);
+        trail.addColorStop(0, "rgba(255,255,255,0)");
+        trail.addColorStop(1, "rgba(255,255,255,0.8)");
+        ctx.fillStyle = trail;
+        if (it.id === "concorde") {
+          ctx.fillRect(0, y - 6, x - size * 0.3, 3);
+          ctx.fillRect(0, y + 3, x - size * 0.3, 3);
+        } else {
+          ctx.fillRect(0, y - 1.5, x - size * 0.4, 3);
+        }
+      }
+      if (it.image.complete && it.image.naturalWidth) ctx.drawImage(it.image, x - size / 2, y - size / 2, size, size);
+    } else if (it.id === "walk") {
+      // Drawn here, not from the picture, so that the legs can move.
+      var stride = it.moving ? Math.sin(it.t * 2 * Math.PI * 1.6) * 11 : 8;
+      var line = function (x1, y1, x2, y2) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
+      ctx.strokeStyle = ctx.fillStyle = "#ffffff";
+      ctx.lineWidth = 4;
+      ctx.lineCap = "round";
+      var foot = horizon - 3;
+      disc(x, foot - 45, 6);
+      line(x, foot - 36, x, foot - 18);
+      line(x, foot - 30, x + stride, foot - 22);
+      line(x, foot - 30, x - stride * 0.7, foot - 22);
+      line(x, foot - 18, x - stride, foot);
+      line(x, foot - 18, x + stride, foot);
+    } else if (it.image.complete && it.image.naturalWidth) {
+      ctx.drawImage(it.image, x - size / 2, horizon - size * (FEET[it.id] || 21) / 24, size, size);
+    }
+    ctx.restore();
+  }
+
   // The scenery is deliberately sparse: the sun is still the star.
   function scenery(scene) {
     if (scene.speed < 0.5) return;
     var horizon = box.horizon, phase = scene.phase;
     ctx.save();
+    facing(scene.south);
     ctx.strokeStyle = ctx.fillStyle = "rgba(255,255,255,0.28)";
     ctx.lineWidth = 2;
     ctx.lineCap = "round";
@@ -149,14 +204,10 @@ window.OTSSky = function (canvas) {
         ctx.beginPath(); ctx.arc(box.w / 2, horizon - 10, 12 + sweep * 70, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
       }
     } else if (scene.vehicle === "walk") {
-      // A tiny determined figure, with a slow, visible stride.
-      x = box.w * .26; y = horizon - 3;
-      var stride = Math.sin(phase * 2 * Math.PI) * 7;
-      disc(x, y - 25, 3.5);
-      line(x, y - 20, x, y - 10);
-      line(x, y - 16, x + stride, y - 12);
-      line(x, y - 10, x - stride, y);
-      line(x, y - 10, x + stride, y);
+      for (i = 0; i < 9; i++) {
+        x = ((i / 9 + 1 - phase) % 1) * (box.w + 40) - 20;
+        line(x, horizon + 9, x + 6, horizon + 9);
+      }
     } else if (scene.vehicle === "bike" || scene.vehicle === "cheetah") {
       for (i = 0; i < 7; i++) {
         x = ((i / 7 + 1 - phase) % 1) * (box.w + 80) - 40;
@@ -241,13 +292,15 @@ window.OTSSky = function (canvas) {
 
     ctx.fillStyle = css(ground);
     ctx.fillRect(0, box.horizon, box.w, box.h - box.horizon);
-    ctx.fillStyle = "rgba(255,255,255,0.45)";
-    ctx.fillRect(0, box.horizon - 1, box.w, 2);
+    // The horizon turns green when the sun has been beaten.
+    ctx.fillStyle = scene.won ? winColour : "rgba(255,255,255,0.45)";
+    ctx.fillRect(0, box.horizon - (scene.won ? 2 : 1), box.w, scene.won ? 4 : 2);
     if (scene.ring !== null && scene.ring < 2) {
       ctx.fillStyle = "rgba(255,203,92," + (1 - scene.ring / 2).toFixed(3) + ")";
       ctx.fillRect(0, box.horizon - 2, box.w, 4);
     }
     scenery(scene);
+    traveller(scene);
 
     return { sky: shown, latest: sky };
   }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Outrun the Sunset: how long can you hold it off? | Avijit Gupta</title>
-<meta name="description" content="The sun sets in one hour. How long can you hold it off on foot, by bike, car, train, jet or Concorde?">
+<meta name="description" content="The sun sets in one hour. Guess how long you can hold it off on foot, by bike, car, train, jet or Concorde.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#b35a17">
 <link rel="canonical" href="https://526avijitgupta.github.io/lab/outrun-the-sunset/">
@@ -24,11 +24,11 @@
   document.documentElement.dataset.theme = theme;
 </script>
 <!-- ?v= is the start of each file's SHA-1. Update it with the file, or browsers mix old and new. -->
-<link rel="stylesheet" href="style.css?v=b7132d4c">
-<script defer src="data.js?v=d42330db"></script>
+<link rel="stylesheet" href="style.css?v=d4c37c78">
+<script defer src="data.js?v=c8b6c21f"></script>
 <script defer src="zones.js?v=c47235b6"></script>
-<script defer src="sky.js?v=46d1c628"></script>
-<script defer src="game.js?v=fe66038d"></script>
+<script defer src="sky.js?v=1704b76d"></script>
+<script defer src="game.js?v=5bf42855"></script>
 </head>
 <body>
 <main id="stage" data-mode="intro">
@@ -68,6 +68,7 @@
       <p id="round-label" class="round-label"></p>
       <div id="steps" aria-hidden="true"></div>
       <div class="actions">
+        <div id="guess" role="group" aria-labelledby="round-label" hidden><button type="button"></button><button type="button"></button><button type="button"></button></div>
         <button type="button" id="hold" aria-pressed="false" aria-keyshortcuts="Space"><span id="fill"></span><span id="face"><svg id="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"></svg><span id="hold-label">Hold to walk</span></span></button>
         <button type="button" id="next" class="primary" hidden>See the scoreboard</button>
       </div>
@@ -77,30 +78,32 @@
     <!-- The result of all six. -->
     <section id="table" aria-labelledby="table-title" hidden>
       <p id="score"></p>
+      <p id="score-caption"></p>
       <h2 id="table-title" tabindex="-1"></h2>
       <dl id="rows"></dl>
-      <p class="scale-note">Bars use a compressed scale. Never sets = no limit in this model. <a href="#notes">Numbers and assumptions</a>.</p>
+      <p class="scale-note">Bars are to scale, and the smallest still get a sliver. <a href="#notes">Numbers and assumptions</a>.</p>
       <p id="result-takeaway"></p>
       <div class="pair share-actions">
         <button type="button" id="share" class="primary">Share result</button>
+        <button type="button" id="again" class="secondary">Go again</button>
+      </div>
+      <details id="more">
+        <summary>More to try</summary>
+        <section id="city-challenge" aria-labelledby="challenge-title">
+          <h3 id="challenge-title">Where can a normal jet win?</h3>
+          <p>Try a city closer to the pole.</p>
+          <div id="compare-cities" class="city-chips"></div>
+          <p id="compare-result" aria-live="polite"></p>
+          <button type="button" id="try-city" class="plain">Explore this city</button>
+        </section>
+        <div class="pair">
+          <button type="button" id="to-silly" class="secondary">Questionable alternatives</button>
+          <button type="button" id="to-pole" class="secondary">Can walking win?</button>
+        </div>
         <button type="button" id="save-card" class="secondary">Save image</button>
-      </div>
-      <section id="city-challenge" aria-labelledby="challenge-title">
-        <h3 id="challenge-title">Where can a normal jet win?</h3>
-        <p>Try a city closer to the pole.</p>
-        <div id="compare-cities" class="city-chips"></div>
-        <p id="compare-result" aria-live="polite"></p>
-        <button type="button" id="try-city" class="plain">Explore this city</button>
-      </section>
-      <div class="pair">
-        <button type="button" id="to-silly" class="secondary">Questionable alternatives</button>
-        <button type="button" id="to-pole" class="secondary">Can walking win?</button>
-      </div>
-      <p id="why" class="explanation">Earth rotates once a day. Near the poles, the circles of latitude are smaller, so you need less westward speed to keep up with the sun. We assume an equinox, constant speed and no oceans.</p>
-      <div class="links">
-        <button type="button" id="again" class="plain">Go again</button>
-        <a class="plain" href="#notes">Sources</a>
-      </div>
+        <p id="why" class="explanation">Earth rotates once a day. Near the poles, the circles of latitude are smaller, so you need less westward speed to keep up with the sun. We assume an equinox, constant speed and no oceans.</p>
+        <p class="links"><a class="plain" href="#notes">Sources</a></p>
+      </details>
     </section>
 
     <!-- The bonus: drag to the pole. -->

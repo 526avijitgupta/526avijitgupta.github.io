@@ -8,8 +8,6 @@
   var LEAD = data.minutesBeforeSunset;
   // The sun moves 15 degrees an hour, so this is where each run starts.
   var START = -LEAD / 4;
-  var RUN = 4;              // seconds of holding in one run
-  var RATE = data.timeSpeedUp / 60; // minutes of sunset per second, standing still
   var SET = 3;              // h after a winning vehicle's sunset has finished
   var POLE = 89.9;
   var URL = "https://526avijitgupta.github.io/lab/outrun-the-sunset/";
@@ -90,7 +88,12 @@
     pressedAt: 0,
     keyboard: false,
     phase: 0,
-    auto: false
+    auto: false,
+    hint: "",
+    spaced: false,   // Space is down and started a run
+    pick: null,      // the guess for one round: { at, label, right }
+    choices: {},     // the three answers offered, by round
+    answers: []      // right or wrong, by round
   };
 
   function needed(lat) { return EQUATOR * Math.cos((lat === undefined ? state.lat : lat) * RAD); }
@@ -151,13 +154,94 @@
     return words.join(" ") || "nothing you would notice";
   }
 
+  /* ---- Guessing ---- */
+
+  function main() { return vehicles === data.vehicles; }
+  // The six that count ask for a guess before the run.
+  function needsGuess() {
+    var mode = state.mode;
+    if (!main() || !(mode === "intro" || mode === "ready" || mode === "done" && !lastRun())) return false;
+    return !(state.pick && state.pick.at === offered());
+  }
+  // "+18 sec", "+1m 12s", "+25 min", "+7h 43m", in the same steps as the clock.
+  function short(extra) {
+    if (extra === Infinity) return "Never sets";
+    if (extra >= 1440) return "24h+";
+    if (extra < 5) {
+      var s = Math.max(1, Math.round(extra * 60));
+      if (s < 60) return "+" + s + " sec";
+      return "+" + Math.floor(s / 60) + (s % 60 ? "m " + s % 60 + "s" : " min");
+    }
+    var m = Math.round(extra);
+    if (m < 60) return "+" + m + " min";
+    return "+" + Math.floor(m / 60) + "h" + (m % 60 ? " " + m % 60 + "m" : "");
+  }
+  // Three answers, smallest first, each about four times the one before. The
+  // right one can land in any place that leaves room for the others.
+  function choicesFor(i) {
+    if (state.choices[i]) return state.choices[i];
+    var total = until(data.vehicles[i], here.lat), list, answer;
+    if (total === Infinity) {
+      list = [480, 1200, Infinity];
+      answer = 2;
+    } else {
+      var extra = total - LEAD;
+      var more = [extra * 4, extra * 16].filter(function (x) { return x < 1440; }).concat(Infinity);
+      answer = Math.max(Math.floor(Math.random() * 3), 2 - more.length);
+      list = [extra / 4, extra / 16].slice(0, answer).reverse().concat(extra, more.slice(0, 2 - answer));
+    }
+    state.choices[i] = { labels: list.map(short), answer: answer };
+    return state.choices[i];
+  }
+  function resetGuesses() {
+    state.pick = null;
+    state.choices = {};
+    state.answers = [];
+  }
+  // How many guesses were right, or null if the six were not all guessed here.
+  function called() {
+    var made = state.answers.filter(function (a) { return a !== undefined; });
+    return made.length === data.vehicles.length ? made.filter(Boolean).length : null;
+  }
+  function feedback() {
+    if (!main() || !state.pick || state.pick.at !== state.step) return "";
+    return state.pick.right ? " \u00b7 you called it" : " \u00b7 you guessed " + state.pick.label.toLowerCase();
+  }
+
+  function hint(text) {
+    state.hint = text;
+    state.hintUntil = performance.now() + 2500;
+    setTimeout(wake, 2600);
+    wake();
+  }
+
+  function pickAnswer(n) {
+    if (!needsGuess()) return;
+    var at = offered(), choices = choicesFor(at);
+    var focused = $("guess").contains(document.activeElement);
+    state.pick = { at: at, label: choices.labels[n], right: n === choices.answer };
+    if (state.mode === "done") {
+      fade();
+      state.step = at;
+      state.t = 0;
+      state.roseAt = 0;
+      enter("ready");
+    } else {
+      state.hintUntil = 0;
+      showStep();
+      wake();
+    }
+    if (focused) $("hold").focus({ preventScroll: true });
+    $("live").textContent = "Your guess: " + choices.labels[n] + ". " + vehicles[at].hold + ".";
+  }
+
   /* ---- The scene for this instant ---- */
 
-  // Time passed, in minutes, t seconds into a run: the standing-still pace at
-  // first, then a fast-forward so that every run takes the same few seconds.
+  // Time passed, in minutes, t seconds into a run: an even pace at first, then
+  // a fast-forward so that a long sunset still fits in the run.
   function elapsed(t, total) {
-    var end = Math.min(total, 1440);
-    return RATE * t + (end - RATE * RUN) * Math.pow(t / RUN, 3);
+    var run = vehicle().seconds, end = Math.min(total, 1440);
+    return LEAD * t / run + (end - LEAD) * Math.pow(t / run, 3);
   }
   function smooth(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
 
@@ -171,13 +255,14 @@
       s.minutes = 0;
       s.h = START;
     } else if (state.mode === "ready") {
-      s.h = total === Infinity ? SET : START;
+      s.h = START;
     } else if (state.mode === "run" || state.mode === "done") {
-      var t = state.mode === "done" ? RUN : state.t;
+      var t = state.mode === "done" ? vehicle().seconds : state.t;
       if (total === Infinity) {
-        // The sun has set. Bring it back over the western horizon.
-        s.h = SET + (START - SET) * smooth(t / RUN);
-        s.minutes = (SET - s.h) * 4 / Math.max(v.kmh / needed() - 1, 0.05);
+        // Let the sun go under first, then drag it back over the western horizon.
+        var u = t / v.seconds, DIP = 0.3;
+        s.h = u < DIP ? START + (SET - START) * smooth(u / DIP) : SET + (START - SET) * smooth((u - DIP) / (1 - DIP));
+        s.minutes = u < DIP ? 0 : (SET - s.h) * 4 / Math.max(v.kmh / needed() - 1, 0.05);
       } else {
         s.minutes = state.mode === "done" ? Math.min(total, 1440) : elapsed(t, total);
         s.h = START - START * s.minutes / Math.min(total, 1440);
@@ -202,7 +287,7 @@
 
   function status(now) {
     var v = vehicle(), total = until(v, state.lat);
-    if (now < state.hintUntil) return "The sun appreciates your enthusiasm. Hold, or play with a tap.";
+    if (now < state.hintUntil) return state.hint;
     if (state.mode === "intro") return "Can you move fast enough to stop the sun setting?";
     if (state.mode === "ready") return vehicles === data.silly && state.step === 0 ? "Same sun, worse ideas." : "You have one hour. Head west.";
     if (state.mode === "run") {
@@ -221,28 +306,30 @@
     return "";
   }
 
+  // Once a run starts, the big number is always the extra daylight.
+  function plus(extra, total) {
+    if (extra >= 1440) return "24h+";
+    var p = parts(extra, total);
+    if (p.s === null && !p.h && !p.m) return "+0<small>m</small>";
+    return "+" + (p.h ? p.h + "<small>h</small>" : "") +
+      (p.m || p.h ? p.m + "<small>m</small>" : "") +
+      (p.s !== null && (p.s || !p.m && !p.h) ? p.s + "<small>s</small>" : "");
+  }
   function clock(s) {
-    var done = state.mode === "done";
-    if (s.total === Infinity && (done || state.mode === "pole")) return "Never";
-    if (done) {
-      // The reward is the bonus daylight, not the baseline hour.
-      var extra = s.total - LEAD;
-      if (extra >= 1440) return "24h+";
-      var p = parts(extra, s.total);
-      return "+" + (p.h ? p.h + "<small>h</small>" : "") +
-        (p.m || p.h ? p.m + "<small>m</small>" : "") +
-        (p.s !== null && (p.s || !p.m && !p.h) ? p.s + "<small>s</small>" : "");
-    }
+    if (s.total === Infinity && (state.mode === "done" || state.mode === "pole")) return "Never";
+    if (state.mode === "done") return plus(s.total - LEAD, s.total);
     if (state.mode === "intro" || state.mode === "ready") return "1<small>h</small>";
     if (state.mode === "pole") return s.total > 1440 ? "Over a day" : clockHtml(s.total, s.total);
-    return clockHtml(Math.max(0, s.minutes), s.total === Infinity ? 1440 : Math.min(s.total, 1440));
+    // Of the time passed, the part you won back is your speed over the sun's.
+    if (s.total === Infinity) return plus(Math.max(0, s.minutes), 1440);
+    return plus(Math.max(0, s.minutes) * vehicle().kmh / needed(), Math.min(s.total, 1440));
   }
 
   function clockCaption(s) {
-    if (state.mode === "done") return s.total === Infinity ? "Sunset cancelled" : "extra daylight";
+    if (state.mode === "done") return (s.total === Infinity ? "Sunset cancelled" : "extra daylight") + feedback();
     if (state.mode === "intro" || state.mode === "ready") return "until sunset";
     if (state.mode === "pole") return s.total === Infinity ? "Sunset cancelled" : "until sunset";
-    return s.total === Infinity ? "sun moving backwards · simulated" : "elapsed time · simulated";
+    return s.total === Infinity && state.roseAt ? "sun moving backwards \u00b7 simulated" : "extra daylight \u00b7 simulated";
   }
 
   /* ---- Drawing ---- */
@@ -264,6 +351,31 @@
     return Math.max(5, sky.height(START, here.lat));
   }
 
+  // The vehicle icons again, as white pictures the canvas can draw.
+  var pictures = {};
+  function picture(id) {
+    if (!pictures[id]) {
+      var img = new Image();
+      img.onload = function () { wake(); };
+      img.src = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="128" height="128" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+        ICONS[id].replace(/class="solid"/g, 'fill="#fff" stroke="none"') + "</svg>");
+      pictures[id] = img;
+    }
+    return pictures[id];
+  }
+  // Where the vehicle is on its way across the ground.
+  function traveller() {
+    var mode = state.mode, v = vehicle();
+    if (mode === "table" || mode === "pole") return null;
+    return {
+      id: v.id,
+      image: picture(v.id),
+      p: mode === "done" ? 1 : mode === "run" ? state.t / v.seconds : 0,
+      moving: mode === "run" && state.holding,
+      t: state.t
+    };
+  }
+
   function render(now) {
     var s = scene(now);
     state.h = s.h;
@@ -275,6 +387,8 @@
       top: top(),
       effort: s.effort,
       speed: reduced.matches ? 0 : s.speed,
+      traveller: traveller(),
+      won: state.mode === "done" && s.total === Infinity,
       phase: state.phase,
       ghost: reduced.matches ? null : s.ghost,
       ring: state.roseAt && !reduced.matches ? (now - state.roseAt) / 1000 : null,
@@ -285,7 +399,7 @@
     set($("clock-caption"), clockCaption(s));
     var html = clock(s);
     if (html !== shownClock) { shownClock = html; $("clock").innerHTML = html; }
-    $("fill").style.transform = "scaleX(" + (state.mode === "run" ? state.t / RUN : 0) + ")";
+    $("fill").style.transform = "scaleX(" + (state.mode === "run" ? state.t / vehicle().seconds : 0) + ")";
     // The browser's own bars take the colour of the sky.
     var colour = "rgb(" + drawn.sky.join(",") + ")";
     if (colour !== shownColour) {
@@ -303,13 +417,13 @@
     last = now;
     if (!reduced.matches && state.mode === "run" && state.holding) {
       var before = state.h;
-      state.t = Math.min(RUN, state.t + dt);
+      state.t = Math.min(vehicle().seconds, state.t + dt);
       state.phase = (state.phase + dt * Math.log(1 + vehicle().kmh) / Math.LN10 * 0.42) % 1;
       if (until(vehicle(), state.lat) === Infinity && before > 0 && scene(now).h <= 0 && !state.roseAt) {
         state.roseAt = now;
         $("live").textContent = "The sun rose in the west. Awkward.";
       }
-      if (state.t >= RUN) finish();
+      if (state.t >= vehicle().seconds) finish();
     }
     render(now);
     // Idle scenes are static. Only animate an active run or a short transition.
@@ -321,7 +435,7 @@
 
   /* ---- Moving between screens ---- */
 
-  function announce() { $("live").textContent = status(performance.now()) + " " + $("clock").textContent + " " + $("clock-caption").textContent; }
+  function announce() { $("live").textContent = status(performance.now()) + " " + $("clock").textContent + " " + $("clock-caption").textContent + ". " + (needsGuess() ? $("round-label").textContent : ""); }
 
   function enter(mode) {
     var before = $("stage").getAttribute("data-mode");
@@ -334,18 +448,29 @@
     $("table").hidden = mode !== "table";
     $("pole").hidden = mode !== "pole";
     $("rail").hidden = mode !== "pole";
-    $("hold").hidden = lastRun();
-    $("next").hidden = !lastRun();
-    $("control-hints").hidden = lastRun();
     if (mode !== "run") state.holding = false;
+    $("stage").toggleAttribute("data-won", mode === "done" && until(vehicle(), state.lat) === Infinity);
     showStep();
-    if (before !== mode && (mode === "table" || mode === "pole" || before === "table" || before === "pole")) resize();
+    if (before !== mode && (mode === "table" || mode === "pole" || before === "table" || before === "pole")) {
+      // The buttons that lead here sit low on a long page: start at the top.
+      window.scrollTo(0, 0);
+      resize();
+    }
     wake();
   }
 
   var shownIcon = "";
   function showStep() {
-    var at = offered(), v = vehicles[at];
+    var at = offered(), v = vehicles[at], guessing = needsGuess();
+    $("hold").hidden = lastRun() || guessing;
+    $("guess").hidden = !guessing;
+    $("next").hidden = !lastRun();
+    $("control-hints").hidden = lastRun();
+    $("control-hints").classList.toggle("waiting", guessing);
+    if (guessing) {
+      var labels = choicesFor(at).labels;
+      Array.prototype.forEach.call($("guess").children, function (button, i) { set(button, labels[i]); });
+    }
     Array.prototype.forEach.call($("steps").children, function (dot, i) {
       dot.className = i < at || lastRun() ? "done" : i === at ? "current" : "";
     });
@@ -361,17 +486,31 @@
       shownIcon = v.id;
     }
     holdLabel();
-    var racing = vehicle(), threshold = needed(), ratio = racing.kmh / threshold;
+    var racing = guessing ? v : vehicle(), threshold = needed(), ratio = racing.kmh / threshold;
     set($("race-vehicle"), racing.label);
     set($("your-speed"), (racing.source ? "" : "≈") + number(racing.kmh) + " km/h");
-    $("your-speed").href = racing.source || "#notes";
+    linkSpeed($("your-speed"), racing);
     set($("sun-speed"), number(threshold) + " km/h");
     $("race-fill").style.width = Math.min(100, ratio * 100) + "%";
     $("race-fill").classList.toggle("winning", ratio >= 1);
     $("speed-race").setAttribute("aria-label", racing.label + ": " + number(racing.kmh) + " kilometres per hour. Speed needed: " + number(threshold) + " kilometres per hour.");
-    set($("round-label"), (vehicles === data.silly ? "Questionable alternatives · " : "") +
-      (state.mode === "done" ? "Finished " : "Round ") + (state.step + 1) + " of " + vehicles.length);
+    var round = (vehicles === data.silly ? "Questionable alternatives \u00b7 " : "") +
+      (state.mode === "done" ? "Finished " : "Round ") + (state.step + 1) + " of " + vehicles.length;
+    if (guessing) {
+      var name = v.id === "concorde" ? v.kept : v.kept.toLowerCase();
+      round = (state.mode === "done" ? "Next" : "Guess") + ": how much daylight does " + name + " buy?";
+    } else if (main() && state.mode !== "done" && state.pick && state.pick.at === state.step) {
+      round += " \u00b7 your guess: " + state.pick.label.toLowerCase();
+    }
+    set($("round-label"), round);
+    $("round-label").classList.toggle("question", guessing);
     set($("next"), vehicles === data.silly ? "See bonus results" : "See the scoreboard");
+  }
+  // A source opens in a new tab, so the game is not lost.
+  function linkSpeed(link, v) {
+    link.href = v.source || "#notes";
+    if (v.source) { link.target = "_blank"; link.rel = "noopener"; }
+    else { link.removeAttribute("target"); link.removeAttribute("rel"); }
   }
   function holdLabel() {
     set($("hold-label"), state.holding ? (state.auto ? "Chasing the sun…" : "Keep holding") : vehicles[offered()].hold);
@@ -383,6 +522,7 @@
     if (on === state.holding) return;
     var now = performance.now();
     if (on) {
+      if (needsGuess()) { hint("Make your guess first, then hold."); return; }
       if (state.mode === "done" && !lastRun()) {
         // Straight into the next vehicle's run.
         fade();
@@ -405,8 +545,13 @@
       state.holding = false;
       state.auto = false;
       last = 0;
-      // A tap, not a hold: say what to do.
-      if (state.mode === "run" && !wasAuto && now - state.pressedAt < 350) state.hintUntil = now + 2500;
+      // A tap, not a hold: go back to the start line and say what to do.
+      if (state.mode === "run" && !wasAuto && state.t < 0.35) {
+        state.t = 0;
+        state.roseAt = 0;
+        enter("ready");
+        hint("Press and hold, or play with a tap.");
+      }
     }
     $("hold").classList.toggle("held", state.holding);
     $("hold").setAttribute("aria-pressed", String(state.holding));
@@ -417,18 +562,27 @@
   }
 
   function finish() {
-    state.t = RUN;
+    state.t = vehicle().seconds;
     state.holding = false;
     state.auto = false;
-    if (!reduced.matches && navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate(25);
+    var won = until(vehicle(), state.lat) === Infinity;
+    if (!reduced.matches && navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate(won ? [30, 60, 30, 60, 90] : 25);
+    if (won && !reduced.matches) state.roseAt = performance.now();
+    if (main() && state.pick && state.pick.at === state.step) state.answers[state.step] = state.pick.right;
     state.hintUntil = 0;
     $("hold").classList.remove("held");
     $("hold").setAttribute("aria-pressed", "false");
-    var held = document.activeElement === $("hold");
+    var held = document.activeElement === $("hold") || document.activeElement === $("tap-play");
     enter("done");
     render(performance.now());
     announce();
-    if ((held || document.activeElement === $("tap-play")) && lastRun()) $("next").focus({ preventScroll: true });
+    // With Space still down, focus waits for the key to come up.
+    if (held && !state.spaced) focusNext();
+  }
+
+  function focusNext() {
+    var target = lastRun() ? $("next") : needsGuess() ? $("guess").firstElementChild : null;
+    if (target) target.focus({ preventScroll: true });
   }
 
   function extraLabel(total) {
@@ -445,10 +599,11 @@
     state.roseAt = 0;
     var bonus = vehicles === data.silly, rows = $("rows"), won = 0;
     rows.textContent = "";
-    var max = Math.max.apply(null, vehicles.map(function (v) {
-      var t = until(v, here.lat);
-      return t === Infinity ? 0 : Math.max(1, (t - LEAD) * 60);
-    }).concat(1));
+    // Bars are to scale with each other. "Never sets" fills the line, so the
+    // longest finite bar stops short of it.
+    var times = vehicles.map(function (v) { return until(v, here.lat); });
+    var max = Math.max.apply(null, times.map(function (t) { return t === Infinity ? 0 : t - LEAD; }));
+    var room = times.indexOf(Infinity) >= 0 ? 85 : 100;
     vehicles.forEach(function (v, i) {
       var total = until(v, here.lat);
       var line = document.createElement("div"), name = document.createElement("dt"), value = document.createElement("dd");
@@ -457,7 +612,7 @@
       line.style.setProperty("--i", i);
       name.textContent = v.label;
       var speed = document.createElement("a");
-      speed.href = v.source || "#notes";
+      linkSpeed(speed, v);
       speed.className = "speed";
       speed.textContent = (v.source ? "" : "≈") + number(v.kmh) + " km/h";
       name.appendChild(document.createTextNode(" "));
@@ -465,11 +620,13 @@
       value.textContent = extraLabel(total);
       bar.className = "result-track";
       bar.setAttribute("aria-hidden", "true");
-      fill.style.width = (total === Infinity ? 100 : Math.min(100, 8 + 84 * Math.log1p(Math.max(0, (total - LEAD) * 60)) / Math.log1p(max))) + "%";
+      fill.style.width = (total === Infinity ? 100 : room * (total - LEAD) / max) + "%";
       bar.appendChild(fill); line.appendChild(name); line.appendChild(value); line.appendChild(bar);
       rows.appendChild(line);
     });
-    set($("score"), bonus ? "Questionable alternatives" : "You vs. the Sun");
+    var right = bonus ? null : called();
+    set($("score"), bonus ? "Bonus round" : right === null ? "Sun " + (vehicles.length - won) + ", you " + won : right + " of " + vehicles.length);
+    set($("score-caption"), bonus ? "Questionable alternatives" : right === null ? "You vs. the Sun" : "guesses right");
     set($("table-title"), placeLabel() + " · extra daylight vs. standing still");
     set($("result-takeaway"), bonus ? "The laws of physics were not impressed." :
       (won ? (won === 1 ? "One way to cancel sunset. It only took Concorde." : won + " vehicles can cancel sunset here.") : "The sun wins every round."));
@@ -477,10 +634,15 @@
     $("why").hidden = bonus;
     set($("to-silly"), bonus ? "Main scoreboard" : "Questionable alternatives");
     $("to-pole").hidden = bonus;
-    if (!bonus) selectComparison(data.challenges[1]);
+    $("more").open = bonus;
+    // Start on a city where the answer is different from here.
+    if (!bonus) selectComparison(data.challenges.filter(function (c) {
+      return c.lat > here.lat + 1 && wins(data.vehicles[4], c.lat);
+    })[0] || data.challenges[data.challenges.length - 1]);
     prepareCard();
     $("live").textContent = $("score").textContent + ". " + $("table-title").textContent;
     enter("table");
+    window.scrollTo(0, 0);
     $("table-title").focus({ preventScroll: true });
   }
 
@@ -605,7 +767,7 @@
   function openFinder() {
     if (state.holding || !$("finder").showModal) return;
     $("city-input").value = "";
-    $("restart-note").hidden = !((state.mode === "run" && state.t > 0) || state.mode === "done" || state.step > 0 && state.mode !== "table");
+    $("restart-note").hidden = !((state.mode === "run" && state.t > 0) || state.mode === "done" || (state.step > 0 || state.pick) && state.mode !== "table");
     $("use-zone").hidden = !here.name;
     suggest();
     $("finder").showModal();
@@ -629,6 +791,7 @@
   // A new place: show its table again, or start over from walking.
   function relocate(where) {
     fade();
+    resetGuesses();
     here = where;
     state.lat = here.lat;
     state.roseAt = 0;
@@ -657,6 +820,7 @@
     set($("compare-result"), city.name + ": " + number(speed) + " km/h needed. " +
       (t === Infinity ? "A 900 km/h jet wins!" : "A 900 km/h jet buys " + gained(t) + "."));
     set($("try-city"), "See " + city.name + " results");
+    $("try-city").hidden = city.name === here.name;
   }
 
   function buildChoices() {
@@ -695,7 +859,9 @@
   function tableText() {
     var list = tableVehicles, won = list.filter(function (v) { return wins(v, here.lat); }).length;
     var best = list[list.length - 1], t = until(best, here.lat);
-    return "Outrun the Sunset · " + placeLabel() + ". Sun " + (list.length - won) + " – me " + won +
+    var right = list === data.vehicles ? called() : null;
+    return "Outrun the Sunset · " + placeLabel() + ". " +
+      (right === null ? "Sun " + (list.length - won) + " – me " + won : "I guessed " + right + " of " + list.length + " right") +
       ". " + best.label + ": " + extraLabel(t) + ". Can you beat the sun in your city?";
   }
 
@@ -726,7 +892,8 @@
     line(placeLabel(), 119, 36);
     var list = tableVehicles, won = list.filter(function (v) { return wins(v, here.lat); }).length;
     var best = list[list.length - 1];
-    line("Sun " + (list.length - won) + " — Me " + won, 350, 78);
+    var right = list === data.vehicles ? called() : null;
+    line(right === null ? "Sun " + (list.length - won) + " — Me " + won : "I guessed " + right + " of " + list.length, 350, 78);
     line(best.label + " · " + extraLabel(until(best, here.lat)), 435, 47, sun);
     line("Can you beat the sun in your city?", 535, 38);
     line("Simplified equinox model", 585, 25, "#ffffff", "400");
@@ -812,7 +979,6 @@
       }
     });
 
-    var spaced = false;
     var strayUntil = 0;
     var rail = null;
     function slide(event) {
@@ -837,6 +1003,14 @@
       });
     });
 
+    Array.prototype.forEach.call($("guess").children, function (button, i) {
+      button.addEventListener("click", function (event) {
+        // Not the click that can follow a finger lifting off the Hold button.
+        if (event.detail !== 0 && performance.now() < strayUntil) return;
+        pickAnswer(i);
+      });
+      keepSpace(button);
+    });
     $("next").addEventListener("click", function () {
       if (performance.now() >= strayUntil) showTable(vehicles);
     });
@@ -870,6 +1044,7 @@
     });
     $("again").addEventListener("click", function () {
       fade();
+      if (tableVehicles === data.vehicles) resetGuesses();
       useVehicles(tableVehicles);
       state.t = 0;
       enter("ready");
@@ -902,7 +1077,7 @@
         if (state.mode === "table" || state.mode === "pole") return;
         event.preventDefault();
         if (event.repeat) return;
-        spaced = true;
+        state.spaced = true;
         if (lastRun()) showTable(vehicles); else if (!state.auto) setHolding(true);
       } else if (state.mode === "pole" && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
         event.preventDefault();
@@ -912,14 +1087,14 @@
     });
     document.addEventListener("keyup", function (event) {
       // Only a Space that started here; on a button it must still click.
-      if (event.code !== "Space" || !spaced) return;
-      spaced = false;
+      if (event.code !== "Space" || !state.spaced) return;
+      state.spaced = false;
       event.preventDefault();
       if (state.holding && press === null && !state.auto) setHolding(false);
       // Focus moves on only once the key is up, so it cannot click by itself.
-      if (lastRun()) $("next").focus({ preventScroll: true });
+      if (state.mode === "done") focusNext();
     });
-    window.addEventListener("blur", function () { press = null; spaced = false; setHolding(false); });
+    window.addEventListener("blur", function () { press = null; state.spaced = false; setHolding(false); });
   }
 
   function resize() {
