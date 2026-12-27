@@ -24,11 +24,11 @@
   document.documentElement.dataset.theme = theme;
 </script>
 <!-- ?v= is the start of each file's SHA-1. Update it with the file, or browsers mix old and new. -->
-<link rel="stylesheet" href="style.css?v=8fec5704">
-<script defer src="data.js?v=3a5c3950"></script>
+<link rel="stylesheet" href="style.css?v=d22f360c">
+<script defer src="data.js?v=dfd43a32"></script>
 <script defer src="zones.js?v=c47235b6"></script>
 <script defer src="sky.js?v=4d792221"></script>
-<script defer src="game.js?v=b994e238"></script>
+<script defer src="game.js?v=15dc4f4e"></script>
 </head>
 <body>
 <main id="stage" data-mode="intro">
@@ -37,14 +37,13 @@
   <header class="col">
     <a class="back" href="/" aria-label="Back to Avijit Gupta">&#8592;</a>
     <h1>Outrun the sunset</h1>
-    <a class="about" href="#notes">Sources</a>
+    <button type="button" id="place" aria-haspopup="dialog"><span id="place-name"></span><span class="chevron" aria-hidden="true"></span></button>
   </header>
 
   <!-- What is happening, and the clock that is your score. -->
   <div class="col top">
-    <p id="status">The sun sets in 1 hour. Hold to chase it.</p>
+    <p id="status">The sun leaves in 1&nbsp;hour. Hold to chase it.</p>
     <p id="clock">&#8212;</p>
-    <p id="caption">&#160;</p>
   </div>
 
   <div class="col" id="skyspace">
@@ -62,23 +61,25 @@
     <!-- One run at a time: walking first, Concorde last. -->
     <div id="play">
       <div id="steps" aria-hidden="true"></div>
-      <p id="step"></p>
       <div class="actions">
         <button type="button" id="hold" aria-pressed="false" aria-keyshortcuts="Space"><span id="fill"></span><span id="face"><svg id="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"></svg><span id="hold-label">Hold to walk</span></span></button>
-        <button type="button" id="next" class="primary" hidden>See all six</button>
+        <button type="button" id="next" class="primary" hidden>See the scoreboard</button>
       </div>
-      <p class="fine" id="fine"></p>
     </div>
 
     <!-- The result of all six. -->
     <section id="table" aria-labelledby="table-title" hidden>
+      <p id="score"></p>
       <h2 id="table-title" tabindex="-1"></h2>
       <dl id="rows"></dl>
       <button type="button" id="share" class="primary">Share</button>
-      <button type="button" id="to-pole" class="secondary">Can walking ever win?</button>
+      <div class="pair">
+        <button type="button" id="to-silly" class="secondary">Silly round</button>
+        <button type="button" id="to-pole" class="secondary">Can walking win?</button>
+      </div>
       <div class="links">
-        <button type="button" id="table-change" class="plain">Change city</button>
-        <button type="button" id="again" class="plain">Start again</button>
+        <button type="button" id="again" class="plain">Go again</button>
+        <a class="plain" href="#notes">Sources</a>
       </div>
     </section>
 
@@ -86,14 +87,14 @@
     <div id="pole" hidden>
       <p class="fine" id="pole-fine"></p>
       <button type="button" id="share-pole" class="primary">Share</button>
-      <button type="button" id="to-table" class="secondary">Back to the table</button>
+      <button type="button" id="to-table" class="secondary">Back to the scoreboard</button>
     </div>
   </div>
 </main>
 
 <section id="notes" aria-labelledby="notes-title">
   <div class="col">
-    <h2 id="notes-title">Sources and assumptions</h2>
+    <h2 id="notes-title">Sources</h2>
     <ul id="notes-list"></ul>
     <p><a class="return" href="#stage">Back to the sunset</a></p>
   </div>
