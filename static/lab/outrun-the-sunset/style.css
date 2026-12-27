@@ -38,7 +38,7 @@ header h1 { flex: 1; font-size: 1rem; }
 /* The words float in the sky: a press on them reaches the sky behind. */
 .top { pointer-events: none; text-align: center; }
 /* Two lines are reserved, so nothing moves when the message changes. */
-#status { display: flex; align-items: flex-end; justify-content: center; min-height: 3.75rem; margin-top: 0.25rem; font-size: clamp(1.25rem, 5.8vw, 1.5rem); font-weight: 700; line-height: 1.25; }
+#status { text-wrap: balance; display: flex; align-items: flex-end; justify-content: center; min-height: 3.75rem; margin-top: 0.25rem; font-size: clamp(1.25rem, 5.8vw, 1.5rem); font-weight: 700; line-height: 1.25; }
 #clock { margin-top: 0.5rem; font-size: clamp(3.25rem, 17vw, 5rem); font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; white-space: nowrap; }
 #clock small { font-size: 0.34em; font-weight: 700; margin: 0 0.25em 0 0.06em; }
 #clock small:last-child { margin-right: 0; }

@@ -24,11 +24,11 @@
   document.documentElement.dataset.theme = theme;
 </script>
 <!-- ?v= is the start of each file's SHA-1. Update it with the file, or browsers mix old and new. -->
-<link rel="stylesheet" href="style.css?v=8fec5704">
-<script defer src="data.js?v=3a5c3950"></script>
+<link rel="stylesheet" href="style.css?v=523f145d">
+<script defer src="data.js?v=0abaf6e2"></script>
 <script defer src="zones.js?v=c47235b6"></script>
 <script defer src="sky.js?v=4d792221"></script>
-<script defer src="game.js?v=b994e238"></script>
+<script defer src="game.js?v=f2832530"></script>
 </head>
 <body>
 <main id="stage" data-mode="intro">
@@ -42,7 +42,7 @@
 
   <!-- What is happening, and the clock that is your score. -->
   <div class="col top">
-    <p id="status">The sun sets in 1 hour. Hold to chase it.</p>
+    <p id="status">The sun leaves in 1 hour. Hold to chase it.</p>
     <p id="clock">&#8212;</p>
     <p id="caption">&#160;</p>
   </div>
@@ -65,7 +65,7 @@
       <p id="step"></p>
       <div class="actions">
         <button type="button" id="hold" aria-pressed="false" aria-keyshortcuts="Space"><span id="fill"></span><span id="face"><svg id="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"></svg><span id="hold-label">Hold to walk</span></span></button>
-        <button type="button" id="next" class="primary" hidden>See all six</button>
+        <button type="button" id="next" class="primary" hidden>See the scoreboard</button>
       </div>
       <p class="fine" id="fine"></p>
     </div>
@@ -78,7 +78,7 @@
       <button type="button" id="to-pole" class="secondary">Can walking ever win?</button>
       <div class="links">
         <button type="button" id="table-change" class="plain">Change city</button>
-        <button type="button" id="again" class="plain">Start again</button>
+        <button type="button" id="again" class="plain">Go again</button>
       </div>
     </section>
 
@@ -93,7 +93,7 @@
 
 <section id="notes" aria-labelledby="notes-title">
   <div class="col">
-    <h2 id="notes-title">Sources and assumptions</h2>
+    <h2 id="notes-title">Sources</h2>
     <ul id="notes-list"></ul>
     <p><a class="return" href="#stage">Back to the sunset</a></p>
   </div>

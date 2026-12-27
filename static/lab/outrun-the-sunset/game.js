@@ -8,7 +8,7 @@
   var LEAD = data.minutesBeforeSunset;
   // The sun moves 15 degrees an hour, so this is where each run starts.
   var START = -LEAD / 4;
-  var RUN = 6;              // seconds of holding in one run
+  var RUN = 4;              // seconds of holding in one run
   var RATE = data.timeSpeedUp / 60; // minutes of sunset per second, standing still
   var SET = 3;              // h after a winning vehicle's sunset has finished
   var POLE = 89.9;
@@ -182,27 +182,27 @@
 
   function status(now) {
     var v = vehicle(), total = until(v, state.lat);
-    if (now < state.hintUntil) return "Keep holding until the button fills.";
-    if (state.mode === "intro") return "The sun sets in 1 hour. Hold to chase it.";
-    if (state.mode === "ready") return "The sun sets in 1 hour. Hold to chase it.";
+    if (now < state.hintUntil) return "A tap? The sun is not worried. Hold.";
+    if (state.mode === "intro") return "The sun leaves in 1 hour. Hold to chase it.";
+    if (state.mode === "ready") return "The sun leaves in 1 hour. Hold to chase it.";
     if (state.mode === "run") {
-      if (!state.holding) return "Keep holding to finish.";
-      if (state.roseAt) return "The sun just rose in the west.";
-      return v.going + "\u2026";
+      if (!state.holding) return "You stopped. The sun did not.";
+      if (state.roseAt) return "The sun rose in the west. Awkward.";
+      return v.going;
     }
     if (state.mode === "done") {
-      if (total === Infinity) return v.kept + " outruns it. The sun never sets.";
-      return v.kept + " kept the sun up " + gained(total) + " longer.";
+      if (total === Infinity) return v.kept + " wins. Sunset cancelled.";
+      return v.verdict.replace("{time}", gained(total));
     }
     if (state.mode === "pole") {
-      if (total === Infinity) return "Yes. " + number((90 - state.lat) * KM_PER_DEGREE) + " km from the pole, you can walk all day.";
-      return "Drag up. Can walking ever win?";
+      if (total === Infinity) return number((90 - state.lat) * KM_PER_DEGREE) + " km from the pole, walking wins. Bring socks.";
+      return "Drag up. Somewhere, walking wins.";
     }
     return "";
   }
 
   function caption(now, s) {
-    if (state.mode === "intro") return "time passed, standing still";
+    if (state.mode === "intro") return "time passed, doing nothing";
     if (state.mode === "pole") return "walking at " + degrees(state.lat);
     if (s.total === Infinity) {
       return state.mode === "done" ? "the sun is back up" : state.mode === "run" ? "in the air" : "until the sun sets";
@@ -282,10 +282,12 @@
         state.t = Math.min(RUN, state.t + dt);
         state.phase = (state.phase + dt * Math.log(1 + vehicle().kmh) / Math.LN10 * 0.42) % 1;
         // The peak: the sun climbs back over the horizon.
-        if (before > 0 && scene(now).h <= 0 && !state.roseAt) {
+        // Only a winning vehicle does this. A run that starts straight after
+        // another also sees the sun "come back", as the scene resets.
+        if (until(vehicle(), state.lat) === Infinity && before > 0 && scene(now).h <= 0 && !state.roseAt) {
           state.roseAt = now;
           if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate(30);
-          $("live").textContent = "The sun just rose in the west.";
+          $("live").textContent = "The sun rose in the west. Awkward.";
         }
         if (state.t >= RUN) finish();
       }
@@ -327,11 +329,14 @@
     Array.prototype.forEach.call($("steps").children, function (dot, i) {
       dot.className = i < at || lastRun() ? "done" : i === at ? "current" : "";
     });
-    var step = $("step"), link = document.createElement("a");
-    link.href = v.source || "#notes";
-    link.textContent = v.source ? v.sourceName : "our assumption";
-    step.textContent = (v.id === "airliner" ? "Jet" : v.label) + ", " + number(v.kmh) + " km/h ";
-    step.appendChild(link);
+    var step = $("step");
+    step.textContent = v.label + ", " + (v.source ? "" : "about ") + number(v.kmh) + " km/h ";
+    if (v.source) {
+      var link = document.createElement("a");
+      link.href = v.source;
+      link.textContent = v.sourceName;
+      step.appendChild(link);
+    }
 
     if (v.id !== shownIcon) {
       var icon = $("icon");
@@ -420,7 +425,7 @@
     state.roseAt = 0;
     var rows = $("rows");
     rows.textContent = "";
-    [{ name: "Standing still", total: LEAD }].concat(vehicles.map(function (v) {
+    [{ name: "Doing nothing", total: LEAD }].concat(vehicles.map(function (v) {
       return { name: v.id === "airliner" ? "Jet" : v.label, total: until(v, here.lat) };
     })).forEach(function (row, i) {
       var line = document.createElement("div"), name = document.createElement("dt"), value = document.createElement("dd");
@@ -432,7 +437,7 @@
       line.appendChild(value);
       rows.appendChild(line);
     });
-    set($("table-title"), (here.name ? "In " + here.name : here.guessed ? "At your latitude" : "In central Europe") + ", the sun sets after");
+    set($("table-title"), (here.name ? "In " + here.name : here.guessed ? "At your latitude" : "In central Europe") + ", the sun gets away after");
     enter("table");
     $("table-title").focus({ preventScroll: true });
   }
@@ -458,14 +463,9 @@
     fine.textContent = "";
     var won = wins(vehicles[0], state.lat);
     if (won) {
-      fine.textContent = "On an equinox the sun skims the horizon all day up here.";
+      fine.textContent = "On an equinox the sun just circles the horizon up here.";
     } else {
-      var speed = document.createElement("a");
-      speed.href = "#notes";
-      speed.textContent = number(needed()) + " km/h";
-      fine.appendChild(document.createTextNode("To stop the sun here you need "));
-      fine.appendChild(speed);
-      fine.appendChild(document.createTextNode(". You walk at " + vehicles[0].kmh + "."));
+      fine.textContent = "To stop the sun here you need " + number(needed()) + " km/h. You manage " + vehicles[0].kmh + ".";
     }
     $("share-pole").style.visibility = won ? "visible" : "hidden";
     var track = $("track");
@@ -545,7 +545,7 @@
       return;
     }
     matches = find(query);
-    set($("finder-note"), matches.length ? (matches.length === 1 ? "1 match." : matches.length + " matches.") : "Not found. Try the nearest large city.");
+    set($("finder-note"), matches.length ? (matches.length === 1 ? "1 match." : matches.length + " matches.") : "Never heard of it. Try a bigger city nearby.");
     matches.forEach(function (city) {
       var li = document.createElement("li"), button = document.createElement("button"), name = document.createElement("span"), where = document.createElement("small");
       button.type = "button";
@@ -618,22 +618,24 @@
   }
   function tableText() {
     var jet = until(vehicles[4], here.lat), concorde = until(vehicles[5], here.lat);
-    var text = "Outrun the Sunset" + (here.name ? " in " + here.name : "") + ": the sun sets in 1 hour. ";
-    text += jet === Infinity ? "A jet can stop it. " : "By jet you hold it off for " + clockText(jet) + ". ";
-    return text + (concorde === Infinity ? "On Concorde it never sets." : "On Concorde, " + clockText(concorde) + ".");
+    var text = "Outrun the Sunset" + (here.name ? " in " + here.name : "") + ": the sun tried to leave in 1 hour. ";
+    text += jet === Infinity ? "A jet cancels the sunset." : "By jet I stalled it for " + clockText(jet) + ". ";
+    if (jet !== Infinity) text += concorde === Infinity ? "On Concorde, sunset is cancelled." : "On Concorde, " + clockText(concorde) + ".";
+    return text;
   }
 
   /* ---- Notes and input ---- */
 
-  function item(text, href, label) {
+  function item(text, links) {
     var li = document.createElement("li");
     li.appendChild(document.createTextNode(text));
-    if (href) {
+    (links || []).forEach(function (pair, i) {
       var link = document.createElement("a");
-      link.href = href;
-      link.textContent = label;
+      link.href = pair[0];
+      link.textContent = pair[1];
+      if (i) li.appendChild(document.createTextNode(", "));
       li.appendChild(link);
-    }
+    });
     $("notes-list").appendChild(li);
   }
 
@@ -645,18 +647,11 @@
   function build() {
     vehicles.forEach(function () { $("steps").appendChild(document.createElement("span")); });
     $("rail").classList.toggle("south", here.south);
-    item("The sun stands still if you go west as fast as the Earth turns under it: the circumference, from an equatorial radius of 6,378.137 km, divided by a 24-hour day, times the cosine of your latitude. ", data.earth.source, "NASA Earth fact sheet");
-    item("At a slower speed, the hour before sunset stretches to 1 hour divided by (1 minus your speed over the speed needed).");
-    item("Airliner: about 900 km/h, a Mach 0.85 cruise. ", vehicles[4].source, "Cruise speeds");
-    item("Concorde: about 2,180 km/h, a Mach 2.04 cruise. ", vehicles[5].source, "Flightradar24 on Concorde");
-    item("Walking 5, cycling 20, driving 130 and high-speed rail 300 km/h are our own assumptions.");
-    item("In " + data.eclipse.year + " a Concorde chased the shadow of a solar eclipse and saw " + data.eclipse.minutes + " minutes of totality. ", data.eclipse.source, "The 1973 eclipse flight");
-    item("Unless you pick a city, your latitude is that of the main city of your device\u2019s time zone, so it can be several degrees off. The jet result changes the most with it. We never ask for your location. ", data.latitudeSource, "IANA time zone table");
-    item("Every run starts 1 hour before sunset. The screen begins " + data.timeSpeedUp + " times faster than real life, then fast-forwards so each run takes " + RUN + " seconds. Heights in the sky are stretched.");
-    item("The scene is staged on an equinox and follows the centre of the sun. It ignores refraction and hills.");
-    item("Next to a pole on an equinox the sun skims the horizon all day, which is why walking is enough there, about 19 km from the pole.");
-    item("It assumes you can keep going due west: no oceans, borders or fuel stops.");
-    item("The city search covers places with 100,000 people or more, and uses only their latitude. It runs on your device. City data, CC BY 4.0: ", data.citiesSource, "GeoNames");
+    item("Earth\u2019s size and spin: ", [[data.earth.source, "NASA"]]);
+    item("Jet and Concorde speeds: ", [[vehicles[4].source, "Cruise speeds"], [vehicles[5].source, "Flightradar24"]]);
+    item("Other speeds are our guesses.");
+    item("Places: ", [[data.citiesSource, "GeoNames (CC BY 4.0)"], [data.latitudeSource, "IANA"]]);
+    item("Simplified: an equinox, due west, no oceans or fuel stops.");
   }
 
   function input() {

@@ -8,16 +8,16 @@ window.OTS_DATA = {
     sourceName: "NASA"
   },
   // Every run starts this long before sunset, and time runs this much faster
-  // than real life (10 minutes a second). Our own choices, not measurements.
+  // than real life (15 minutes a second). Our own choices, not measurements.
   minutesBeforeSunset: 60,
-  timeSpeedUp: 600,
+  timeSpeedUp: 900,
   vehicles: [
-    { id: "walk", hold: "Hold to walk", label: "Walk", kmh: 5, kept: "Walking", going: "Walking west" },
-    { id: "bike", hold: "Hold to cycle", label: "Bike", kmh: 20, kept: "The bike", going: "Cycling west" },
-    { id: "car", hold: "Hold to drive", label: "Car", kmh: 130, kept: "The car", going: "Driving west" },
-    { id: "train", hold: "Hold to ride the train", label: "Train", kmh: 300, kept: "The train", going: "Riding west" },
-    { id: "airliner", hold: "Hold to fly", label: "Jet", kmh: 900, source: "https://en.wikipedia.org/wiki/Cruise_phase", sourceName: "Mach 0.85", kept: "The jet", going: "Flying west" },
-    { id: "concorde", hold: "Hold to fly Concorde", label: "Concorde", kmh: 2180, source: "https://www.flightradar24.com/blog/aircraft-stories/need-for-speed-the-concorde-story/", sourceName: "Mach 2.04", kept: "Concorde", going: "Flying west" }
+    { id: "walk", hold: "Hold to walk", label: "Walk", kmh: 5, kept: "Walking", going: "Walking west, very determined\u2026", verdict: "All that walking bought you {time}." },
+    { id: "bike", hold: "Hold to cycle", label: "Bike", kmh: 20, kept: "The bike", going: "Pedalling like you mean it\u2026", verdict: "Strong legs. {time} of bonus sun." },
+    { id: "car", hold: "Hold to drive", label: "Car", kmh: 130, kept: "The car", going: "Driving straight into the glare\u2026", verdict: "{time} more sun. Fuel not included." },
+    { id: "train", hold: "Hold to ride the train", label: "Train", kmh: 300, kept: "The train", going: "Riding west. Mind the sun.", verdict: "{time} more. Or one train delay." },
+    { id: "airliner", hold: "Hold to fly", label: "Jet", kmh: 900, source: "https://en.wikipedia.org/wiki/Cruise_phase", sourceName: "Mach 0.85", kept: "The jet", going: "Flying west. Snacks cost extra.", verdict: "{time} more. It still sets. Rude." },
+    { id: "concorde", hold: "Hold to fly Concorde", label: "Concorde", kmh: 2180, source: "https://www.flightradar24.com/blog/aircraft-stories/need-for-speed-the-concorde-story/", sourceName: "Mach 2.04", kept: "Concorde", going: "Supersonic. Hold on to your drink.", verdict: "{time} more. So close." }
   ],
   eclipse: {
     minutes: 74,
