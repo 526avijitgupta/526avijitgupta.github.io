@@ -117,25 +117,68 @@ window.OTSSky = function (canvas) {
     }
   }
 
-  // Short marks that come towards you: the ground passing as you travel.
-  function road(scene) {
+  // The scenery is deliberately sparse: the sun is still the star.
+  function scenery(scene) {
     if (scene.speed < 0.5) return;
-    var strength = Math.min(1, scene.speed / 5);
+    var horizon = box.horizon, phase = scene.phase;
+    ctx.save();
+    ctx.strokeStyle = ctx.fillStyle = "rgba(255,255,255,0.28)";
+    ctx.lineWidth = 2;
     ctx.lineCap = "round";
-    for (var i = 0; i < 18; i++) {
-      // A fixed scatter, so the marks do not jump from frame to frame.
-      var lane = ((i * 7) % 18 - 8.5) / 8.5;
-      var z = (i * 0.618 + scene.phase) % 1;
-      var near = z * z;
-      var x = box.w / 2 + lane * (14 + near * box.w * 0.62);
-      var y = box.horizon + 3 + near * 34;
-      ctx.strokeStyle = "rgba(255,255,255," + (0.45 * z * strength).toFixed(3) + ")";
-      ctx.lineWidth = 1 + near * 1.5;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(x + lane * near * 16, y + near * 6);
-      ctx.stroke();
+    function line(x1, y1, x2, y2) {
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
     }
+    function tree(x, size) {
+      ctx.beginPath(); ctx.moveTo(x, horizon - size);
+      ctx.lineTo(x - size * .4, horizon - 3);
+      ctx.lineTo(x + size * .4, horizon - 3); ctx.closePath(); ctx.fill();
+      line(x, horizon - 3, x, horizon);
+    }
+    var i, x, y;
+    if (scene.vehicle === "airliner" || scene.vehicle === "concorde") {
+      // Cottony cloud bands drift below the sun.
+      ctx.fillStyle = "rgba(255,255,255,0.13)";
+      var cloudY = Math.max(box.top + 8, horizon - 34);
+      for (i = 0; i < 6; i++) {
+        x = ((i / 6 + 1 - phase) % 1) * (box.w + 100) - 50;
+        ctx.beginPath(); ctx.ellipse(x, cloudY - (i % 3) * 9, 23 + (i % 3) * 8, 7, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      if (scene.vehicle === "concorde") {
+        ctx.strokeStyle = "rgba(255,255,255,0.2)";
+        var sweep = ((phase * 2) % 1);
+        ctx.beginPath(); ctx.arc(box.w / 2, horizon - 10, 12 + sweep * 70, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+      }
+    } else if (scene.vehicle === "walk") {
+      // A tiny determined figure, with a slow, visible stride.
+      x = box.w * .26; y = horizon - 3;
+      var stride = Math.sin(phase * 2 * Math.PI) * 7;
+      disc(x, y - 25, 3.5);
+      line(x, y - 20, x, y - 10);
+      line(x, y - 16, x + stride, y - 12);
+      line(x, y - 10, x - stride, y);
+      line(x, y - 10, x + stride, y);
+    } else if (scene.vehicle === "bike" || scene.vehicle === "cheetah") {
+      for (i = 0; i < 7; i++) {
+        x = ((i / 7 + 1 - phase) % 1) * (box.w + 80) - 40;
+        tree(x, 12 + (i % 3) * 7);
+      }
+    } else if (scene.vehicle === "train") {
+      // A low rolling landscape, with the rails in the foreground.
+      for (i = 0; i < 5; i++) {
+        x = ((i / 5 + 1 - phase) % 1) * (box.w + 120) - 60;
+        ctx.beginPath(); ctx.moveTo(x - 60, horizon);
+        ctx.quadraticCurveTo(x, horizon - 48 - (i % 2) * 12, x + 60, horizon); ctx.fill();
+      }
+      line(0, horizon + 6, box.w, horizon + 6);
+      line(0, horizon + 12, box.w, horizon + 12);
+    } else {
+      // Dashed road markers (and the absurd wheeled vehicles).
+      for (i = 0; i < 8; i++) {
+        x = ((i / 8 + 1 - phase) % 1) * (box.w + 80) - 40;
+        line(x, horizon + 9, x + 22, horizon + 9);
+      }
+    }
+    ctx.restore();
   }
 
   function draw(scene) {
@@ -204,7 +247,7 @@ window.OTSSky = function (canvas) {
       ctx.fillStyle = "rgba(255,203,92," + (1 - scene.ring / 2).toFixed(3) + ")";
       ctx.fillRect(0, box.horizon - 2, box.w, 4);
     }
-    road(scene);
+    scenery(scene);
 
     return { sky: shown, latest: sky };
   }
@@ -212,3 +255,4 @@ window.OTSSky = function (canvas) {
   readTheme();
   return { draw: draw, layout: layout, place: place, height: height, readTheme: readTheme, box: box };
 };
+
