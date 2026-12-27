@@ -12,18 +12,19 @@ window.OTS_DATA = {
   minutesBeforeSunset: 60,
   timeSpeedUp: 900,
   vehicles: [
-    { id: "walk", hold: "Hold to walk", label: "Walk", kmh: 5, kept: "Walking", going: "Walking west, very determined\u2026", verdict: "All that walking bought you {time}." },
-    { id: "bike", hold: "Hold to cycle", label: "Bike", kmh: 20, kept: "The bike", going: "Pedalling like you mean it\u2026", verdict: "Strong legs. {time} of bonus sun." },
-    { id: "car", hold: "Hold to drive", label: "Car", kmh: 130, kept: "The car", going: "Driving straight into the glare\u2026", verdict: "{time} more sun. Fuel not included." },
-    { id: "train", hold: "Hold to ride the train", label: "Train", kmh: 300, kept: "The train", going: "Riding west. Mind the sun.", verdict: "{time} more. Or one train delay." },
-    { id: "airliner", hold: "Hold to fly", label: "Jet", kmh: 900, source: "https://en.wikipedia.org/wiki/Cruise_phase", sourceName: "Mach 0.85", kept: "The jet", going: "Flying west. Snacks cost extra.", verdict: "{time} more. It still sets. Rude." },
-    { id: "concorde", hold: "Hold to fly Concorde", label: "Concorde", kmh: 2180, source: "https://www.flightradar24.com/blog/aircraft-stories/need-for-speed-the-concorde-story/", sourceName: "Mach 2.04", kept: "Concorde", going: "Supersonic. Hold on to your drink.", verdict: "{time} more. So close." }
+    { id: "walk", hold: "Hold to walk", label: "Walk", kmh: 5, kept: "Walking", going: "The sun is not particularly concerned.", verdict: "All that walking. The Earth barely noticed." },
+    { id: "bike", hold: "Hold to cycle", label: "Bike", kmh: 20, kept: "The bike", going: "Professional cyclist. Amateur astronomer.", verdict: "Strong legs. Unimpressed planet." },
+    { id: "car", hold: "Hold to drive", label: "Car", kmh: 130, kept: "The car", going: "The speed limit was not designed for this.", verdict: "Fuel not included." },
+    { id: "train", hold: "Hold to ride the train", label: "Train", kmh: 300, kept: "The train", going: "Assuming the train actually showed up.", verdict: "Or roughly one train delay." },
+    { id: "airliner", hold: "Hold to fly", label: "Jet", kmh: 900, source: "https://en.wikipedia.org/wiki/Cruise_phase", sourceName: "Mach 0.85", kept: "The jet", going: "Finally, a reasonable attempt.", verdict: "It still sets. Rude." },
+    { id: "concorde", hold: "Hold to fly Concorde", label: "Concorde", kmh: 2180, source: "https://www.flightradar24.com/blog/aircraft-stories/need-for-speed-the-concorde-story/", sourceName: "Mach 2.04", kept: "Concorde", going: "Supersonic. Hold on to your drink.", verdict: "So close." }
   ],
-  // The bonus round. Trolley and chair speeds are our own guesses.
+  // The bonus round. Trolley, chair and racing-car speeds are illustrative guesses.
   silly: [
-    { id: "trolley", hold: "Hold to push the trolley", label: "Shopping trolley", kmh: 6, kept: "The trolley", going: "One wheel disagrees.", verdict: "{time} more. The wheel still squeaks." },
-    { id: "chair", hold: "Hold to roll the chair", label: "Office chair", kmh: 10, kept: "The chair", going: "Rolling west. HR has been told.", verdict: "{time} more, from an office chair." },
-    { id: "cheetah", hold: "Hold on to the cheetah", label: "Cheetah", kmh: 93, source: "https://ui.adsabs.harvard.edu/abs/2013Natur.498..185W", sourceName: "Nature, 2013", kept: "The cheetah", going: "Riding a cheetah. Unwise.", verdict: "{time} more. The cheetah needs a nap." }
+    { id: "trolley", hold: "Hold to push the trolley", label: "Shopping trolley", kmh: 6, kept: "The trolley", going: "One wheel disagrees.", verdict: "The wheel still squeaks." },
+    { id: "chair", hold: "Hold to roll the chair", label: "Office chair", kmh: 10, kept: "The chair", going: "Rolling west. HR has been told.", verdict: "This is what working from home has led to." },
+    { id: "cheetah", hold: "Hold on to the cheetah", label: "Cheetah", kmh: 93, source: "https://ui.adsabs.harvard.edu/abs/2013Natur.498..185W", sourceName: "Nature, 2013", kept: "The cheetah", going: "Riding a cheetah. Unwise.", verdict: "The cheetah needs a nap." },
+    { id: "racecar", hold: "Hold to race", label: "F1 car", kmh: 350, kept: "The F1 car", going: "A very long straight. No pit stops.", verdict: "The tyres would like a word." }
   ],
   // Loaded only when someone opens the city search.
   cities: "cities.js?v=cbae7333",
@@ -33,7 +34,15 @@ window.OTS_DATA = {
     ["Singapore", 1.3], ["Nairobi", -1.3], ["Lima", -12], ["Mumbai", 19.1],
     ["Mexico City", 19.4], ["Cairo", 30.1], ["Cape Town", -33.9], ["Sydney", -33.9],
     ["Buenos Aires", -34.6], ["Tokyo", 35.7], ["New York", 40.7], ["Rome", 41.9],
-    ["London", 51.5], ["Oslo", 59.9], ["Anchorage", 61.2], ["Reykjavik", 64.1]
+    ["London", 51.5], ["Oslo", 59.9], ["Anchorage", 61.2], ["Reykjavik", 64.1], ["Tromsø", 69.65]
+  ],
+  tromsoSource: "https://www.geonames.org/3133895/tromso.html",
+  challenges: [
+    { name: "Singapore", lat: 1.3, hint: "Hard mode" },
+    { name: "Berlin", lat: 52.5, hint: "Middle ground" },
+    { name: "Reykjavík", lat: 64.1, hint: "Surprisingly easy" },
+    { name: "Tromsø", lat: 69.65, hint: "Suspiciously easy" }
   ],
   latitudeSource: "https://data.iana.org/time-zones/tzdb/zone.tab"
 };
+
