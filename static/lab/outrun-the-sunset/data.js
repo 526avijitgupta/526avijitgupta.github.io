@@ -24,5 +24,8 @@ window.OTS_DATA = {
     year: 1973,
     source: "https://en.wikipedia.org/wiki/1973_Concorde_eclipse_flight"
   },
+  // Loaded only when someone opens the city search.
+  cities: "cities.js?v=cbae7333",
+  citiesSource: "https://www.geonames.org/",
   latitudeSource: "https://data.iana.org/time-zones/tzdb/zone.tab"
 };

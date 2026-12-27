@@ -59,7 +59,18 @@
     return { lat: Math.min(POLE, Math.abs(lat)), south: lat < 0, guessed: guessed };
   }
 
-  var here = home();
+  function picked(name, lat) {
+    return { lat: Math.min(POLE, Math.abs(lat)), south: lat < 0, name: name };
+  }
+  function saved() {
+    try {
+      var city = JSON.parse(localStorage.getItem("outrun-city"));
+      if (city && typeof city.name === "string" && Math.abs(city.lat) <= 90) return picked(city.name, city.lat);
+    } catch (e) {}
+    return null;
+  }
+
+  var here = saved() || home();
   var state = {
     mode: "intro",   // intro, ready, run, done, table, pole
     step: 0,
@@ -306,6 +317,10 @@
     wake();
   }
 
+  var change = document.createElement("button");
+  change.type = "button";
+  change.className = "change";
+  change.textContent = "Change city";
   var shownIcon = "";
   function showStep() {
     var at = offered(), v = vehicles[at];
@@ -341,7 +356,11 @@
       fine.appendChild(eclipse);
       fine.appendChild(document.createTextNode("."));
     } else {
-      fine.textContent = (here.guessed ? "Location estimated from your time zone." : "Shown for central Europe.") + " Time is sped up.";
+      var where = here.name ? "For " + here.name + "." : here.guessed ? "Estimated from your time zone." : "Shown for central Europe.";
+      fine.appendChild(document.createTextNode(where + " "));
+      fine.appendChild(change);
+      fine.appendChild(document.createElement("br"));
+      fine.appendChild(document.createTextNode("Time is sped up."));
     }
   }
   function holdLabel() {
@@ -413,7 +432,7 @@
       line.appendChild(value);
       rows.appendChild(line);
     });
-    set($("table-title"), (here.guessed ? "At your latitude" : "In central Europe") + ", the sun sets after");
+    set($("table-title"), (here.name ? "In " + here.name : here.guessed ? "At your latitude" : "In central Europe") + ", the sun sets after");
     enter("table");
     $("table-title").focus({ preventScroll: true });
   }
@@ -467,6 +486,111 @@
     wake();
   }
 
+  /* ---- Picking a city ---- */
+
+  var cities = null, matches = [];
+  // "Zürich" is found by "zurich", "Łódź" by "lodz".
+  function fold(text) {
+    return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+      .replace(/\u0142/g, "l").replace(/\u00f8/g, "o").replace(/\u0111/g, "d").replace(/\u00df/g, "ss").replace(/\u0131/g, "i").trim();
+  }
+  function parseCities() {
+    cities = window.OTS_CITIES.split(";").map(function (row) {
+      var p = row.split("|");
+      return { name: p[0], where: p[1], lat: +p[2], keys: [p[0]].concat(p[3] ? p[3].split(",") : []).map(fold) };
+    });
+  }
+  function country(where) {
+    var p = where.split("-"), name = p[0];
+    try { name = new Intl.DisplayNames(["en"], { type: "region" }).of(p[0]); } catch (e) {}
+    return p[1] ? p[1] + ", " + name : name;
+  }
+  // Names that start with what was typed, then names with a word that does.
+  function find(query) {
+    var q = fold(query), first = [], then = [];
+    for (var i = 0; i < cities.length && first.length < 5; i++) {
+      var keys = cities[i].keys;
+      if (keys.some(function (k) { return k.indexOf(q) === 0; })) first.push(cities[i]);
+      else if (then.length < 5 && keys.some(function (k) { return (" " + k.replace(/-/g, " ")).indexOf(" " + q) >= 0; })) then.push(cities[i]);
+    }
+    return first.concat(then).slice(0, 5);
+  }
+
+  var loading = null;
+  function loadCities() {
+    if (cities || loading) return;
+    loading = document.createElement("script");
+    loading.src = data.cities;
+    loading.onload = function () { parseCities(); suggest(); };
+    loading.onerror = function () {
+      loading.remove();
+      loading = null;
+      set($("finder-note"), "Couldn\u2019t load the city list. Type again to retry.");
+    };
+    document.head.appendChild(loading);
+  }
+
+  function suggest() {
+    var query = $("city-input").value.trim(), list = $("matches");
+    list.textContent = "";
+    matches = [];
+    if (query.length < 2) {
+      set($("finder-note"), "What you type stays on your device.");
+      return;
+    }
+    if (!cities) {
+      set($("finder-note"), "Loading cities\u2026");
+      loadCities();
+      return;
+    }
+    matches = find(query);
+    set($("finder-note"), matches.length ? (matches.length === 1 ? "1 match." : matches.length + " matches.") : "Not found. Try the nearest large city.");
+    matches.forEach(function (city) {
+      var li = document.createElement("li"), button = document.createElement("button"), name = document.createElement("span"), where = document.createElement("small");
+      button.type = "button";
+      name.textContent = city.name;
+      where.textContent = country(city.where);
+      button.appendChild(name);
+      button.appendChild(where);
+      button.addEventListener("click", function () { choose(city); });
+      li.appendChild(button);
+      list.appendChild(li);
+    });
+  }
+
+  function openFinder() {
+    if (state.holding || !$("finder").showModal) return;
+    $("city-input").value = "";
+    $("use-zone").hidden = !here.name;
+    suggest();
+    $("finder").showModal();
+    $("city-input").focus();
+    loadCities();
+  }
+  function choose(city) {
+    try { localStorage.setItem("outrun-city", JSON.stringify({ name: city.name, lat: city.lat })); } catch (e) {}
+    $("finder").close();
+    relocate(picked(city.name, city.lat));
+  }
+
+  // A new place: show its table again, or start over from walking.
+  function relocate(where) {
+    fade();
+    here = where;
+    state.lat = here.lat;
+    state.roseAt = 0;
+    state.t = 0;
+    $("rail").classList.toggle("south", here.south);
+    if (state.mode === "table") {
+      showTable();
+    } else {
+      state.step = 0;
+      enter("ready");
+      set($("status"), status(performance.now()));
+    }
+    $("live").textContent = (here.name ? "Now showing " + here.name + "." : "Using your time zone.");
+  }
+
   /* ---- Sharing ---- */
 
   function share(button, text) {
@@ -485,7 +609,7 @@
   }
   function tableText() {
     var jet = until(vehicles[4], here.lat), concorde = until(vehicles[5], here.lat);
-    var text = "Outrun the Sunset: the sun sets in 1 hour. ";
+    var text = "Outrun the Sunset" + (here.name ? " in " + here.name : "") + ": the sun sets in 1 hour. ";
     text += jet === Infinity ? "A jet can stop it. " : "By jet you hold it off for " + clockText(jet) + ". ";
     return text + (concorde === Infinity ? "On Concorde it never sets." : "On Concorde, " + clockText(concorde) + ".");
   }
@@ -518,11 +642,12 @@
     item("Concorde: about 2,180 km/h, a Mach 2.04 cruise. ", vehicles[5].source, "Flightradar24 on Concorde");
     item("Walking 5, cycling 20, driving 130 and high-speed rail 300 km/h are our own assumptions.");
     item("In " + data.eclipse.year + " a Concorde chased the shadow of a solar eclipse and saw " + data.eclipse.minutes + " minutes of totality. ", data.eclipse.source, "The 1973 eclipse flight");
-    item("Your latitude is that of the main city of your device\u2019s time zone, so it can be several degrees off. The jet result changes the most with it. We never ask for your location. ", data.latitudeSource, "IANA time zone table");
+    item("Unless you pick a city, your latitude is that of the main city of your device\u2019s time zone, so it can be several degrees off. The jet result changes the most with it. We never ask for your location. ", data.latitudeSource, "IANA time zone table");
     item("Every run starts 1 hour before sunset. The screen begins " + data.timeSpeedUp + " times faster than real life, then fast-forwards so each run takes " + RUN + " seconds. Heights in the sky are stretched.");
     item("The scene is staged on an equinox and follows the centre of the sun. It ignores refraction and hills.");
     item("Next to a pole on an equinox the sun skims the horizon all day, which is why walking is enough there, about 19 km from the pole.");
     item("It assumes you can keep going due west: no oceans, borders or fuel stops.");
+    item("The city search covers places with 100,000 people or more, and uses only their latitude. It runs on your device. City data, CC BY 4.0: ", data.citiesSource, "GeoNames");
   }
 
   function input() {
@@ -603,8 +728,23 @@
     });
     ["next", "share", "share-pole", "to-pole", "to-table", "again"].forEach(function (id) { keepSpace($(id)); });
 
+    change.addEventListener("click", openFinder);
+    keepSpace(change);
+    $("table-change").addEventListener("click", openFinder);
+    keepSpace($("table-change"));
+    $("finder-close").addEventListener("click", function () { $("finder").close(); });
+    $("use-zone").addEventListener("click", function () {
+      try { localStorage.removeItem("outrun-city"); } catch (e) {}
+      $("finder").close();
+      relocate(home());
+    });
+    $("city-input").addEventListener("input", suggest);
+    $("city-input").addEventListener("keydown", function (event) {
+      if (event.key === "Enter" && matches.length) { event.preventDefault(); choose(matches[0]); }
+    });
+
     document.addEventListener("keydown", function (event) {
-      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.altKey || event.ctrlKey || event.metaKey || $("finder").open) return;
       state.keyboard = true;
       // Further down the page, keys scroll as usual.
       if (window.scrollY > $("stage").offsetHeight / 2) return;

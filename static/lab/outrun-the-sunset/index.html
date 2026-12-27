@@ -24,11 +24,11 @@
   document.documentElement.dataset.theme = theme;
 </script>
 <!-- ?v= is the start of each file's SHA-1. Update it with the file, or browsers mix old and new. -->
-<link rel="stylesheet" href="style.css?v=14ce09ca">
-<script defer src="data.js?v=fb694670"></script>
+<link rel="stylesheet" href="style.css?v=662281f3">
+<script defer src="data.js?v=b8e0ef6b"></script>
 <script defer src="zones.js?v=c47235b6"></script>
 <script defer src="sky.js?v=4d792221"></script>
-<script defer src="game.js?v=7fb19200"></script>
+<script defer src="game.js?v=0c173933"></script>
 </head>
 <body>
 <main id="stage" data-mode="intro">
@@ -76,7 +76,10 @@
       <dl id="rows"></dl>
       <button type="button" id="share" class="primary">Share</button>
       <button type="button" id="to-pole" class="secondary">Can walking ever win?</button>
-      <button type="button" id="again" class="plain">Start again</button>
+      <div class="links">
+        <button type="button" id="table-change" class="plain">Change city</button>
+        <button type="button" id="again" class="plain">Start again</button>
+      </div>
     </section>
 
     <!-- The bonus: drag to the pole. -->
@@ -95,6 +98,20 @@
     <p><a class="return" href="#stage">Back to the sunset</a></p>
   </div>
 </section>
+
+<!-- Pick a city, if the time zone guess is wrong. -->
+<dialog id="finder" aria-labelledby="finder-title">
+  <div class="col">
+    <div class="finder-head">
+      <h2 id="finder-title">Your city</h2>
+      <button type="button" id="finder-close" class="plain">Close</button>
+    </div>
+    <input id="city-input" type="search" placeholder="Type a city" aria-labelledby="finder-title" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go">
+    <p id="finder-note" class="fine" aria-live="polite"></p>
+    <ul id="matches"></ul>
+    <button type="button" id="use-zone" class="plain" hidden>Use my time zone instead</button>
+  </div>
+</dialog>
 
 <p id="live" class="col sr-only" aria-live="polite"></p>
 <noscript><p>This game needs JavaScript.</p></noscript>
