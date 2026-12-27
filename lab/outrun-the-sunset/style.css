@@ -252,3 +252,31 @@ header h1 { min-width: 0; white-space: normal; }
   #suggested-cities .city-chips { grid-template-columns: 1fr; }
   header h1 { font-size: 0.9rem; }
 }
+
+/* The guess: three answers where the Hold button will be. */
+#guess { display: flex; gap: 0.5rem; }
+#guess button { flex: 1; min-width: 0; min-height: 64px; padding: 0 0.25rem; background: var(--ink); color: var(--on-ink); border: 0; border-radius: 999px; font-size: 1.0625rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.round-label.question { font-weight: 700; }
+#control-hints.waiting { visibility: hidden; }
+/* Speeds still link to their sources, without shouting about it. */
+.speed-labels a, #rows a.speed { text-decoration: none; }
+/* Beating the sun. */
+[data-won] #clock { color: var(--win); }
+[data-won] #clock-caption { color: var(--win); font-size: 1.2rem; }
+/* The scoreboard. */
+#score-caption { margin-bottom: 0.5rem; font-size: 0.9rem; }
+[data-mode="table"] .ground { padding-top: 0.75rem; }
+.share-actions .secondary { margin: 0; }
+#more summary { display: flex; align-items: center; justify-content: center; min-height: 48px; border: 2px solid rgba(255, 255, 255, 0.5); border-radius: 999px; font-weight: 700; cursor: pointer; list-style: none; }
+#more summary::-webkit-details-marker { display: none; }
+#more summary::after { content: ""; width: 0.4rem; height: 0.4rem; margin: -0.2rem 0 0 0.6rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+#more[open] summary::after { margin-top: 0.2rem; transform: rotate(225deg); }
+#more summary:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+#compare-cities { display: grid; grid-template-columns: 1fr 1fr; }
+.links a { margin-top: 0.5rem; min-height: 44px; }
+@media (max-height: 700px) {
+  #guess button { min-height: 54px; }
+}
+@media (max-height: 480px) {
+  #guess button { min-height: 44px; }
+}
