@@ -128,12 +128,19 @@ window.OTSSky = function (canvas) {
   // How far down its 24-unit picture each vehicle touches the ground.
   var FEET = { bike: 20.5, car: 19, train: 22, racecar: 19, trolley: 20.7, chair: 21.5, cheetah: 17 };
 
-  // The vehicle itself, crossing as the run goes.
+  // The vehicle itself. The sun goes down at the middle of the screen: a slower
+  // vehicle stops short of that spot, nearer the faster it is, and a vehicle that
+  // beats the sun drives past it.
   function traveller(scene) {
     var it = scene.traveller;
     if (!it) return;
     var plane = it.id === "airliner" || it.id === "concorde";
-    var size = 56, x = box.w * (0.14 + 0.56 * it.p), horizon = box.horizon;
+    var size = 56, horizon = box.horizon, spot = box.w / 2;
+    var sunStart = place(it.from, scene.lat, false, scene.top).x;
+    var start = Math.max(size / 2 + 4, Math.min(sunStart - size / 2, spot - size - 80));
+    var end = it.won ? Math.min(box.w - size / 2 - 4, spot + Math.max(100, box.w * 0.2)) :
+      start + (spot - size * 0.95 - start) * (0.65 + 0.35 * it.close);
+    var x = start + (end - start) * it.p;
     ctx.save();
     facing(scene.south);
     if (plane) {
