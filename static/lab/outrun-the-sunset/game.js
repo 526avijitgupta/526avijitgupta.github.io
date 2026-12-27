@@ -8,7 +8,8 @@
   var LEAD = data.minutesBeforeSunset;
   // The sun moves 15 degrees an hour, so this is where each run starts.
   var START = -LEAD / 4;
-  var SET = 3;              // h after a winning vehicle's sunset has finished
+  var LOW = START / 2;      // how far a winner lets the sun sink
+  var DIP = 0.3;            // the share of its run spent sinking
   var POLE = 89.9;
   var URL = "https://526avijitgupta.github.io/lab/outrun-the-sunset/";
 
@@ -82,7 +83,8 @@
     at: 0,           // when this mode began
     lat: here.lat,
     h: START,
-    roseAt: 0,       // when the sun came back up
+    roseAt: 0,       // when the sun was beaten
+    turned: false,   // a winner has the sun climbing again
     veil: null,      // the sky a new scene fades in from
     hintUntil: 0,
     pressedAt: 0,
@@ -163,34 +165,36 @@
     if (!main() || !(mode === "intro" || mode === "ready" || mode === "done" && !lastRun())) return false;
     return !(state.pick && state.pick.at === offered());
   }
-  // "+18 sec", "+1m 12s", "+25 min", "+7h 43m", in the same steps as the clock.
-  function short(extra) {
-    if (extra === Infinity) return "Never sets";
-    if (extra >= 1440) return "24h+";
-    if (extra < 5) {
-      var s = Math.max(1, Math.round(extra * 60));
-      if (s < 60) return "+" + s + " sec";
-      return "+" + Math.floor(s / 60) + (s % 60 ? "m " + s % 60 + "s" : " min");
+  // Easy values to choose between, in minutes, each about three times the last.
+  var STEPS = [
+    [1 / 60, "1 sec"], [5 / 60, "5 sec"], [20 / 60, "20 sec"], [1, "1 min"], [3, "3 min"], [10, "10 min"],
+    [30, "30 min"], [120, "2 hours"], [480, "8 hours"], [1440, "24 hours"], [Infinity, "Never sets"]
+  ];
+  // The step closest to the real answer, by ratio.
+  function closest(extra) {
+    if (extra === Infinity) return STEPS.length - 1;
+    var best = 0;
+    for (var i = 1; i < STEPS.length - 1; i++) {
+      if (Math.abs(Math.log(extra / STEPS[i][0])) < Math.abs(Math.log(extra / STEPS[best][0]))) best = i;
     }
-    var m = Math.round(extra);
-    if (m < 60) return "+" + m + " min";
-    return "+" + Math.floor(m / 60) + "h" + (m % 60 ? " " + m % 60 + "m" : "");
+    return best;
   }
-  // Three answers, smallest first, each about four times the one before. The
-  // right one can land in any place that leaves room for the others.
+  // Three answers, smallest first. The right one can land in any place that
+  // leaves room for the others.
   function choicesFor(i) {
     if (state.choices[i]) return state.choices[i];
-    var total = until(data.vehicles[i], here.lat), list, answer;
-    if (total === Infinity) {
-      list = [480, 1200, Infinity];
-      answer = 2;
-    } else {
-      var extra = total - LEAD;
-      var more = [extra * 4, extra * 16].filter(function (x) { return x < 1440; }).concat(Infinity);
-      answer = Math.max(Math.floor(Math.random() * 3), 2 - more.length);
-      list = [extra / 4, extra / 16].slice(0, answer).reverse().concat(extra, more.slice(0, 2 - answer));
+    var total = until(data.vehicles[i], here.lat), extra = total === Infinity ? Infinity : total - LEAD;
+    var right = closest(extra), pool = STEPS.map(function (s, n) { return n; });
+    // Nearly half way to a neighbour would be a coin toss: leave that one out.
+    if (extra !== Infinity) {
+      var off = Math.log(extra / STEPS[right][0]), next = right + (off > 0 ? 1 : -1);
+      if (next >= 0 && next < STEPS.length - 1 && Math.abs(off) > 0.35 * Math.abs(Math.log(STEPS[next][0] / STEPS[right][0]))) pool.splice(next, 1);
     }
-    state.choices[i] = { labels: list.map(short), answer: answer };
+    var at = pool.indexOf(right);
+    var answer = Math.floor(Math.random() * 3);
+    answer = Math.min(Math.max(answer, 2 - (pool.length - 1 - at)), Math.min(2, at));
+    var labels = pool.slice(at - answer, at - answer + 3).map(function (n) { return STEPS[n][1]; });
+    state.choices[i] = { labels: labels, answer: answer };
     return state.choices[i];
   }
   function resetGuesses() {
@@ -259,10 +263,10 @@
     } else if (state.mode === "run" || state.mode === "done") {
       var t = state.mode === "done" ? vehicle().seconds : state.t;
       if (total === Infinity) {
-        // Let the sun go under first, then drag it back over the western horizon.
-        var u = t / v.seconds, DIP = 0.3;
-        s.h = u < DIP ? START + (SET - START) * smooth(u / DIP) : SET + (START - SET) * smooth((u - DIP) / (1 - DIP));
-        s.minutes = u < DIP ? 0 : (SET - s.h) * 4 / Math.max(v.kmh / needed() - 1, 0.05);
+        // The sun sinks while you get up to speed, then climbs back. It never sets.
+        var u = t / v.seconds;
+        s.h = u < DIP ? START + (LOW - START) * smooth(u / DIP) : LOW + (START - LOW) * smooth((u - DIP) / (1 - DIP));
+        s.minutes = u < DIP ? 0 : (LOW - s.h) * 4 / Math.max(v.kmh / needed() - 1, 0.05);
       } else {
         s.minutes = state.mode === "done" ? Math.min(total, 1440) : elapsed(t, total);
         s.h = START - START * s.minutes / Math.min(total, 1440);
@@ -292,7 +296,7 @@
     if (state.mode === "ready") return vehicles === data.silly && state.step === 0 ? "Same sun, worse ideas." : "You have one hour. Head west.";
     if (state.mode === "run") {
       if (!state.holding) return "Paused. The sun is enjoying the break.";
-      if (state.roseAt) return "The sun rose in the west. Awkward.";
+      if (state.turned) return "The sun is climbing in the west. Awkward.";
       return v.going;
     }
     if (state.mode === "done") {
@@ -329,7 +333,7 @@
     if (state.mode === "done") return (s.total === Infinity ? "Sunset cancelled" : "extra daylight") + feedback();
     if (state.mode === "intro" || state.mode === "ready") return "until sunset";
     if (state.mode === "pole") return s.total === Infinity ? "Sunset cancelled" : "until sunset";
-    return s.total === Infinity && state.roseAt ? "sun moving backwards \u00b7 simulated" : "extra daylight \u00b7 simulated";
+    return s.total === Infinity && state.turned ? "sun moving backwards \u00b7 simulated" : "extra daylight \u00b7 simulated";
   }
 
   /* ---- Drawing ---- */
@@ -367,10 +371,17 @@
   function traveller() {
     var mode = state.mode, v = vehicle();
     if (mode === "table" || mode === "pole") return null;
+    var won = until(v, state.lat) === Infinity, p = 0;
+    // A slower vehicle keeps step with the sun, behind it. A faster one does not wait.
+    if (mode === "done") p = 1;
+    else if (mode === "run") p = won ? state.t / v.seconds : Math.max(0, Math.min(1, 1 - state.h / START));
     return {
       id: v.id,
       image: picture(v.id),
-      p: mode === "done" ? 1 : mode === "run" ? state.t / v.seconds : 0,
+      p: p,
+      won: won,
+      close: Math.min(1, v.kmh / needed()),
+      from: START,
       moving: mode === "run" && state.holding,
       t: state.t
     };
@@ -416,12 +427,11 @@
     var dt = Math.max(0, (now - (last || now)) / 1000);
     last = now;
     if (!reduced.matches && state.mode === "run" && state.holding) {
-      var before = state.h;
       state.t = Math.min(vehicle().seconds, state.t + dt);
       state.phase = (state.phase + dt * Math.log(1 + vehicle().kmh) / Math.LN10 * 0.42) % 1;
-      if (until(vehicle(), state.lat) === Infinity && before > 0 && scene(now).h <= 0 && !state.roseAt) {
-        state.roseAt = now;
-        $("live").textContent = "The sun rose in the west. Awkward.";
+      if (until(vehicle(), state.lat) === Infinity && state.t >= DIP * vehicle().seconds && !state.turned) {
+        state.turned = true;
+        $("live").textContent = "The sun is climbing in the west. Awkward.";
       }
       if (state.t >= vehicle().seconds) finish();
     }
@@ -498,7 +508,7 @@
       (state.mode === "done" ? "Finished " : "Round ") + (state.step + 1) + " of " + vehicles.length;
     if (guessing) {
       var name = v.id === "concorde" ? v.kept : v.kept.toLowerCase();
-      round = (state.mode === "done" ? "Next" : "Guess") + ": how much daylight does " + name + " buy?";
+      round = (state.mode === "done" ? "Next" : "Guess") + ": about how much daylight from " + name + "?";
     } else if (main() && state.mode !== "done" && state.pick && state.pick.at === state.step) {
       round += " \u00b7 your guess: " + state.pick.label.toLowerCase();
     }
@@ -533,6 +543,7 @@
         if (state.mode === "intro") fade();
         state.t = 0;
         state.roseAt = 0;
+        state.turned = false;
         enter("run");
       }
       if (state.mode !== "run") return;
@@ -632,9 +643,9 @@
       (won ? (won === 1 ? "One way to cancel sunset. It only took Concorde." : won + " vehicles can cancel sunset here.") : "The sun wins every round."));
     $("city-challenge").hidden = bonus;
     $("why").hidden = bonus;
-    set($("to-silly"), bonus ? "Main scoreboard" : "Questionable alternatives");
+    set($("to-silly"), bonus ? "Main scoreboard" : "Bonus: trolleys and cheetahs");
     $("to-pole").hidden = bonus;
-    $("more").open = bonus;
+    $("more").open = false;
     // Start on a city where the answer is different from here.
     if (!bonus) selectComparison(data.challenges.filter(function (c) {
       return c.lat > here.lat + 1 && wins(data.vehicles[4], c.lat);
