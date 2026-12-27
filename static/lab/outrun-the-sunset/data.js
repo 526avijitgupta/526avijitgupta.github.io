@@ -27,5 +27,12 @@ window.OTS_DATA = {
   // Loaded only when someone opens the city search.
   cities: "cities.js?v=cbae7333",
   citiesSource: "https://www.geonames.org/",
+  // Real places for "somewhere silly": name and latitude, from GeoNames.
+  silly: [
+    ["Hell, Norway", 63.4], ["Batman, Turkey", 37.9], ["Surprise, Arizona", 33.6], ["Okay, Oklahoma", 35.9],
+    ["Truth or Consequences, New Mexico", 33.1], ["Peculiar, Missouri", 38.7], ["Santa Claus, Indiana", 38.1],
+    ["Silly, Belgium", 50.6], ["Cool, California", 38.9], ["Man, Ivory Coast", 7.4], ["Normal, Illinois", 40.5],
+    ["Toast, North Carolina", 36.5], ["Sandwich, Illinois", 41.6], ["Wagga Wagga, Australia", -35.1]
+  ],
   latitudeSource: "https://data.iana.org/time-zones/tzdb/zone.tab"
 };
