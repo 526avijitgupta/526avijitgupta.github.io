@@ -25,6 +25,9 @@
     car: '<path d="M4.6 16.5H3v-4.6l2.4-.6L8 7h7l3.6 4.4 2.9.9v4.2h-2M9.6 16.5h4.8M5.6 11.4h13"/><circle cx="7.1" cy="16.8" r="2.2"/><circle cx="16.9" cy="16.8" r="2.2"/>',
     train: '<rect x="5.5" y="2.5" width="13" height="16" rx="3.5"/><path d="M5.5 10.5h13M9 18.5 6.5 22M15 18.5l2.5 3.5M9 14.5h.1M15 14.5h.1"/>',
     airliner: '<path class="solid" transform="rotate(90 12 12)" d="M12 1.5c.9 0 1.6 1 1.6 2.3V9l8.4 5v2.2l-8.4-2.6v5.2l2.6 2V22.5L12 21.4l-4.2 1.1v-1.7l2.6-2v-5.2L2 16.2V14l8.4-5V3.8c0-1.3.7-2.3 1.6-2.3z"/>',
+    trolley: '<path d="M2 3.5h3l2.6 11.5h10.6l2.6-8.5H5.7"/><circle cx="9" cy="19" r="1.7"/><circle cx="17" cy="19" r="1.7"/>',
+    chair: '<path d="M7 2.5C5.8 6 6 9.5 7.6 13H17M12 13v5M6.5 21.5 12 18l5.5 3.5M12 18v3.5"/>',
+    cheetah: '<path class="solid" d="M6.500 11C9 9 13 10.500 15.500 9c1-1 1.500-2.500 2.700-2.200l.3-1.3 1.100 1.400c1.700.3 2.900 1.500 2.900 2.600 0 1-1.500 1.500-3 1.500-1.500.2-2 1.600-4 2.100-2.500.7-4.500-.4-6.500.5-1.700.800-3.300-.7-2.500-2.600z"/><path d="M7 11.500C4 11.500 2 9.800 2.200 6.500M8 12.500 5 15.200l-3 .3M9.500 13l-1.800 3.500-3 1.500M15 12l2.800 2.700 3.700.3M13.500 12.800l1.700 3.700 3.300 1.200"/>',
     concorde: '<path class="solid" transform="rotate(90 12 12)" d="M12 0l.9 4 .3 6c1.3 3.4 3.9 7 8.3 9.4v1l-8.3-.7-.3 2.5-.4 1.8h-1l-.4-1.8-.3-2.5-8.3.7v-1c4.4-2.4 7-6 8.3-9.4l.3-6z"/>'
   };
 
@@ -56,7 +59,7 @@
     var guessed = Object.prototype.hasOwnProperty.call(table, zone);
     if (!guessed) zone = "Europe/Berlin";
     var lat = table[zone];
-    return { lat: Math.min(POLE, Math.abs(lat)), south: lat < 0, guessed: guessed };
+    return { lat: Math.min(POLE, Math.abs(lat)), south: lat < 0, guessed: guessed, near: zone.split("/").pop().replace(/_/g, " ") };
   }
 
   function picked(name, lat) {
@@ -89,6 +92,20 @@
 
   function needed(lat) { return EQUATOR * Math.cos((lat === undefined ? state.lat : lat) * RAD); }
   function vehicle() { return vehicles[state.step]; }
+  // The six that count, or the bonus three.
+  function useVehicles(list) {
+    vehicles = list;
+    state.step = 0;
+    var steps = $("steps");
+    steps.textContent = "";
+    list.forEach(function () { steps.appendChild(document.createElement("span")); });
+  }
+  // The city being used, so a wrong guess can be seen and fixed.
+  function placeLabel() { return here.name || "Near " + here.near; }
+  function showPlace() {
+    set($("place-name"), placeLabel());
+    $("place").setAttribute("aria-label", placeLabel() + ". Change city");
+  }
   function lastRun() { return state.mode === "done" && state.step === vehicles.length - 1; }
   function offered() { return state.mode === "done" && !lastRun() ? state.step + 1 : state.step; }
   function wins(v, lat) { return v.kmh >= needed(lat); }
@@ -183,8 +200,8 @@
   function status(now) {
     var v = vehicle(), total = until(v, state.lat);
     if (now < state.hintUntil) return "A tap? The sun is not worried. Hold.";
-    if (state.mode === "intro") return "The sun leaves in 1 hour. Hold to chase it.";
-    if (state.mode === "ready") return "The sun leaves in 1 hour. Hold to chase it.";
+    if (state.mode === "intro") return "The sun leaves in 1\u00a0hour. Hold to chase it.";
+    if (state.mode === "ready") return vehicles === data.silly && state.step === 0 ? "Bonus round. Same sun, worse ideas." : "The sun leaves in 1\u00a0hour. Hold to chase it.";
     if (state.mode === "run") {
       if (!state.holding) return "You stopped. The sun did not.";
       if (state.roseAt) return "The sun rose in the west. Awkward.";
@@ -199,17 +216,6 @@
       return "Drag up. Somewhere, walking wins.";
     }
     return "";
-  }
-
-  function caption(now, s) {
-    if (state.mode === "intro") return "time passed, doing nothing";
-    if (state.mode === "pole") return "walking at " + degrees(state.lat);
-    if (s.total === Infinity) {
-      return state.mode === "done" ? "the sun is back up" : state.mode === "run" ? "in the air" : "until the sun sets";
-    }
-    if (state.mode === "done") return "until the sun set";
-    var fast = state.mode === "run" && state.holding && elapsed(state.t + 0.1, s.total) - elapsed(state.t, s.total) > RATE * 0.15;
-    return fast ? "time passed \u00b7 fast-forward" : "time passed";
   }
 
   function clock(s) {
@@ -256,7 +262,6 @@
     });
     lastSky = drawn.latest;
     set($("status"), status(now));
-    set($("caption"), caption(now, s));
     var html = clock(s);
     if (html !== shownClock) { shownClock = html; $("clock").innerHTML = html; }
     $("fill").style.transform = "scaleX(" + (state.mode === "run" ? state.t / RUN : 0) + ")";
@@ -319,25 +324,12 @@
     wake();
   }
 
-  var change = document.createElement("button");
-  change.type = "button";
-  change.className = "change";
-  change.textContent = "Change city";
   var shownIcon = "";
   function showStep() {
     var at = offered(), v = vehicles[at];
     Array.prototype.forEach.call($("steps").children, function (dot, i) {
       dot.className = i < at || lastRun() ? "done" : i === at ? "current" : "";
     });
-    var step = $("step");
-    step.textContent = v.label + ", " + (v.source ? "" : "about ") + number(v.kmh) + " km/h ";
-    if (v.source) {
-      var link = document.createElement("a");
-      link.href = v.source;
-      link.textContent = v.sourceName;
-      step.appendChild(link);
-    }
-
     if (v.id !== shownIcon) {
       var icon = $("icon");
       icon.innerHTML = ICONS[v.id];
@@ -350,23 +342,7 @@
       shownIcon = v.id;
     }
     holdLabel();
-
-    var fine = $("fine");
-    fine.textContent = "";
-    if (lastRun()) {
-      var eclipse = document.createElement("a");
-      eclipse.href = data.eclipse.source;
-      eclipse.textContent = data.eclipse.minutes + " minutes";
-      fine.appendChild(document.createTextNode("In " + data.eclipse.year + " a Concorde stayed inside a solar eclipse for "));
-      fine.appendChild(eclipse);
-      fine.appendChild(document.createTextNode("."));
-    } else {
-      var where = here.name ? "For " + here.name + "." : here.guessed ? "Estimated from your time zone." : "Shown for central Europe.";
-      fine.appendChild(document.createTextNode(where + " "));
-      fine.appendChild(change);
-      fine.appendChild(document.createElement("br"));
-      fine.appendChild(document.createTextNode("Time is sped up."));
-    }
+    set($("next"), vehicles === data.silly ? "Back to the scoreboard" : "See the scoreboard");
   }
   function holdLabel() {
     set($("hold-label"), state.holding ? "Keep holding" : vehicles[offered()].hold);
@@ -420,31 +396,45 @@
 
   function showTable() {
     fade();
+    useVehicles(data.vehicles);
     state.lat = here.lat;
     state.step = vehicles.length - 1;
     state.roseAt = 0;
-    var rows = $("rows");
+    var rows = $("rows"), won = 0;
     rows.textContent = "";
-    [{ name: "Doing nothing", total: LEAD }].concat(vehicles.map(function (v) {
-      return { name: v.id === "airliner" ? "Jet" : v.label, total: until(v, here.lat) };
-    })).forEach(function (row, i) {
+    [null].concat(vehicles).forEach(function (v, i) {
+      var total = v ? until(v, here.lat) : LEAD;
       var line = document.createElement("div"), name = document.createElement("dt"), value = document.createElement("dd");
-      if (row.total === Infinity) line.className = "never";
+      if (total === Infinity) {
+        line.className = "never";
+        won++;
+      }
       line.style.setProperty("--i", i);
-      name.textContent = row.name;
-      value.textContent = clockText(row.total);
+      name.textContent = v ? v.label : "Doing nothing";
+      if (v) {
+        // Speeds with a source link to it; the others are our own, so "about".
+        var speed = document.createElement(v.source ? "a" : "small");
+        if (v.source) speed.href = v.source;
+        speed.className = "speed";
+        speed.textContent = (v.source ? "" : "about ") + number(v.kmh) + " km/h";
+        name.appendChild(document.createTextNode(" "));
+        name.appendChild(speed);
+      }
+      value.textContent = clockText(total);
       line.appendChild(name);
       line.appendChild(value);
       rows.appendChild(line);
     });
-    set($("table-title"), (here.name ? "In " + here.name : here.guessed ? "At your latitude" : "In central Europe") + ", the sun gets away after");
+    set($("score"), "Sun " + (vehicles.length - won) + ", You " + won);
+    set($("table-title"), (here.name ? "In " : "Near ") + (here.name || here.near) + ", the sun gets away after");
+    $("live").textContent = $("score").textContent + ". " + $("table-title").textContent;
     enter("table");
     $("table-title").focus({ preventScroll: true });
   }
 
   function showPole() {
     fade();
-    state.step = 0; // walking
+    useVehicles(data.vehicles); // walking
     state.lat = here.lat;
     enter("pole");
     place();
@@ -590,6 +580,7 @@
     state.roseAt = 0;
     state.t = 0;
     $("rail").classList.toggle("south", here.south);
+    showPlace();
     if (state.mode === "table") {
       showTable();
     } else {
@@ -617,10 +608,9 @@
     else copy();
   }
   function tableText() {
-    var jet = until(vehicles[4], here.lat), concorde = until(vehicles[5], here.lat);
-    var text = "Outrun the Sunset" + (here.name ? " in " + here.name : "") + ": the sun tried to leave in 1 hour. ";
-    text += jet === Infinity ? "A jet cancels the sunset." : "By jet I stalled it for " + clockText(jet) + ". ";
-    if (jet !== Infinity) text += concorde === Infinity ? "On Concorde, sunset is cancelled." : "On Concorde, " + clockText(concorde) + ".";
+    var jet = until(data.vehicles[4], here.lat);
+    var text = "Outrun the Sunset" + (here.name ? " in " + here.name : "") + ": " + $("score").textContent.replace("You", "me") + ". ";
+    text += jet === Infinity ? "A jet cancels the sunset." : "By jet I stalled it for " + clockText(jet) + ". On Concorde, sunset is cancelled.";
     return text;
   }
 
@@ -645,13 +635,15 @@
   }
 
   function build() {
-    vehicles.forEach(function () { $("steps").appendChild(document.createElement("span")); });
+    useVehicles(data.vehicles);
+    showPlace();
     $("rail").classList.toggle("south", here.south);
     item("Earth\u2019s size and spin: ", [[data.earth.source, "NASA"]]);
-    item("Jet and Concorde speeds: ", [[vehicles[4].source, "Cruise speeds"], [vehicles[5].source, "Flightradar24"]]);
+    item("Jet and Concorde speeds: ", [[data.vehicles[4].source, "Cruise speeds"], [data.vehicles[5].source, "Flightradar24"]]);
+    item("Cheetah: ", [[data.silly[2].source, "wild cheetahs, Nature 2013"]]);
     item("Other speeds are our guesses.");
     item("Places: ", [[data.citiesSource, "GeoNames (CC BY 4.0)"], [data.latitudeSource, "IANA"]]);
-    item("Simplified: an equinox, due west, no oceans or fuel stops.");
+    item("Simplified: sped-up time, an equinox, due west, no oceans, and nobody gets tired.");
   }
 
   function input() {
@@ -722,20 +714,26 @@
     });
     $("to-pole").addEventListener("click", showPole);
     $("to-table").addEventListener("click", showTable);
+    $("to-silly").addEventListener("click", function () {
+      fade();
+      useVehicles(data.silly);
+      state.t = 0;
+      state.roseAt = 0;
+      enter("ready");
+      set($("status"), status(performance.now()));
+      announce();
+    });
     $("again").addEventListener("click", function () {
       fade();
-      state.step = 0;
+      useVehicles(data.vehicles);
       state.t = 0;
       enter("ready");
       set($("status"), status(performance.now()));
       announce();
     });
-    ["next", "share", "share-pole", "to-pole", "to-table", "again"].forEach(function (id) { keepSpace($(id)); });
+    ["next", "share", "share-pole", "to-pole", "to-silly", "to-table", "again", "place"].forEach(function (id) { keepSpace($(id)); });
 
-    change.addEventListener("click", openFinder);
-    keepSpace(change);
-    $("table-change").addEventListener("click", openFinder);
-    keepSpace($("table-change"));
+    $("place").addEventListener("click", openFinder);
     $("finder-close").addEventListener("click", function () { $("finder").close(); });
     $("use-zone").addEventListener("click", function () {
       try { localStorage.removeItem("outrun-city"); } catch (e) {}

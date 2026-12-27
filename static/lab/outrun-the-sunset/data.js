@@ -19,11 +19,12 @@ window.OTS_DATA = {
     { id: "airliner", hold: "Hold to fly", label: "Jet", kmh: 900, source: "https://en.wikipedia.org/wiki/Cruise_phase", sourceName: "Mach 0.85", kept: "The jet", going: "Flying west. Snacks cost extra.", verdict: "{time} more. It still sets. Rude." },
     { id: "concorde", hold: "Hold to fly Concorde", label: "Concorde", kmh: 2180, source: "https://www.flightradar24.com/blog/aircraft-stories/need-for-speed-the-concorde-story/", sourceName: "Mach 2.04", kept: "Concorde", going: "Supersonic. Hold on to your drink.", verdict: "{time} more. So close." }
   ],
-  eclipse: {
-    minutes: 74,
-    year: 1973,
-    source: "https://en.wikipedia.org/wiki/1973_Concorde_eclipse_flight"
-  },
+  // The bonus round. Trolley and chair speeds are our own guesses.
+  silly: [
+    { id: "trolley", hold: "Hold to push the trolley", label: "Shopping trolley", kmh: 6, kept: "The trolley", going: "One wheel disagrees.", verdict: "{time} more. The wheel still squeaks." },
+    { id: "chair", hold: "Hold to roll the chair", label: "Office chair", kmh: 10, kept: "The chair", going: "Rolling west. HR has been told.", verdict: "{time} more, from an office chair." },
+    { id: "cheetah", hold: "Hold on to the cheetah", label: "Cheetah", kmh: 93, source: "https://ui.adsabs.harvard.edu/abs/2013Natur.498..185W", sourceName: "Nature, 2013", kept: "The cheetah", going: "Riding a cheetah. Unwise.", verdict: "{time} more. The cheetah needs a nap." }
+  ],
   // Loaded only when someone opens the city search.
   cities: "cities.js?v=cbae7333",
   citiesSource: "https://www.geonames.org/",
