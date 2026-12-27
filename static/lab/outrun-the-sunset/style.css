@@ -33,7 +33,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-o
 header { display: flex; align-items: center; gap: 0.25rem; min-height: 52px; }
 header h1 { flex: 1; font-size: 1rem; }
 .back { display: inline-flex; align-items: center; width: 44px; height: 44px; font-size: 1.375rem; text-decoration: none; }
-.about { display: inline-flex; align-items: center; justify-content: flex-end; min-width: 44px; min-height: 44px; font-size: 0.875rem; }
+.about { display: inline-flex; align-items: center; justify-content: flex-end; min-width: 44px; min-height: 44px; font-size: 0.6875rem; }
 
 /* The words float in the sky: a press on them reaches the sky behind. */
 .top { pointer-events: none; text-align: center; }
@@ -68,7 +68,11 @@ header h1 { flex: 1; font-size: 1rem; }
 #hold { position: relative; overflow: hidden; touch-action: none; transition: transform 0.08s; }
 #hold.held { transform: scale(0.97); }
 #fill { position: absolute; top: 0; bottom: 0; left: 0; width: 100%; background: var(--sun); transform: scaleX(0); transform-origin: left; }
-#hold-label { position: relative; }
+#face { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 0.75rem; }
+#icon { width: 2rem; height: 2rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#icon .solid { fill: currentColor; stroke: none; }
+#icon.arrive { animation: arrive 0.45s 0.25s ease-out both; }
+@keyframes arrive { from { opacity: 0; transform: translateX(-1.25rem); } }
 
 /* Room for two lines, so the screen holds still when a fact appears. */
 .fine { min-height: 2.75rem; margin-top: 0.625rem; font-size: 0.8125rem; line-height: 1.5; }
@@ -112,6 +116,22 @@ header h1 { flex: 1; font-size: 1rem; }
 noscript p { padding: 1rem; }
 
 /* Shorter phones: tighten so the whole screen still fits. */
+/* A link inside a line of small print, with a finger-sized hit area. */
+.change { padding: 0.8rem 0.375rem; margin: -0.8rem 0; min-width: 44px; background: none; border: 0; font: inherit; color: inherit; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+.links { display: flex; justify-content: center; gap: 1.5rem; }
+
+#finder { width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0; padding: 0; border: 0; background: var(--night); color: var(--ink); }
+#finder .col { padding-top: 0.5rem; padding-bottom: 1rem; }
+.finder-head { display: flex; align-items: center; justify-content: space-between; min-height: 52px; }
+.finder-head h2 { font-size: 1.25rem; }
+.finder-head .plain { margin: 0; padding: 0; min-width: 44px; }
+#city-input { display: block; width: 100%; min-height: 52px; padding: 0 1rem; font: inherit; font-size: 1.125rem; color: var(--on-ink); background: var(--ink); border: 0; border-radius: 12px; }
+#finder-note { margin: 0.5rem 0; min-height: 1.5rem; }
+#teleport { margin-top: 0; }
+#matches { margin: 0; padding: 0; list-style: none; }
+#matches button { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; width: 100%; min-height: 52px; padding: 0.5rem 0.25rem; background: none; border: 0; border-bottom: 1px solid rgba(255, 255, 255, 0.2); color: inherit; font: inherit; font-size: 1.125rem; text-align: left; cursor: pointer; }
+#matches small { font-size: 0.875rem; text-align: right; }
+
 @media (max-height: 700px) {
   header { min-height: 44px; }
   #status { min-height: 3.25rem; font-size: 1.1875rem; margin-top: 0; }
@@ -134,9 +154,8 @@ noscript p { padding: 1rem; }
   #rows div { padding-top: 0.125rem; padding-bottom: 0.125rem; }
 }
 @media (max-height: 480px) {
-  .fine br { display: none; }
-  .fine a { margin-left: 0.5rem; }
   #play .fine { min-height: 0; }
+  .fine br { display: none; }
   .col { max-width: 40rem; }
   #status { min-height: 2rem; font-size: 1rem; }
   #clock { font-size: 2.25rem; }
