@@ -534,7 +534,7 @@
     var query = $("city-input").value.trim(), list = $("matches");
     list.textContent = "";
     matches = [];
-    $("silly").hidden = query.length > 0;
+    $("teleport").hidden = query.length > 0;
     if (query.length < 2) {
       set($("finder-note"), "What you type stays on your device.");
       return;
@@ -575,8 +575,8 @@
   }
 
   // A random one, never the one already showing. Not remembered on the device.
-  function somewhereSilly() {
-    var others = data.silly.filter(function (place) { return place[0] !== here.name; });
+  function teleport() {
+    var others = data.teleport.filter(function (place) { return place[0] !== here.name; });
     var place = others[Math.floor(Math.random() * others.length)];
     $("finder").close();
     relocate(picked(place[0], place[1]));
@@ -656,7 +656,7 @@
     item("The scene is staged on an equinox and follows the centre of the sun. It ignores refraction and hills.");
     item("Next to a pole on an equinox the sun skims the horizon all day, which is why walking is enough there, about 19 km from the pole.");
     item("It assumes you can keep going due west: no oceans, borders or fuel stops.");
-    item("The city search covers places with 100,000 people or more, and uses only their latitude. It runs on your device. The silly places are real too. City data, CC BY 4.0: ", data.citiesSource, "GeoNames");
+    item("The city search covers places with 100,000 people or more, and uses only their latitude. It runs on your device. City data, CC BY 4.0: ", data.citiesSource, "GeoNames");
   }
 
   function input() {
@@ -747,7 +747,7 @@
       $("finder").close();
       relocate(home());
     });
-    $("silly").addEventListener("click", somewhereSilly);
+    $("teleport").addEventListener("click", teleport);
     $("city-input").addEventListener("input", suggest);
     $("city-input").addEventListener("keydown", function (event) {
       if (event.key === "Enter" && matches.length) { event.preventDefault(); choose(matches[0]); }
