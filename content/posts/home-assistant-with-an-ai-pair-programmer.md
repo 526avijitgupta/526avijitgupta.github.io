@@ -5,7 +5,6 @@ type: post
 featured: true
 description: "Six weeks with Claude: what I kept, what I deleted, and what I refused to automate"
 image: "/images/ha/home.png"
-related: ["latency-numbers-against-intuition"]
 tags: ["home-assistant", "self-hosted", "ai", "developer-workflow"]
 ---
 
