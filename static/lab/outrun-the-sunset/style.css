@@ -33,7 +33,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-o
 header { display: flex; align-items: center; gap: 0.25rem; min-height: 52px; }
 header h1 { flex: 1; font-size: 1rem; }
 .back { display: inline-flex; align-items: center; width: 44px; height: 44px; font-size: 1.375rem; text-decoration: none; }
-.about { display: inline-flex; align-items: center; justify-content: flex-end; min-width: 44px; min-height: 44px; font-size: 0.875rem; }
+.about { display: inline-flex; align-items: center; justify-content: flex-end; min-width: 44px; min-height: 44px; font-size: 0.6875rem; }
 
 /* The words float in the sky: a press on them reaches the sky behind. */
 .top { pointer-events: none; text-align: center; }
@@ -68,7 +68,11 @@ header h1 { flex: 1; font-size: 1rem; }
 #hold { position: relative; overflow: hidden; touch-action: none; transition: transform 0.08s; }
 #hold.held { transform: scale(0.97); }
 #fill { position: absolute; top: 0; bottom: 0; left: 0; width: 100%; background: var(--sun); transform: scaleX(0); transform-origin: left; }
-#hold-label { position: relative; }
+#face { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 0.75rem; }
+#icon { width: 2rem; height: 2rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#icon .solid { fill: currentColor; stroke: none; }
+#icon.arrive { animation: arrive 0.45s 0.25s ease-out both; }
+@keyframes arrive { from { opacity: 0; transform: translateX(-1.25rem); } }
 
 /* Room for two lines, so the screen holds still when a fact appears. */
 .fine { min-height: 2.75rem; margin-top: 0.625rem; font-size: 0.8125rem; line-height: 1.5; }
@@ -134,8 +138,6 @@ noscript p { padding: 1rem; }
   #rows div { padding-top: 0.125rem; padding-bottom: 0.125rem; }
 }
 @media (max-height: 480px) {
-  .fine br { display: none; }
-  .fine a { margin-left: 0.5rem; }
   #play .fine { min-height: 0; }
   .col { max-width: 40rem; }
   #status { min-height: 2rem; font-size: 1rem; }

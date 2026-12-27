@@ -12,12 +12,12 @@ window.OTS_DATA = {
   minutesBeforeSunset: 60,
   timeSpeedUp: 600,
   vehicles: [
-    { id: "walk", label: "Walk", kmh: 5, noun: "walking", kept: "Walking", going: "Walking west" },
-    { id: "bike", label: "Bike", kmh: 20, noun: "a bike", kept: "The bike", going: "Cycling west" },
-    { id: "car", label: "Car", kmh: 130, noun: "a car", kept: "The car", going: "Driving west" },
-    { id: "train", label: "Train", kmh: 300, noun: "a train", kept: "The train", going: "Riding west" },
-    { id: "airliner", label: "Jet", kmh: 900, source: "https://en.wikipedia.org/wiki/Cruise_phase", sourceName: "Mach 0.85", noun: "a jet", kept: "The jet", going: "Flying west" },
-    { id: "concorde", label: "Concorde", kmh: 2180, source: "https://www.flightradar24.com/blog/aircraft-stories/need-for-speed-the-concorde-story/", sourceName: "Mach 2.04", noun: "Concorde", kept: "Concorde", going: "Flying west" }
+    { id: "walk", hold: "Hold to walk", label: "Walk", kmh: 5, kept: "Walking", going: "Walking west" },
+    { id: "bike", hold: "Hold to cycle", label: "Bike", kmh: 20, kept: "The bike", going: "Cycling west" },
+    { id: "car", hold: "Hold to drive", label: "Car", kmh: 130, kept: "The car", going: "Driving west" },
+    { id: "train", hold: "Hold to ride the train", label: "Train", kmh: 300, kept: "The train", going: "Riding west" },
+    { id: "airliner", hold: "Hold to fly", label: "Jet", kmh: 900, source: "https://en.wikipedia.org/wiki/Cruise_phase", sourceName: "Mach 0.85", kept: "The jet", going: "Flying west" },
+    { id: "concorde", hold: "Hold to fly Concorde", label: "Concorde", kmh: 2180, source: "https://www.flightradar24.com/blog/aircraft-stories/need-for-speed-the-concorde-story/", sourceName: "Mach 2.04", kept: "Concorde", going: "Flying west" }
   ],
   eclipse: {
     minutes: 74,

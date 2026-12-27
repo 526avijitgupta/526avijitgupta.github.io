@@ -18,6 +18,16 @@
   // the interesting part is crowded against the pole.
   var RAIL = [[0, 0], [0.14, 30], [0.3, 52.5], [0.45, 70], [0.58, 85], [0.72, 89], [0.84, 89.5], [0.93, 89.83], [1, POLE]];
 
+  // Simple shapes, one per vehicle, all heading right.
+  var ICONS = {
+    walk: '<circle cx="13.5" cy="3.8" r="2"/><path d="M12.5 8.2 11 14.2l3 3.2 1 4.6M11 14.2 9.6 18 6.8 21.6M12.5 8.4 9.2 10.4 8.4 13.6M12.5 8.4l2.2 3.4 3.3 1.2"/>',
+    bike: '<circle cx="5.5" cy="16.5" r="4"/><circle cx="18.5" cy="16.5" r="4"/><path d="M5.5 16.5 9.5 9.5h6L12 16.5H5.5M12 16.5 8.8 7.5M7 7.5h3.5M18.5 16.5 14.5 6h2.8"/>',
+    car: '<path d="M4.6 16.5H3v-4.6l2.4-.6L8 7h7l3.6 4.4 2.9.9v4.2h-2M9.6 16.5h4.8M5.6 11.4h13"/><circle cx="7.1" cy="16.8" r="2.2"/><circle cx="16.9" cy="16.8" r="2.2"/>',
+    train: '<rect x="5.5" y="2.5" width="13" height="16" rx="3.5"/><path d="M5.5 10.5h13M9 18.5 6.5 22M15 18.5l2.5 3.5M9 14.5h.1M15 14.5h.1"/>',
+    airliner: '<path class="solid" transform="rotate(90 12 12)" d="M12 1.5c.9 0 1.6 1 1.6 2.3V9l8.4 5v2.2l-8.4-2.6v5.2l2.6 2V22.5L12 21.4l-4.2 1.1v-1.7l2.6-2v-5.2L2 16.2V14l8.4-5V3.8c0-1.3.7-2.3 1.6-2.3z"/>',
+    concorde: '<path class="solid" transform="rotate(90 12 12)" d="M12 0l.9 4 .3 6c1.3 3.4 3.9 7 8.3 9.4v1l-8.3-.7-.3 2.5-.4 1.8h-1l-.4-1.8-.3-2.5-8.3.7v-1c4.4-2.4 7-6 8.3-9.4l.3-6z"/>'
+  };
+
   function $(id) { return document.getElementById(id); }
   var sky = window.OTSSky($("sky"));
   var reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -46,7 +56,7 @@
     var guessed = Object.prototype.hasOwnProperty.call(table, zone);
     if (!guessed) zone = "Europe/Berlin";
     var lat = table[zone];
-    return { lat: Math.min(POLE, Math.abs(lat)), south: lat < 0, city: zone.split("/").pop().replace(/_/g, " "), guessed: guessed };
+    return { lat: Math.min(POLE, Math.abs(lat)), south: lat < 0, guessed: guessed };
   }
 
   var here = home();
@@ -68,6 +78,8 @@
 
   function needed(lat) { return EQUATOR * Math.cos((lat === undefined ? state.lat : lat) * RAD); }
   function vehicle() { return vehicles[state.step]; }
+  function lastRun() { return state.mode === "done" && state.step === vehicles.length - 1; }
+  function offered() { return state.mode === "done" && !lastRun() ? state.step + 1 : state.step; }
   function wins(v, lat) { return v.kmh >= needed(lat); }
   // Minutes until the sun sets if you keep going. Infinity if it never does.
   function until(v, lat) {
@@ -76,7 +88,6 @@
 
   function number(n) { return Math.round(n).toLocaleString("en-US"); }
   function degrees(lat) { return lat.toFixed(lat >= 89 ? 2 : 1) + "\u00b0 " + (here.south ? "S" : "N"); }
-  function city() { return here.guessed ? here.city : "Berlin"; }
   function set(el, text) { if (el.textContent !== text) el.textContent = text; }
   function plural(n, word) { return n + " " + word + (n === 1 ? "" : "s"); }
 
@@ -162,10 +173,7 @@
     var v = vehicle(), total = until(v, state.lat);
     if (now < state.hintUntil) return "Keep holding until the button fills.";
     if (state.mode === "intro") return "The sun sets in 1 hour. Hold to chase it.";
-    if (state.mode === "ready") {
-      if (total === Infinity) return "The sun has set. " + (v.id === "concorde" ? "Concorde" : v.kept) + " can bring it back.";
-      return state.step === 0 ? "The sun sets in 1 hour. Hold to chase it." : "Now try " + v.noun + ".";
-    }
+    if (state.mode === "ready") return "The sun sets in 1 hour. Hold to chase it.";
     if (state.mode === "run") {
       if (!state.holding) return "Keep holding to finish.";
       if (state.roseAt) return "The sun just rose in the west.";
@@ -290,29 +298,42 @@
     $("table").hidden = mode !== "table";
     $("pole").hidden = mode !== "pole";
     $("rail").hidden = mode !== "pole";
-    $("hold").hidden = mode === "done";
-    $("next").hidden = mode !== "done";
+    $("hold").hidden = lastRun();
+    $("next").hidden = !lastRun();
     if (mode !== "run") state.holding = false;
     showStep();
     if (before !== mode && (mode === "table" || mode === "pole" || before === "table" || before === "pole")) resize();
     wake();
   }
 
+  var shownIcon = "";
   function showStep() {
-    var v = vehicle();
+    var at = offered(), v = vehicles[at];
     Array.prototype.forEach.call($("steps").children, function (dot, i) {
-      dot.className = i < state.step || (i === state.step && state.mode === "done") ? "done" : i === state.step ? "current" : "";
+      dot.className = i < at || lastRun() ? "done" : i === at ? "current" : "";
     });
     var step = $("step"), link = document.createElement("a");
     link.href = v.source || "#notes";
     link.textContent = v.source ? v.sourceName : "our assumption";
-    step.textContent = (v.id === "airliner" ? "Jet" : v.id === "concorde" ? "Concorde" : v.label) + ", " + number(v.kmh) + " km/h ";
+    step.textContent = (v.id === "airliner" ? "Jet" : v.label) + ", " + number(v.kmh) + " km/h ";
     step.appendChild(link);
-    set($("next"), state.step < vehicles.length - 1 ? "Try " + vehicles[state.step + 1].noun : "See all six");
+
+    if (v.id !== shownIcon) {
+      var icon = $("icon");
+      icon.innerHTML = ICONS[v.id];
+      // The new one slides in, so the change is noticed.
+      if (shownIcon) {
+        icon.classList.remove("arrive");
+        icon.getBoundingClientRect();
+        icon.classList.add("arrive");
+      }
+      shownIcon = v.id;
+    }
+    holdLabel();
 
     var fine = $("fine");
     fine.textContent = "";
-    if (state.mode === "done" && v.id === "concorde") {
+    if (lastRun()) {
       var eclipse = document.createElement("a");
       eclipse.href = data.eclipse.source;
       eclipse.textContent = data.eclipse.minutes + " minutes";
@@ -320,19 +341,23 @@
       fine.appendChild(eclipse);
       fine.appendChild(document.createTextNode("."));
     } else {
-      var how = document.createElement("a");
-      how.href = "#notes";
-      how.textContent = "How we work it out";
-      fine.appendChild(document.createTextNode("Over " + city() + (here.guessed ? ", from your time zone" : "") + ". Time is sped up."));
-      fine.appendChild(document.createElement("br"));
-      fine.appendChild(how);
+      fine.textContent = (here.guessed ? "Location estimated from your time zone." : "Shown for central Europe.") + " Time is sped up.";
     }
+  }
+  function holdLabel() {
+    set($("hold-label"), state.holding ? "Keep holding" : vehicles[offered()].hold);
   }
 
   function setHolding(on) {
     if (on === state.holding) return;
     var now = performance.now();
     if (on) {
+      if (state.mode === "done" && !lastRun()) {
+        // Straight into the next vehicle's run.
+        fade();
+        state.step++;
+        state.mode = "ready";
+      }
       if (state.mode === "intro" || state.mode === "ready") {
         if (state.mode === "intro") fade();
         state.t = 0;
@@ -350,7 +375,7 @@
     }
     $("hold").classList.toggle("held", state.holding);
     $("hold").setAttribute("aria-pressed", String(state.holding));
-    set($("hold-label"), state.holding ? "Keep holding" : "Hold");
+    holdLabel();
     // Without motion, go straight to the result.
     if (reduced.matches && state.holding) finish();
     wake();
@@ -362,26 +387,11 @@
     state.hintUntil = 0;
     $("hold").classList.remove("held");
     $("hold").setAttribute("aria-pressed", "false");
-    set($("hold-label"), "Hold");
     var held = document.activeElement === $("hold");
     enter("done");
     render(performance.now());
     announce();
-    if (held && !state.keyboard) $("next").focus({ preventScroll: true });
-  }
-
-  function next() {
-    if (state.mode !== "done") return;
-    if (state.step < vehicles.length - 1) {
-      fade();
-      state.step++;
-      state.roseAt = 0;
-      state.t = 0;
-      enter("ready");
-      announce();
-    } else {
-      showTable();
-    }
+    if (held && lastRun() && !state.keyboard) $("next").focus({ preventScroll: true });
   }
 
   function showTable() {
@@ -403,7 +413,7 @@
       line.appendChild(value);
       rows.appendChild(line);
     });
-    set($("table-title"), "Over " + city() + ", the sun sets after");
+    set($("table-title"), (here.guessed ? "At your latitude" : "In central Europe") + ", the sun sets after");
     enter("table");
     $("table-title").focus({ preventScroll: true });
   }
@@ -428,13 +438,16 @@
     var fine = $("pole-fine");
     fine.textContent = "";
     var won = wins(vehicles[0], state.lat);
-    fine.appendChild(document.createTextNode(won
-      ? "On an equinox the sun skims the horizon all day up here. "
-      : "To stop the sun here you need " + number(needed()) + " km/h. You walk at " + vehicles[0].kmh + ". "));
-    var how = document.createElement("a");
-    how.href = "#notes";
-    how.textContent = "How we know";
-    fine.appendChild(how);
+    if (won) {
+      fine.textContent = "On an equinox the sun skims the horizon all day up here.";
+    } else {
+      var speed = document.createElement("a");
+      speed.href = "#notes";
+      speed.textContent = number(needed()) + " km/h";
+      fine.appendChild(document.createTextNode("To stop the sun here you need "));
+      fine.appendChild(speed);
+      fine.appendChild(document.createTextNode(". You walk at " + vehicles[0].kmh + "."));
+    }
     $("share-pole").style.visibility = won ? "visible" : "hidden";
     var track = $("track");
     track.setAttribute("aria-valuenow", state.lat.toFixed(2));
@@ -472,7 +485,7 @@
   }
   function tableText() {
     var jet = until(vehicles[4], here.lat), concorde = until(vehicles[5], here.lat);
-    var text = "Outrun the Sunset over " + city() + ": the sun sets in 1 hour. ";
+    var text = "Outrun the Sunset: the sun sets in 1 hour. ";
     text += jet === Infinity ? "A jet can stop it. " : "By jet you hold it off for " + clockText(jet) + ". ";
     return text + (concorde === Infinity ? "On Concorde it never sets." : "On Concorde, " + clockText(concorde) + ".");
   }
@@ -505,7 +518,7 @@
     item("Concorde: about 2,180 km/h, a Mach 2.04 cruise. ", vehicles[5].source, "Flightradar24 on Concorde");
     item("Walking 5, cycling 20, driving 130 and high-speed rail 300 km/h are our own assumptions.");
     item("In " + data.eclipse.year + " a Concorde chased the shadow of a solar eclipse and saw " + data.eclipse.minutes + " minutes of totality. ", data.eclipse.source, "The 1973 eclipse flight");
-    item("Your latitude is a guess from your device\u2019s time zone. We never ask for your location. ", data.latitudeSource, "IANA time zone table");
+    item("Your latitude is that of the main city of your device\u2019s time zone, so it can be several degrees off. The jet result changes the most with it. We never ask for your location. ", data.latitudeSource, "IANA time zone table");
     item("Every run starts 1 hour before sunset. The screen begins " + data.timeSpeedUp + " times faster than real life, then fast-forwards so each run takes " + RUN + " seconds. Heights in the sky are stretched.");
     item("The scene is staged on an equinox and follows the centre of the sun. It ignores refraction and hills.");
     item("Next to a pole on an equinox the sun skims the horizon all day, which is why walking is enough there, about 19 km from the pole.");
@@ -516,7 +529,8 @@
     var press = null;
     function down(event) {
       if (press !== null || event.button > 0) return;
-      if (state.mode !== "intro" && state.mode !== "ready" && state.mode !== "run") return;
+      var another = state.mode === "done" && !lastRun() && event.currentTarget === $("hold");
+      if (state.mode !== "intro" && state.mode !== "ready" && state.mode !== "run" && !another) return;
       press = event.pointerId;
       event.preventDefault();
       setHolding(true);
@@ -571,7 +585,7 @@
     });
 
     $("next").addEventListener("click", function () {
-      if (performance.now() >= strayUntil) next();
+      if (performance.now() >= strayUntil) showTable();
     });
     $("share").addEventListener("click", function () { share(this, tableText()); });
     $("share-pole").addEventListener("click", function () {
@@ -601,7 +615,7 @@
         event.preventDefault();
         if (event.repeat) return;
         spaced = true;
-        if (state.mode === "done") next(); else setHolding(true);
+        if (lastRun()) showTable(); else setHolding(true);
       } else if (state.mode === "pole" && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
         event.preventDefault();
         travel(latitudeAt(Math.max(0, Math.min(1, railAt(state.lat) + (event.key === "ArrowUp" ? 0.02 : -0.02)))));
@@ -615,7 +629,7 @@
       event.preventDefault();
       if (state.holding && press === null) setHolding(false);
       // Focus moves on only once the key is up, so it cannot click by itself.
-      if (state.mode === "done") $("next").focus({ preventScroll: true });
+      if (lastRun()) $("next").focus({ preventScroll: true });
     });
     window.addEventListener("blur", function () { press = null; setHolding(false); });
   }
