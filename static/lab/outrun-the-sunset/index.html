@@ -24,11 +24,11 @@
   document.documentElement.dataset.theme = theme;
 </script>
 <!-- ?v= is the start of each file's SHA-1. Update it with the file, or browsers mix old and new. -->
-<link rel="stylesheet" href="style.css?v=d22f360c">
-<script defer src="data.js?v=dfd43a32"></script>
+<link rel="stylesheet" href="style.css?v=b7132d4c">
+<script defer src="data.js?v=d42330db"></script>
 <script defer src="zones.js?v=c47235b6"></script>
-<script defer src="sky.js?v=4d792221"></script>
-<script defer src="game.js?v=15dc4f4e"></script>
+<script defer src="sky.js?v=46d1c628"></script>
+<script defer src="game.js?v=fe66038d"></script>
 </head>
 <body>
 <main id="stage" data-mode="intro">
@@ -42,8 +42,9 @@
 
   <!-- What is happening, and the clock that is your score. -->
   <div class="col top">
-    <p id="status">The sun leaves in 1&nbsp;hour. Hold to chase it.</p>
+    <p id="status">Can you move fast enough to stop the sun setting?</p>
     <p id="clock">&#8212;</p>
+    <p id="clock-caption">until sunset</p>
   </div>
 
   <div class="col" id="skyspace">
@@ -60,11 +61,17 @@
   <div class="col ground" id="ground">
     <!-- One run at a time: walking first, Concorde last. -->
     <div id="play">
+      <div id="speed-race" aria-label="Speed comparison">
+        <div class="speed-labels"><span><span id="race-vehicle">Walk</span> <a id="your-speed" href="#notes">5 km/h</a></span><span>Needed <a id="sun-speed" href="#notes"></a></span></div>
+        <div class="race-track" aria-hidden="true"><span id="race-fill"></span></div>
+      </div>
+      <p id="round-label" class="round-label"></p>
       <div id="steps" aria-hidden="true"></div>
       <div class="actions">
         <button type="button" id="hold" aria-pressed="false" aria-keyshortcuts="Space"><span id="fill"></span><span id="face"><svg id="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"></svg><span id="hold-label">Hold to walk</span></span></button>
         <button type="button" id="next" class="primary" hidden>See the scoreboard</button>
       </div>
+      <div id="control-hints"><span class="keyboard-hint">Hold Space or the button · </span><button type="button" class="plain" id="tap-play">Play with a tap</button></div>
     </div>
 
     <!-- The result of all six. -->
@@ -72,11 +79,24 @@
       <p id="score"></p>
       <h2 id="table-title" tabindex="-1"></h2>
       <dl id="rows"></dl>
-      <button type="button" id="share" class="primary">Share</button>
+      <p class="scale-note">Bars use a compressed scale. Never sets = no limit in this model. <a href="#notes">Numbers and assumptions</a>.</p>
+      <p id="result-takeaway"></p>
+      <div class="pair share-actions">
+        <button type="button" id="share" class="primary">Share result</button>
+        <button type="button" id="save-card" class="secondary">Save image</button>
+      </div>
+      <section id="city-challenge" aria-labelledby="challenge-title">
+        <h3 id="challenge-title">Where can a normal jet win?</h3>
+        <p>Try a city closer to the pole.</p>
+        <div id="compare-cities" class="city-chips"></div>
+        <p id="compare-result" aria-live="polite"></p>
+        <button type="button" id="try-city" class="plain">Explore this city</button>
+      </section>
       <div class="pair">
-        <button type="button" id="to-silly" class="secondary">Silly round</button>
+        <button type="button" id="to-silly" class="secondary">Questionable alternatives</button>
         <button type="button" id="to-pole" class="secondary">Can walking win?</button>
       </div>
+      <p id="why" class="explanation">Earth rotates once a day. Near the poles, the circles of latitude are smaller, so you need less westward speed to keep up with the sun. We assume an equinox, constant speed and no oceans.</p>
       <div class="links">
         <button type="button" id="again" class="plain">Go again</button>
         <a class="plain" href="#notes">Sources</a>
@@ -109,6 +129,11 @@
     </div>
     <input id="city-input" type="search" placeholder="Type a city" aria-labelledby="finder-title" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go">
     <p id="finder-note" class="fine" aria-live="polite"></p>
+    <p id="restart-note" class="finder-warning" hidden>Changing city starts this round again from the beginning.</p>
+    <div id="suggested-cities">
+      <p class="suggestion-title">Try a different latitude</p>
+      <div id="city-options" class="city-chips"></div>
+    </div>
     <button type="button" id="teleport" class="secondary">Teleport me</button>
     <ul id="matches"></ul>
     <button type="button" id="use-zone" class="plain" hidden>Use my time zone instead</button>
@@ -119,3 +144,4 @@
 <noscript><p>This game needs JavaScript.</p></noscript>
 </body>
 </html>
+

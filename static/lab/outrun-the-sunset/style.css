@@ -3,12 +3,13 @@
 
 /* One meaning per hue. The whole screen is the sky; its colour follows the sun.
    gold: direct sunlight (and --sun, the sun itself)
+   green: only when a vehicle can match or exceed the sun
    rose: the horizon at sunset
    blue: twilight
    night: night
    Text is white in both themes. The dark theme deepens the sky. */
-:root { color-scheme: dark; --gold: #b35a17; --rose: #9e3a62; --blue: #31478a; --night: #121a3a; --sun: #ffcb5c; --ink: #ffffff; --on-ink: #14182b; }
-:root[data-theme="dark"] { --gold: #9a4a14; --rose: #842f54; --blue: #24356b; --night: #080c1f; --sun: #ffc54d; --ink: #ffffff; --on-ink: #0b0e1a; }
+:root { color-scheme: dark; --gold: #b35a17; --rose: #9e3a62; --blue: #31478a; --night: #121a3a; --sun: #ffcb5c; --win: #a7e4c4; --ink: #ffffff; --on-ink: #14182b; }
+:root[data-theme="dark"] { --gold: #9a4a14; --rose: #842f54; --blue: #24356b; --night: #080c1f; --sun: #ffc54d; --win: #a7e4c4; --ink: #ffffff; --on-ink: #0b0e1a; }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -174,4 +175,80 @@ a.speed { display: inline-block; padding: 0.6rem 0.25rem; margin: -0.6rem -0.25r
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+
+/* The player-facing information stays in one compact column, with the sky
+   taking all remaining space. No new overlay interrupts a run. */
+#clock-caption { margin-top: 0.3rem; font-size: 0.9rem; font-weight: 400; opacity: 0.95; }
+[data-mode="done"] #clock { color: var(--sun); }
+[data-mode="done"] #clock-caption { font-weight: 700; }
+[data-mode="done"] #status { font-size: clamp(1.05rem, 4.5vw, 1.35rem); }
+#speed-race { margin: 0 auto 0.8rem; max-width: 32rem; text-align: left; }
+.speed-labels { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.83rem; }
+.speed-labels a { display: inline-block; font-size: 1rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.race-track, .result-track { display: block; height: 6px; border-radius: 6px; background: rgba(255,255,255,.25); overflow: hidden; margin-top: 0.35rem; }
+.race-track span, .result-track span { display: block; height: 100%; background: var(--sun); border-radius: inherit; min-width: 3px; }
+.race-track .winning, .never .result-track span { background: var(--win); }
+.round-label { font-size: 0.8rem; margin-bottom: 0.35rem; }
+#control-hints { font-size: 0.83rem; text-align: center; }
+#control-hints .plain { font-size: inherit; padding: 0 0.25rem; min-height: 44px; margin: 0; }
+#play { padding-bottom: 0; }
+.ground { padding-top: 1.3rem; }
+#skyspace { min-height: 125px; }
+#clock { font-size: clamp(2.75rem, 13vw, 4.8rem); }
+#clock small { margin-right: 0.15em; }
+#place { max-width: 48%; }
+header h1 { min-width: 0; white-space: normal; }
+
+[data-mode="table"] #skyspace { min-height: 32px; }
+[data-mode="table"] #skyspace { flex: 0 0 32px; }
+[data-mode="table"] .ground { padding-top: 0; }
+[data-mode="table"] #table { max-width: 38rem; margin: auto; }
+#rows { margin-bottom: 0.65rem; }
+#rows div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.25rem 0.5rem; padding: 0.5rem 0.25rem; border: 0; }
+#rows dd:not(.result-track) { font-size: clamp(0.85rem, 3.8vw, 1.14rem); white-space: normal; text-align: right; }
+#rows dt { font-weight: 700; font-size: 0.95rem; }
+#rows .speed { font-weight: 400; white-space: nowrap; opacity: 0.85; }
+#rows .result-track { margin-inline-start: 0; grid-column: 1 / -1; height: 5px; margin: 0; }
+#result-takeaway { color: var(--sun); font-weight: 700; font-size: 1rem; margin-bottom: 0.85rem; }
+.share-actions { align-items: stretch; margin-bottom: 1rem; }
+.share-actions .primary, .share-actions .secondary { flex: 1; min-height: 48px; margin: 0; font-size: 1rem; }
+#save-card:disabled { opacity: 0.5; cursor: default; }
+#city-challenge { text-align: left; margin: 0.8rem 0; padding: 1rem; border: 1px solid rgba(255,255,255,.30); border-radius: 12px; }
+#city-challenge h3 { margin: 0 0 0.2rem; font-size: 1.15rem; }
+#city-challenge p { font-size: 0.92rem; }
+.city-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.65rem 0; }
+.city-chips button { background: transparent; color: var(--ink); border: 1px solid #ffffff70; border-radius: 999px; padding: 0.5rem 0.75rem; min-height: 44px; font-size: 0.86rem; }
+.city-chips button[aria-pressed="true"] { color: var(--on-ink); background: var(--sun); border-color: var(--sun); font-weight: 700; }
+#compare-result { min-height: 2.45em; font-weight: 700; font-variant-numeric: tabular-nums; }
+#try-city { padding: 0; margin: 0; }
+.explanation { font-size: 0.82rem; line-height: 1.5; opacity: 0.92; margin-top: 1rem; }
+.scale-note { font-size: 0.72rem; text-align: left; opacity: .8; margin-bottom: .75rem; }
+#finder { border: 1px solid #ffffff40; }
+#finder::backdrop { background: rgba(8,12,31,.64); }
+.finder-warning { font-size: 0.85rem; color: var(--sun); margin-bottom: 0.75rem; }
+.suggestion-title { font-weight: 700; font-size: 0.93rem; }
+#suggested-cities { margin-bottom: 1rem; }
+#suggested-cities .city-chips { display: grid; grid-template-columns: 1fr 1fr; }
+@media (min-width: 700px) {
+  #finder { margin: auto; width: min(36rem, 92vw); height: auto; max-height: 85dvh; border-radius: 16px; }
+  #finder .col { padding: 0.75rem 1.25rem 1.25rem; }
+}
+@media (pointer: coarse) {
+  .keyboard-hint { display: none; }
+}
+@media (max-height: 700px) {
+  #skyspace { min-height: 96px; }
+  .ground { padding-top: 0.75rem; }
+  #speed-race { margin-bottom: 0.5rem; }
+  #clock-caption { margin-top: 0.1rem; }
+  #control-hints .plain { min-height: 44px; }
+}
+@media (max-width: 350px) {
+  .speed-labels { font-size: 0.72rem; }
+  .speed-labels a { font-size: .88rem; }
+  #clock { font-size: 2.5rem; }
+  #suggested-cities .city-chips { grid-template-columns: 1fr; }
+  header h1 { font-size: 0.9rem; }
 }
