@@ -11,11 +11,11 @@ window.OTS_DATA = {
   // lasts: short when little changes. Our own choices, not measurements.
   minutesBeforeSunset: 60,
   vehicles: [
-    { id: "walk", ask: "walking", seconds: 2, action: "Walk", label: "Walk", kmh: 5, kept: "Walking", going: "The sun is not particularly concerned.", verdict: "All that walking. The Earth barely noticed." },
-    { id: "cheetah", ask: "the cheetah", seconds: 2, action: "Run", label: "Cheetah", kmh: 93, source: "https://ui.adsabs.harvard.edu/abs/2013Natur.498..185W", sourceName: "Nature, 2013", kept: "The cheetah", going: "Riding a cheetah. Unwise.", verdict: "The cheetah needs a nap." },
-    { id: "racecar", ask: "the F1 car", seconds: 2, action: "Race", label: "F1 car", kmh: 350, source: "https://saudiarabiangp.com/en/news-detail/facts-about-f1-cars", sourceName: "Saudi Arabian GP", kept: "The F1 car", going: "A very long straight. No pit stops.", verdict: "The tyres would like a word." },
-    { id: "airliner", ask: "the jet", seconds: 2, action: "Fly", label: "Jet", kmh: 900, source: "https://en.wikipedia.org/wiki/Cruise_phase", sourceName: "Mach 0.85", kept: "The jet", going: "Finally, a reasonable attempt.", verdict: "It still sets. Rude." },
-    { id: "concorde", ask: "a supersonic jet", seconds: 3, action: "Fly supersonic", label: "Supersonic jet", kmh: 2180, source: "https://www.flightradar24.com/blog/aircraft-stories/need-for-speed-the-concorde-story/", sourceName: "Mach 2.04", kept: "The supersonic jet", going: "Supersonic. Hold on to your drink.", verdict: "So close." }
+    { id: "walk", question: "How much later will the sun set if you walk?", ask: "walking", seconds: 2, action: "Walk", label: "Walk", kmh: 5, kept: "Walking", going: "The sun is not particularly concerned.", verdict: "All that walking. The Earth barely noticed." },
+    { id: "cheetah", question: "How much later will the sun set on a cheetah?", ask: "the cheetah", seconds: 2, action: "Run", label: "Cheetah", kmh: 93, source: "https://ui.adsabs.harvard.edu/abs/2013Natur.498..185W", sourceName: "Nature, 2013", kept: "The cheetah", going: "Riding a cheetah. Unwise.", verdict: "The cheetah needs a nap." },
+    { id: "racecar", question: "How much later will the sun set in an F1 car?", ask: "the F1 car", seconds: 2, action: "Race", label: "F1 car", kmh: 350, source: "https://saudiarabiangp.com/en/news-detail/facts-about-f1-cars", sourceName: "Saudi Arabian GP", kept: "The F1 car", going: "A very long straight. No pit stops.", verdict: "The tyres would like a word." },
+    { id: "airliner", question: "How much later will the sun set in a jet?", ask: "the jet", seconds: 2, action: "Fly", label: "Jet", kmh: 900, source: "https://en.wikipedia.org/wiki/Cruise_phase", sourceName: "Mach 0.85", kept: "The jet", going: "Finally, a reasonable attempt.", verdict: "It still sets. Rude." },
+    { id: "concorde", question: "How much later will the sun set in a supersonic jet?", ask: "a supersonic jet", seconds: 3, action: "Fly supersonic", label: "Supersonic jet", kmh: 2180, source: "https://www.flightradar24.com/blog/aircraft-stories/need-for-speed-the-concorde-story/", sourceName: "Mach 2.04", kept: "The supersonic jet", going: "Supersonic. Hold on to your drink.", verdict: "So close." }
   ],
   // Loaded only when someone opens the city search.
   cities: "cities.js?v=cbae7333",
