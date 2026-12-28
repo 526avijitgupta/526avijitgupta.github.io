@@ -28,7 +28,7 @@ BUILD = ROOT / "build"
 SEED = 0x0B3E110
 SIZES = [10_000, 100_000, 500_000, 1_000_000]
 
-# setup-ubuntu.sh puts pinned toolchains here; they take priority when present.
+# setup.sh puts pinned toolchains here; they take priority when present.
 TOOLS = ROOT / "toolchains/bin"
 if TOOLS.is_dir():
     os.environ["PATH"] = f"{TOOLS}{os.pathsep}{os.environ['PATH']}"

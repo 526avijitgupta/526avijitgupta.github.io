@@ -29,37 +29,84 @@ No explicit SIMD or assembly anywhere; compilers may vectorize on their own.
 
 ## Where to run
 
-Published numbers come from one Linux server with **dedicated** vCPUs. A Mac is
-for testing only.
+- Use your Mac for code editing and Git; installing local compilers is optional.
+- GitHub Actions builds and verifies every language on Ubuntu and runs a short
+  smoke test. CI timings are not publication measurements.
+- Collect final results on a single modern Ubuntu 24.04 LTS **x86-64** server
+  with dedicated (not shared or burstable) vCPUs. Run every language on the
+  same host. Record the instance/CPU, OS and toolchain versions.
+- No WebAssembly, hosted backend or interactive experiment is needed.
 
-## Final run on a dedicated-vCPU server (Ubuntu 24.04, x86-64)
+## First run on a Linux server
 
-    sudo apt-get update && sudo apt-get install -y git
-    git clone --depth 1 https://github.com/526avijitgupta/526avijitgupta.github.io
-    cd 526avijitgupta.github.io/tools/offline-bench
-    bash setup-ubuntu.sh
-    python3 run.py check --require-all
-    taskset -c 0 python3 run.py bench     # pinned to one CPU
+Provision the server and connect over SSH using the provider's instructions.
+Run as a user with sudo access (or root). Install Git first if it is absent:
 
-Run nothing else on the server meanwhile. Allow about an hour: every language
-runs the same number of ticks, so Python sets the pace. Copy `results/` off the
-server before you delete it.
+```bash
+if ! command -v git >/dev/null; then
+    sudo apt-get update
+    sudo apt-get install -y --no-install-recommends git ca-certificates
+fi
+git clone https://github.com/526avijitgupta/526avijitgupta.github.io
+cd 526avijitgupta.github.io/tools/offline-bench
+bash setup.sh
+python3 run.py check --require-all
+python3 run.py bench --quick --require-all
+```
 
-A full run stops if any language's tools are missing.
+If already root, omit `sudo` in the Git bootstrap commands. No restart is
+required. The installer takes C++ and Java from Ubuntu's packages and downloads
+pinned versions of the rest into `toolchains/`, checking a hash or signature
+where it fetches a file itself. It does not change CPU settings, start
+benchmarks or upgrade the system. Re-run it safely: what is already in place is
+kept.
 
-## Test on a Mac
+- `bash setup.sh --only cpp,rust` sets up some languages only.
+- `bash setup.sh --dry-run` previews dependencies (on the target host).
+- `bash setup.sh --check-only` verifies an installation without installing.
 
-    xcode-select --install     # once; provides clang++, swiftc and python3
-    python3 run.py check
-    python3 run.py bench --quick
+The quick run checks byte-for-byte output and times 10k and 100k commuters. The
+separate `check` command also validates 1 million commuters.
+
+## Full run on the dedicated-vCPU server
+
+Once the quick run passes, record the exact commit and pin the runner to one
+CPU available on the server:
+
+```bash
+git rev-parse HEAD
+bash setup.sh --check-only
+CPU=$(python3 -c 'import os; print(min(os.sched_getaffinity(0)))')
+taskset -c "$CPU" python3 run.py bench
+```
+
+The full run validates correctness, measures 10k, 100k, 500k and 1M, and stops
+if any language's tools are missing. Allow about an hour: every language runs
+the same number of ticks, so Python sets the pace.
+
+Do not run other workloads or package updates during measurement. If the
+environment changes, rerun all languages on the same host. Copy `results/`
+(including environment metadata and raw samples) off the server and save the
+commit and setup output before deleting the instance.
+
+## Optional local smoke test (macOS)
+
+With the Xcode Command Line Tools and any other toolchains you already have:
+
+```bash
+xcode-select --install
+python3 run.py check
+python3 run.py bench --quick
+```
 
 `check` and `--quick` skip, and name, any language you have not installed. Set
 `ZIG`, `GO`, `RUSTC`, `SWIFTC`, `TSC`, `NODE`, `BLOOD` or `BENCH_PYTHON` to use a
 tool that is not on your `PATH`. On battery, the runner stops unless you add
-`--allow-noisy`. Blood builds on macOS only on Apple silicon (macOS 15+).
+`--allow-noisy`. Blood builds on macOS only on Apple silicon (macOS 15+). Local
+and CI results are not the article's headline data.
 
 ## Output
 
-`results/<time>/` holds `environment.json` (CPU, versions and flags), every
-sample in `raw.csv`, and `summary.csv`. Folders ending in `-quick` are smoke
-tests. The route table in `routes.bin` is the one the browser version used.
+`results/<time>/` holds `environment.json`, every sample in `raw.csv`, and
+`summary.csv`. Folders ending in `-quick` are smoke tests. The route table in
+`routes.bin` is the one the browser version used.

@@ -1,33 +1,37 @@
-name: Offline benchmark
-
-# Installs the same toolchains as the benchmark server and checks every
-# language's output. The quick timings only show that the run works: shared CI
-# runners are too noisy to publish.
+name: Offline benchmark smoke test
 
 on:
   pull_request:
+    paths:
+      - 'tools/offline-bench/**'
+      - '.github/workflows/offline-bench.yml'
+  push:
     branches:
       - main
     paths:
-      - tools/offline-bench/**
-      - .github/workflows/offline-bench.yml
+      - 'tools/offline-bench/**'
+      - '.github/workflows/offline-bench.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  check:
+  smoke-test:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: tools/offline-bench
     steps:
       - uses: actions/checkout@v7.0.1
-      - name: Install pinned toolchains
-        run: bash tools/offline-bench/setup-ubuntu.sh
-      - name: Check every language's output
-        run: python3 tools/offline-bench/run.py check --require-all
-      - name: Smoke-run the benchmark
+      - name: Install and verify the toolchains
         run: |
-          python3 tools/offline-bench/run.py bench --quick --require-all --cooldown 0.2
-          cat tools/offline-bench/results/*-quick/environment.json
-          cat tools/offline-bench/results/*-quick/summary.csv
+          bash -n setup.sh
+          bash setup.sh --dry-run
+          bash setup.sh
+          bash setup.sh --check-only
+      - name: Verify every language's output
+        run: python3 run.py check --require-all
+      - name: Smoke-test the runner (not publication timings)
+        run: python3 run.py bench --quick --require-all --cooldown 0
