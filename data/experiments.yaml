@@ -1,5 +1,7 @@
 - title: "Outrun the sunset"
   description: "The sun sets in one hour. Guess how long you can hold it off on foot, by cheetah, F1 car, jet or supersonic jet."
+  # Shorter text for the homepage card.
+  summary: "The sun sets in one hour. How long can you hold it off?"
   url: "/lab/outrun-the-sunset/"
   action: "Play now"
   image:

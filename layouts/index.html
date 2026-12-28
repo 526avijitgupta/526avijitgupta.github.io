@@ -26,32 +26,29 @@
     </ul>
 </div>
 {{ end }}
-{{ with $featuredPosts }}
-<section class="home-section home-featured">
-    <h2>Featured writing</h2>
-    {{ range . }}
-        <article class="featured-post">
-            <h3><a href="{{ .RelPermalink }}">{{ .Title | markdownify }}</a></h3>
-            {{ with .Description }}<p>{{ . }}</p>{{ end }}
-            {{ partial "post-meta.html" . }}
-        </article>
+{{ $home := site.Params.home }}
+<section class="home-highlights" aria-labelledby="highlights-title">
+    <h2 id="highlights-title">{{ $home.heading }}</h2>
+    {{ range $featuredPosts }}
+    <a class="home-card" href="{{ .RelPermalink }}">
+        <span class="home-card-type">Article</span>
+        <h3>{{ .Title | markdownify }}</h3>
+        {{ with .Params.cardDescription | default .Description }}<p>{{ . }}</p>{{ end }}
+    </a>
     {{ end }}
-</section>
-{{ end }}
-{{ with site.GetPage "/projects" }}
-<section class="home-section home-project">
-    <h2>Featured project</h2>
-    <article class="featured-project">
-        <h3><a href="{{ .RelPermalink }}">{{ .Params.featuredTitle | default .Title }}</a></h3>
-        {{ with .Description }}<p>{{ . }}</p>{{ end }}
-    </article>
-</section>
-{{ end }}
-<section class="home-section home-project">
-    <h2>Featured experiment</h2>
-    <article class="featured-project">
-        <h3><a href="{{ relURL "lab/outrun-the-sunset/" }}">Outrun the sunset</a></h3>
-        <p>The sun sets in one hour. How long can you hold it off?</p>
-    </article>
+    {{ with $home.project }}
+    <a class="home-card" href="{{ .url }}" target="_blank" rel="noopener noreferrer">
+        <span class="home-card-type">Project <span aria-hidden="true">↗</span></span>
+        <h3>{{ .title }}</h3>
+        <p>{{ .description }}</p>
+    </a>
+    {{ end }}
+    {{ range where hugo.Data.experiments "url" $home.experiment }}
+    <a class="home-card" href="{{ .url | relURL }}">
+        <span class="home-card-type">Experiment</span>
+        <h3>{{ .title }}</h3>
+        <p>{{ .summary | default .description }}</p>
+    </a>
+    {{ end }}
 </section>
 {{ end }}
