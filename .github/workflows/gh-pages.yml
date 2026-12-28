@@ -32,6 +32,8 @@ jobs:
         run: hugo --minify
       - name: Validate Berlin simulation parity
         run: node --test tools/one-million-berliners/test.mjs
+      - name: Verify latency reference figures
+        run: node --test tools/latency-race/reference.test.mjs
 
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
