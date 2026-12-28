@@ -12,6 +12,9 @@
 <meta property="og:description" content="The sun sets in one hour. How long can you hold it off?">
 <meta property="og:url" content="https://526avijitgupta.github.io/lab/outrun-the-sunset/">
 <meta property="og:image" content="https://526avijitgupta.github.io/lab/outrun-the-sunset/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Outrun the sunset. The sun sets in 1 hour. Can you stop it?">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%239e3a62'/%3E%3Ccircle cx='8' cy='10' r='4' fill='%23ffcb5c'/%3E%3Crect y='10' width='16' height='6' fill='%2361243c'/%3E%3C/svg%3E">
 <script>
@@ -23,11 +26,11 @@
   document.documentElement.dataset.theme = theme;
 </script>
 <!-- ?v= is the start of each file's SHA-1. Update it with the file, or browsers mix old and new. -->
-<link rel="stylesheet" href="style.css?v=d6743f8e">
-<script defer src="data.js?v=b1982a0c"></script>
+<link rel="stylesheet" href="style.css?v=6a0b898d">
+<script defer src="data.js?v=9d6231ab"></script>
 <script defer src="zones.js?v=c47235b6"></script>
 <script defer src="sky.js?v=97f02303"></script>
-<script defer src="game.js?v=58019cce"></script>
+<script defer src="game.js?v=7a4d0ba2"></script>
 </head>
 <body>
 <main id="stage" data-mode="intro">
@@ -59,7 +62,7 @@
         <button type="button" id="hold" aria-pressed="false" aria-keyshortcuts="Space"><span id="fill"></span><span id="face"><svg id="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"></svg><span id="hold-label">Hold to walk</span></span></button>
         <button type="button" id="next" class="primary" hidden>See the scoreboard</button>
       </div>
-      <div id="control-hints"><span class="keyboard-hint">Hold Space or the button · </span><button type="button" class="plain" id="tap-play">Play with a tap</button></div>
+      <div id="control-hints"><span class="keyboard-hint" id="key-hint"></span><button type="button" class="plain" id="tap-play">Play with a tap</button><button type="button" class="plain" id="skip">Skip to result</button></div>
     </div>
 
     <!-- The result of all five. -->
