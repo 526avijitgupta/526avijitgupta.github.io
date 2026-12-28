@@ -4,11 +4,13 @@
     python3 run.py check            correctness only
     python3 run.py bench --quick    short smoke run, not for publishing
     python3 run.py bench            the full run
+    python3 run.py jit-check        JVM/V8 warm-up and batch sensitivity diagnostic
 
 Standard library only; works with the Python 3.9 in Apple's Command Line Tools.
 """
 import argparse
 import csv
+import hashlib
 import json
 import math
 import os
@@ -27,6 +29,10 @@ ROOT = Path(__file__).resolve().parent
 BUILD = ROOT / "build"
 SEED = 0x0B3E110
 SIZES = [10_000, 100_000, 500_000, 1_000_000]
+DEFAULT_BATCH_MS = 50
+DEFAULT_JIT_WARMUP_MS = 1000
+JIT_LANGUAGES = ("java", "typescript")
+JIT_STABILITY_LIMIT = 0.05
 
 # setup.sh puts pinned toolchains here; they take priority when present.
 TOOLS = ROOT / "toolchains/bin"
@@ -134,6 +140,19 @@ LANGUAGES = {
     },
 }
 
+# The safety policy travels with each measurement; these are not equally checked builds.
+BOUNDS_POLICY = {
+    "cpp": "unchecked raw pointers",
+    "rust": "unchecked indexing",
+    "zig": "unchecked (ReleaseFast)",
+    "swift": "unchecked raw pointers (-Ounchecked)",
+    "go": "disabled (-gcflags=-B)",
+    "java": "checked array semantics (JIT may eliminate redundant checks)",
+    "typescript": "typed-array bounds semantics (JIT may eliminate redundant checks)",
+    "python": "checked array indexing",
+    "blood": "checked slice indexing",
+}
+
 
 def missing_tools(name):
     language = LANGUAGES[name]
@@ -207,10 +226,15 @@ def expected(data, ticks):
     return phases.tobytes() + positions.tobytes()
 
 
-def run_once(name, fixture, output, warmup, ticks):
+def run_once(name, fixture, output, warmup, ticks, jit_warmup_ms=0):
     command = [*LANGUAGES[name]["run"], str(fixture), str(output), str(warmup), str(ticks)]
+    if name in JIT_LANGUAGES:
+        command.append(str(jit_warmup_ms))
     done = subprocess.run(command, check=True, capture_output=True, text=True)
-    return int(done.stdout.split()[-1])
+    elapsed = int(done.stdout.split()[-1])
+    if elapsed < 0:
+        raise RuntimeError(f"negative elapsed time from {name}")
+    return elapsed
 
 
 # ---- Machine state ----------------------------------------------------------
@@ -226,7 +250,7 @@ def shell(*command):
 def speed_limit():
     """macOS thermal throttling: 100 means none. Not reported elsewhere."""
     found = re.search(r"CPU_Speed_Limit\s*=\s*(\d+)", shell("pmset", "-g", "therm"))
-    return int(found.group(1)) if found else 100
+    return int(found.group(1)) if found else None
 
 
 def wait_until_fit(allow_noisy):
@@ -235,7 +259,7 @@ def wait_until_fit(allow_noisy):
     if "AC Power" not in shell("pmset", "-g", "batt"):
         sys.exit("Stopped: plug in the charger (or pass --allow-noisy).")
     for _ in range(60):
-        if speed_limit() == 100:
+        if speed_limit() in (None, 100):
             return
         print("  CPU is throttled by heat, waiting 10 s...", flush=True)
         time.sleep(10)
@@ -249,6 +273,9 @@ def environment(names):
         "cpu_count": os.cpu_count(),
         "load_average_at_start": os.getloadavg(),
         "seed": SEED,
+        "git_commit": shell("git", "-C", str(ROOT), "rev-parse", "HEAD"),
+        "fixture_sha256": hashlib.sha256((ROOT / "routes.bin").read_bytes()).hexdigest(),
+        "bounds_policy": {n: BOUNDS_POLICY[n] for n in names},
         "native_cpu": CPU,
         "flags": {n: LANGUAGES[n]["flags"] for n in names},
         "versions": {n: shell(*LANGUAGES[n]["version"]) for n in names},
@@ -307,26 +334,30 @@ def check(names, full=True):
 def bench(names, args):
     sizes = [10_000, 100_000] if args.quick else SIZES
     trials = 2 if args.quick else max(6, len(names))
-    batch_ms = 50 if args.quick else args.batch_ms
+    batch_ms = args.batch_ms
     stamp = time.strftime("%Y%m%d-%H%M%S") + ("-quick" if args.quick else "")
     results = ROOT / "results" / stamp
     results.mkdir(parents=True)
     info = environment(names)
-    info.update(sizes=sizes, trials=trials, batch_ms=batch_ms, noisy_allowed=args.allow_noisy)
+    info.update(sizes=sizes, trials=trials, batch_ms=batch_ms,
+                jit_warmup_ms=args.jit_warmup_ms, cooldown_seconds=args.cooldown,
+                noisy_allowed=args.allow_noisy)
     (results / "environment.json").write_text(json.dumps(info, indent=2))
 
     rows = []
     with tempfile.TemporaryDirectory() as tmp, open(results / "raw.csv", "w", newline="") as f:
         writer = csv.writer(f)
         writer.writerow(["language", "commuters", "trial", "position", "ticks",
-                         "elapsed_ns", "ms_per_tick", "cpu_speed_limit"])
+                         "elapsed_ns", "ms_per_tick", "cpu_speed_limit",
+                         "warmup_ticks_min", "jit_warmup_ms_min", "bounds_policy"])
         fixture, output = Path(tmp, "in.bin"), Path(tmp, "out.bin")
         for size in sizes:
             data = make_input(size)
             write_fixture(fixture, data)
             # One common tick count: long enough for the fastest language.
             wait_until_fit(args.allow_noisy)
-            per_tick = min(run_once(n, fixture, output, 10, 10) / 10 for n in names)
+            per_tick = min(run_once(n, fixture, output, 10, 10, args.jit_warmup_ms) / 10
+                           for n in names)
             ticks = max(10, math.ceil(batch_ms * 1e6 / max(per_tick, 1)))
             want = expected(data, ticks)
             print(f"\n{size:,} commuters, {ticks} ticks per batch")
@@ -337,9 +368,9 @@ def bench(names, args):
                     for _ in range(5):
                         wait_until_fit(args.allow_noisy)
                         time.sleep(args.cooldown)
-                        elapsed = run_once(name, fixture, output, ticks, ticks)
-                        limit = speed_limit() if platform.system() == "Darwin" else 100
-                        if limit == 100 or args.allow_noisy:
+                        elapsed = run_once(name, fixture, output, ticks, ticks, args.jit_warmup_ms)
+                        limit = speed_limit() if platform.system() == "Darwin" else None
+                        if limit in (None, 100) or args.allow_noisy:
                             break
                     else:
                         sys.exit("Stopped: every attempt was throttled. Let the machine cool.")
@@ -347,7 +378,9 @@ def bench(names, args):
                         sys.exit(f"WRONG OUTPUT from {name}; no results are valid.")
                     ms = elapsed / 1e6 / ticks
                     times[name].append(ms)
-                    writer.writerow([name, size, trial, position, ticks, elapsed, ms, limit])
+                    writer.writerow([name, size, trial, position, ticks, elapsed, ms, limit, ticks,
+                                     args.jit_warmup_ms if name in JIT_LANGUAGES else 0,
+                                     BOUNDS_POLICY[name]])
                     f.flush()
             for name in names:
                 median = statistics.median(times[name])
@@ -355,43 +388,134 @@ def bench(names, args):
                     q1, _, q3 = statistics.quantiles(times[name], n=4, method="inclusive")
                 else:
                     q1, q3 = min(times[name]), max(times[name])
-                rows.append([name, size, median, q1, q3])
-                print(f"  {name:<10} median {median:9.4f} ms/tick   middle half {q1:.4f} to {q3:.4f}")
+                rows.append([name, size, median, q1, q3, BOUNDS_POLICY[name]])
+                spread = "range" if len(times[name]) < 4 else "middle half"
+                print(f"  {name:<10} median {median:9.4f} ms/tick   {spread} {q1:.4f} to {q3:.4f}")
 
     with open(results / "summary.csv", "w", newline="") as f:
         writer = csv.writer(f)
-        writer.writerow(["language", "commuters", "median_ms_per_tick", "q1", "q3"])
+        writer.writerow(["language", "commuters", "median_ms_per_tick", "q1", "q3",
+                         "bounds_policy"])
         writer.writerows(rows)
     print(f"\nsaved to {results}")
 
 
+def jit_check(names, args):
+    """Diagnostic, not headline data: compare normal and doubled warm-up/batch."""
+    sizes = [10_000, 100_000] if args.quick else SIZES
+    trials = 3
+    stamp = time.strftime("%Y%m%d-%H%M%S") + "-jit-check"
+    results = ROOT / "results" / stamp
+    results.mkdir(parents=True)
+    info = environment(names)
+    info.update(kind="jit-stability", sizes=sizes, trials=trials,
+                batch_ms=args.batch_ms, jit_warmup_ms=args.jit_warmup_ms,
+                cooldown_seconds=args.cooldown, limit_fraction=JIT_STABILITY_LIMIT,
+                noisy_allowed=args.allow_noisy)
+    (results / "environment.json").write_text(json.dumps(info, indent=2))
+
+    rows = []
+    failed = []
+    with tempfile.TemporaryDirectory() as tmp, open(results / "raw.csv", "w", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(["language", "commuters", "trial", "configuration", "ticks",
+                         "jit_warmup_ms_min", "elapsed_ns", "ms_per_tick"])
+        fixture, output = Path(tmp, "in.bin"), Path(tmp, "out.bin")
+        for size in sizes:
+            data = make_input(size)
+            write_fixture(fixture, data)
+            for name in names:
+                wait_until_fit(args.allow_noisy)
+                pilot = run_once(name, fixture, output, 10, 10, args.jit_warmup_ms)
+                if output.read_bytes() != expected(data, 10):
+                    sys.exit(f"WRONG OUTPUT from {name} pilot")
+                base_ticks = max(10, math.ceil(args.batch_ms * 1e6 / max(pilot / 10, 1)))
+                configs = [
+                    ("normal", base_ticks, args.jit_warmup_ms),
+                    ("longer", 2 * base_ticks, 2 * args.jit_warmup_ms),
+                ]
+                wants = {ticks: expected(data, ticks) for _, ticks, _ in configs}
+                times = {label: [] for label, _, _ in configs}
+                for trial in range(trials):
+                    order = configs if trial % 2 == 0 else configs[::-1]
+                    for label, ticks, warmup_ms in order:
+                        wait_until_fit(args.allow_noisy)
+                        time.sleep(args.cooldown)
+                        elapsed = run_once(name, fixture, output, ticks, ticks, warmup_ms)
+                        if (not args.allow_noisy and platform.system() == "Darwin"
+                                and speed_limit() not in (None, 100)):
+                            sys.exit("Stopped: CPU throttled during JIT stability check.")
+                        if output.read_bytes() != wants[ticks]:
+                            sys.exit(f"WRONG OUTPUT from {name}; diagnostic is invalid.")
+                        ms = elapsed / 1e6 / ticks
+                        times[label].append(ms)
+                        writer.writerow([name, size, trial, label, ticks, warmup_ms, elapsed, ms])
+                        f.flush()
+                normal = statistics.median(times["normal"])
+                longer = statistics.median(times["longer"])
+                difference = abs(normal - longer) / max(min(normal, longer), 1e-12)
+                stable = normal > 0 and longer > 0 and difference <= JIT_STABILITY_LIMIT
+                rows.append([name, size, normal, longer, difference * 100, stable])
+                print(f"{name:<10} {size:>9,} commuters: normal {normal:.4f}, "
+                      f"longer {longer:.4f} ms/tick ({difference:.1%} difference) "
+                      f"{'PASS' if stable else 'INVESTIGATE'}", flush=True)
+                if not stable:
+                    failed.append(f"{name}/{size}")
+
+    with open(results / "summary.csv", "w", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(["language", "commuters", "normal_median_ms_per_tick",
+                         "longer_median_ms_per_tick", "difference_percent", "stable"])
+        writer.writerows(rows)
+    print(f"\nsaved diagnostics to {results}")
+    if failed:
+        sys.exit("JIT stability inconclusive for " + ", ".join(failed) +
+                 ". Repeat on an idle host or increase --jit-warmup-ms and --batch-ms "
+                 "before using these settings for publication.")
+    print("JIT stability check passed (diagnostic, not publication data).")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("command", choices=["check", "bench"])
+    parser.add_argument("command", choices=["check", "bench", "jit-check"])
     parser.add_argument("--only", help="comma-separated languages, default all")
     parser.add_argument("--quick", action="store_true")
-    parser.add_argument("--batch-ms", type=int, default=200)
+    parser.add_argument("--batch-ms", type=int, default=DEFAULT_BATCH_MS,
+                        help="target duration of fastest timed batch in ms (default: 50)")
+    parser.add_argument("--jit-warmup-ms", type=int, default=DEFAULT_JIT_WARMUP_MS,
+                        help="minimum untimed warm-up for JVM/V8 per benchmark process (default: 1000)")
     parser.add_argument("--cooldown", type=float, default=2.0, help="seconds between trials")
     parser.add_argument("--allow-noisy", action="store_true",
                         help="ignore battery and heat checks; never for published numbers")
     parser.add_argument("--require-all", action="store_true",
                         help="fail instead of skipping a language whose tools are missing")
     args = parser.parse_args()
-    names = args.only.split(",") if args.only else list(LANGUAGES)
+    if args.batch_ms <= 0 or args.jit_warmup_ms <= 0 or args.cooldown < 0:
+        parser.error("batch-ms and jit-warmup-ms must be positive; cooldown must be nonnegative")
+    names = args.only.split(",") if args.only else (list(JIT_LANGUAGES) if args.command == "jit-check"
+                                                   else list(LANGUAGES))
     unknown = [n for n in names if n not in LANGUAGES]
     if unknown:
         parser.error(f"unknown language: {', '.join(unknown)}")
+    if len(set(names)) != len(names):
+        parser.error("duplicate languages")
+    if args.command == "jit-check" and any(n not in JIT_LANGUAGES for n in names):
+        parser.error("jit-check only supports java and typescript")
     absent = {n: missing_tools(n) for n in names if missing_tools(n)}
     if absent:
         report = "; ".join(f"{n} (no {', '.join(t)})" for n, t in absent.items())
         # A full run with a language silently left out must never happen.
         full_run = args.command == "bench" and not args.quick
-        if args.require_all or args.only or full_run:
+        if args.require_all or args.only or full_run or args.command == "jit-check":
             sys.exit(f"Stopped: missing tools for {report}.")
         print(f"SKIPPED: {report}")
         names = [n for n in names if n not in absent]
+    if not names:
+        sys.exit("Stopped: no supported toolchains are available.")
     build(names)
-    if args.command == "check":
+    if args.command == "jit-check":
+        jit_check(names, args)
+    elif args.command == "check":
         check(names)
     else:
         check(names, full=not args.quick)
