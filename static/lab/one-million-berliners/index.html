@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>1 Million Berliners | Avijit Gupta</title>
-<meta name="description" content="Make a million Berliners commute. Race three real programming language implementations on your own browser.">
+<meta name="description" content="Make a million Berliners commute. Race eight real programming language implementations on your own browser.">
 <meta name="robots" content="noindex">
 <link rel="canonical" href="https://526avijitgupta.github.io/lab/one-million-berliners/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="1 Million Berliners">
-<meta property="og:description" content="It's rush hour in Berlin. Let's make it worse. Three languages, one city, your device.">
+<meta property="og:description" content="It's rush hour in Berlin. Let's make it worse. Eight languages, one city, your device.">
 <meta property="og:url" content="https://526avijitgupta.github.io/lab/one-million-berliners/">
 <meta property="og:image" content="https://526avijitgupta.github.io/lab/one-million-berliners/share.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -20,8 +20,8 @@ try { theme = localStorage.getItem("theme-preference"); } catch (e) {}
 if (theme !== "light" && theme !== "dark") theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 document.documentElement.dataset.theme = theme;
 </script>
-<link rel="stylesheet" href="style.css?v=1">
-<script type="module" src="app.js?v=1"></script>
+<link rel="stylesheet" href="style.css?v=2">
+<script type="module" src="app.js?v=2"></script>
 </head>
 <body>
 <main>
@@ -32,7 +32,7 @@ document.documentElement.dataset.theme = theme;
   <section class="intro" aria-labelledby="title">
     <h1 id="title"><a href="#method">1 Million</a> Berliners</h1>
     <p>It's rush hour in Berlin. Let's make it worse.</p>
-    <p class="intro-detail">Three languages. One city. Race them on your device.</p>
+    <p class="intro-detail">Eight languages. One city. Race them on your device.</p>
   </section>
   <section class="city" aria-label="Berlin-inspired commuter simulation">
     <div class="city-top">
@@ -46,7 +46,7 @@ document.documentElement.dataset.theme = theme;
       </button>
     </div>
     <div class="map" aria-hidden="true">
-      <canvas id="map"></canvas><canvas id="particles"></canvas>
+      <canvas id="map"></canvas><canvas id="particles"></canvas><canvas id="markers"></canvas>
       <div class="map-note">Schematic Berlin</div>
     </div>
     <div class="city-bottom">
@@ -65,11 +65,7 @@ document.documentElement.dataset.theme = theme;
 
     <fieldset id="languages">
       <legend>Same city. Different code.</legend>
-      <div class="language-switch">
-        <label><input type="radio" name="engine" value="js" checked><span><strong>TypeScript</strong><small>JavaScript</small></span></label>
-        <label><input type="radio" name="engine" value="rust"><span><strong>Rust</strong><small>WebAssembly</small></span></label>
-        <label><input type="radio" name="engine" value="blood"><span><strong>Blood</strong><small>WebAssembly</small></span></label>
-      </div>
+      <div class="language-switch" id="engine-choices"></div>
     </fieldset>
 
     <div class="metrics">
@@ -83,7 +79,7 @@ document.documentElement.dataset.theme = theme;
     <div class="race-intro">
       <div><h2 id="race-title">Which code is fastest?</h2><p>Same commuters. Same task. No graphics in the test.</p></div>
     </div>
-    <button class="primary" id="race" type="button"><span>Race all 3 languages</span><span aria-hidden="true">&#8594;</span></button>
+    <button class="primary" id="race" type="button"><span>Race all 8 languages</span><span aria-hidden="true">&#8594;</span></button>
     <div id="running" hidden>
       <div class="progress-label"><span id="race-status" role="status">Preparing the race…</span><span id="progress-value"></span></div>
       <progress id="progress" max="1"></progress>
@@ -110,21 +106,19 @@ document.documentElement.dataset.theme = theme;
   <details id="method" class="method">
     <summary>What's actually being measured?</summary>
     <div class="method-content">
-      <p>This is a synthetic particle simulation, not real Berlin transit data. Each dot is a commuter moving around a fixed route. All implementations advance the same seeded positions, with identical integer arithmetic and output buffers.</p>
+      <p>This is a synthetic particle simulation, not real Berlin transit data. Every commuter moves along a fixed route. Larger markers are real selected commuters, so motion remains obvious. On slower devices or without WebGL, the map draws a representative sample; the selected population is still fully simulated and benchmarked. All implementations advance the same seeded positions, with identical integer arithmetic and output buffers.</p>
       <h3>Two different numbers</h3>
       <p><strong>FPS</strong> is the number of animation frames per second in the live view (reported using <a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame">browser frame callbacks</a>). It depends on your graphics hardware and display refresh rate as well as computation.</p>
-      <p><strong>Milliseconds</strong> measure one simulation tick, including the language adapter call, not the shared WebGL rendering. Lower is faster. Animation runs on a fixed <a href="https://github.com/526avijitgupta/526avijitgupta.github.io/tree/main/tools/one-million-berliners">60-tick/s virtual clock</a>, dropping excess catch-up time if the device struggles. A slower device may not keep up.</p>
+      <p><strong>Milliseconds</strong> measure one simulation tick, including the language adapter call, not the shared rendering. Lower is faster. Animation runs on a fixed <a href="https://github.com/526avijitgupta/526avijitgupta.github.io/tree/main/tools/one-million-berliners">60-tick/s virtual clock</a>, dropping excess catch-up time if the device struggles. A slower device may not keep up.</p>
       <h3>The race</h3>
-      <p>Each engine is warmed up and tested sequentially in a dedicated worker with no rendering. A fixed number of ticks is timed per trial (same input and tick count for every engine), using <a href="https://developer.mozilla.org/en-US/docs/Web/API/Performance/now">performance.now()</a>. We report the median of six trials per language, rotating the order, and check every final output against a deterministic oracle. Loading and resets are excluded.</p>
-      <p>When medians are within 5% or trial interquartile ranges overlap, the leading results are treated as a practical tie. Excessive variation or insufficient timing resolution means no clear result. The range shown is the middle half of trials, not a confidence interval.</p>
+      <p>Each engine is warmed up and tested sequentially in a dedicated worker with no rendering. A fixed number of ticks is timed per trial (same input and tick count for every engine), using <a href="https://developer.mozilla.org/en-US/docs/Web/API/Performance/now">performance.now()</a>. We report the median of repeated trials per language, rotating their order (eight trials each when all eight are available), and check every final output against a deterministic oracle. Loading, instantiation, allocation, warm-up, rendering and resets are excluded. At most one full-sized engine is resident in the race at a time.</p>
+      <p>When medians are within 5% or trial interquartile ranges overlap, the leading results are treated as a practical tie. Excessive variation or insufficient timing resolution is flagged for each implementation; a noisy leading comparison means no clear result. The range shown is the middle half of trials, not a confidence interval.</p>
       <h3>What runs in your browser</h3>
-      <ul class="builds" id="builds">
-        <li><strong>TypeScript</strong> compiled to JavaScript</li>
-        <li><strong>Rust</strong> compiled to WebAssembly</li>
-        <li><strong>Blood</strong> compiled to WebAssembly (pre-alpha)</li>
-      </ul>
+      <p>TypeScript compiles to JavaScript, which the browser can optimise at runtime. The other seven compile to WebAssembly, including standard Go with a small local WASI host. AssemblyScript is a separate language/compiler, not TypeScript-to-JavaScript.</p>
+      <p><strong>Why might TypeScript beat Blood?</strong> There is no DOM, graphics, UI framework or per-commuter JS bridge in the race. This is a tight integer/typed-array loop. JavaScript JIT optimisation can be very effective here. Blood is pre-alpha; compiler optimisation, numeric conversions, bounds/overflow checks and the Wasm host-call boundary can affect results. Version 2 uses explicit bounded wrapping arithmetic in Blood, matching the release arithmetic used elsewhere; all outputs must still match exactly. C/C++ and Zig ReleaseFast use unchecked raw memory; Blood/Rust/Go keep slice bounds checks. These are concrete builds, not a universal language ranking.</p>
+      <ul class="builds" id="builds"></ul>
       <p>Single-threaded production builds. Sizes are raw / gzip-compressed build artifacts, not measured network transfers. Shared renderer and harness are excluded. Results apply only to this workload, browser, device and builds, not the languages as a whole. No benchmark data is sent to a server; raw timings can be downloaded locally.</p>
-      <p>Benchmark version <a href="https://github.com/526avijitgupta/526avijitgupta.github.io/tree/main/tools/one-million-berliners">1 · Source and reproduction instructions</a>.</p>
+      <p>Benchmark version <a href="https://github.com/526avijitgupta/526avijitgupta.github.io/tree/main/tools/one-million-berliners">2 · Source and reproduction instructions</a>.</p>
       <p><a href="https://github.com/anomalyco/blood">Blood language and its pre-alpha warning</a> · <a href="https://developer.mozilla.org/en-US/docs/WebAssembly">WebAssembly</a></p>
     </div>
   </details>

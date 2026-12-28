@@ -1,5 +1,7 @@
 namespace berliners
 
+// All arithmetic is bounded by the validated input; match release overflow semantics.
+@overflow(wrap)
 @export("step")
 pub fn step(route: [u32], mut phase: [u32], speed: [u32], table: [i32], mut positions: [f32]) {
     let i: u64 = 0

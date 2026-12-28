@@ -1,13 +1,18 @@
-import {ROUTES} from "./routes.js?v=1";
+import {ROUTES} from "./routes.js?v=2";
 // Synthetic, original Berlin-inspired geography. These are not real rail routes.
-export const VERSION = "1";
+export const VERSION = "2";
 export const SEED = 0x0b3e110;
 export const MAX = 1_000_000;
 export const COUNTS = [10000, 25000, 50000, 100000, 150000, 250000, 350000, 500000, 650000, 800000, 1000000];
 export const ENGINES = [
   { id: "js", name: "TypeScript", target: "JavaScript" },
-  { id: "rust", name: "Rust", target: "WebAssembly", file: "rust.wasm" },
-  { id: "blood", name: "Blood", target: "WebAssembly", file: "blood.wasm" },
+  { id: "rust", name: "Rust", target: "WASM", file: "rust.wasm" },
+  { id: "blood", name: "Blood", target: "WASM", file: "blood.wasm" },
+  { id: "c", name: "C", target: "WASM", file: "c.wasm" },
+  { id: "cpp", name: "C++", target: "WASM", file: "cpp.wasm" },
+  { id: "zig", name: "Zig", target: "WASM", file: "zig.wasm" },
+  { id: "go", name: "Go", target: "WASM · WASI", file: "go.wasm.gz" },
+  { id: "assemblyscript", name: "AssemblyScript", target: "WASM", file: "assemblyscript.wasm" },
 ];
 export const messages = [
   [100000, "Sunday morning in Berlin."],
