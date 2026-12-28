@@ -23,11 +23,11 @@
   document.documentElement.dataset.theme = theme;
 </script>
 <!-- ?v= is the start of each file's SHA-1. Update it with the file, or browsers mix old and new. -->
-<link rel="stylesheet" href="style.css?v=df6c0703">
+<link rel="stylesheet" href="style.css?v=d6743f8e">
 <script defer src="data.js?v=b1982a0c"></script>
 <script defer src="zones.js?v=c47235b6"></script>
 <script defer src="sky.js?v=97f02303"></script>
-<script defer src="game.js?v=b79dfcca"></script>
+<script defer src="game.js?v=58019cce"></script>
 </head>
 <body>
 <main id="stage" data-mode="intro">
@@ -47,22 +47,11 @@
   </div>
 
   <div class="col" id="skyspace">
-    <div id="rail" hidden>
-      <span class="end pole" aria-hidden="true">Pole</span>
-      <div id="track" role="slider" tabindex="0" aria-label="Latitude" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="89.9" aria-keyshortcuts="ArrowUp ArrowDown">
-        <span class="bar"><span id="zone"></span><span id="knob"></span></span>
-      </div>
-      <span class="end equator" aria-hidden="true">Equator</span>
-      <span class="scale" aria-hidden="true"><span id="knob-label"></span></span>
-    </div>
   </div>
 
   <div class="col ground" id="ground">
     <!-- One run at a time: walking first, the supersonic jet last. -->
     <div id="play">
-      <div id="speed-race" aria-label="Speed">
-        <div class="speed-labels"><span id="race-vehicle">Walk</span> <a id="your-speed" href="#notes">5 km/h</a></div>
-      </div>
       <p id="round-label" class="round-label"></p>
       <div id="steps" aria-hidden="true"></div>
       <div class="actions">
@@ -85,30 +74,9 @@
         <button type="button" id="share" class="primary">Share result</button>
         <button type="button" id="again" class="secondary">Go again</button>
       </div>
-      <details id="more">
-        <summary>More to try</summary>
-        <section id="city-challenge" aria-labelledby="challenge-title">
-          <h3 id="challenge-title">Where can a normal jet win?</h3>
-          <p>Try a city closer to the pole.</p>
-          <div id="compare-cities" class="city-chips"></div>
-          <p id="compare-result" aria-live="polite"></p>
-          <button type="button" id="try-city" class="plain">Explore this city</button>
-        </section>
-        <div class="pair">
-          <button type="button" id="to-pole" class="secondary">Can walking win?</button>
-        </div>
-        <button type="button" id="save-card" class="secondary">Save image</button>
-        <p id="why" class="explanation">Earth rotates once a day. Near the poles, the circles of latitude are smaller, so you need less westward speed to keep up with the sun. We assume an equinox, constant speed and no oceans.</p>
-        <p class="links"><a class="plain" href="#notes">Sources</a></p>
-      </details>
+      <p id="why" class="explanation">The sun sets because Earth turns. Near the poles the circle is smaller, so keeping up takes less speed.</p>
     </section>
 
-    <!-- Extra: drag to the pole. -->
-    <div id="pole" hidden>
-      <p class="fine" id="pole-fine"></p>
-      <button type="button" id="share-pole" class="primary">Share</button>
-      <button type="button" id="to-table" class="secondary">Back to the scoreboard</button>
-    </div>
   </div>
 </main>
 
