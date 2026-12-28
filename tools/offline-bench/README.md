@@ -22,8 +22,16 @@ functions are kept out of line where the language can say so.
 | TypeScript | compiled to JavaScript, JIT on Node.js | typed arrays |
 | Python | CPython interpreter | `array` module, plain loop |
 
-Blood has no unchecked indexing for its own arrays, so it pays for checks that
-C++, Rust, Zig, Swift and Go skip. Say so next to its result.
+The checked and unchecked builds are **not safety-equivalent**. C++, Rust, Zig,
+Swift and Go bypass array bounds checks in the hot loop; Blood and CPython
+retain checked indexing, Java retains checked array semantics, and V8 retains
+typed-array bounds semantics (JITs may prove some checks redundant). Unchecked
+access is only appropriate for the generated, validated fixtures. Every full
+benchmark's metadata and CSV files record the applicable bounds policy. Do
+not describe the rankings as universal or claim an equal memory-safety comparison.
+
+Python here means the pinned, conventional CPython 3.13 interpreter; PyPy,
+Numba, Cython and NumPy are outside this experiment.
 
 No explicit SIMD or assembly anywhere; compilers may vectorize on their own.
 
@@ -68,6 +76,28 @@ kept.
 The quick run checks byte-for-byte output and times 10k and 100k commuters. The
 separate `check` command also validates 1 million commuters.
 
+## JIT stability diagnostic (dedicated-vCPU server)
+
+Before collecting final data, pin the benchmark to one available CPU and test
+Java and TypeScript with normal versus doubled warm-up and measured batch
+length. The default minimum untimed warm-up is 1000 ms per JVM/V8 process;
+both this time and the minimum warm-up tick count must be met. Outputs are
+reset before measurement; each configuration is checked against the reference.
+
+```bash
+CPU=$(python3 -c 'import os; print(min(os.sched_getaffinity(0)))')
+taskset -c "$CPU" python3 -u run.py jit-check --require-all
+```
+
+This produces a separate `results/<time>-jit-check/` diagnostic folder, not a
+language ranking. It alternates configurations, runs three trials of each at
+each of the four workloads, and exits nonzero if the median difference exceeds
+5% (relative to the smaller median). This is a practical sensitivity check,
+not statistical proof that a JIT has reached steady state. If inconclusive,
+repeat on an idle host or raise `--jit-warmup-ms` and `--batch-ms`. Use the
+validated settings for publication runs. Do not run this performance gate on
+shared CI; `--quick` optionally limits the diagnostic to the two small workloads.
+
 ## Full run on the dedicated-vCPU server
 
 Once the quick run passes, record the exact commit and pin the runner to one
@@ -77,12 +107,16 @@ CPU available on the server:
 git rev-parse HEAD
 bash setup.sh --check-only
 CPU=$(python3 -c 'import os; print(min(os.sched_getaffinity(0)))')
-taskset -c "$CPU" python3 run.py bench
+taskset -c "$CPU" python3 -u run.py bench --require-all --batch-ms 50
 ```
 
 The full run validates correctness, measures 10k, 100k, 500k and 1M, and stops
-if any language's tools are missing. Allow about an hour: every language runs
-the same number of ticks, so Python sets the pace.
+if any language's tools are missing. The default 50 ms target applies to the fastest implementation at each workload;
+all languages run the same number of ticks, so Python sets the pace. Unlike
+`--quick`, this still collects nine trials per language at all four sizes.
+Allow roughly 30–60 minutes or more depending on hardware. Repeat with the same
+settings, then consider a 100 ms sensitivity run; do not combine differently
+configured samples into one ranking.
 
 Do not run other workloads or package updates during measurement. If the
 environment changes, rerun all languages on the same host. Copy `results/`
@@ -108,5 +142,9 @@ and CI results are not the article's headline data.
 ## Output
 
 `results/<time>/` holds `environment.json`, every sample in `raw.csv`, and
-`summary.csv`. Folders ending in `-quick` are smoke tests. The route table in
+`summary.csv`. Full-run metadata includes commit, fixture SHA-256, optimization
+flags, runtime versions, actual configuration and indexing-safety policy. Raw
+samples include minimum warm-up and bounds-policy fields; CPU speed limit is
+blank when it isn't reported (including Linux). Folders ending in `-quick` or
+`-jit-check` contain diagnostics, not publication results. The route table in
 `routes.bin` is the one the browser version used.
