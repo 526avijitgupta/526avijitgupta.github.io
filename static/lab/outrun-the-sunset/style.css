@@ -46,7 +46,6 @@ header h1 { flex: 1; font-size: 1rem; }
 #skyspace { flex: 1; min-height: 190px; cursor: pointer; }
 [data-mode="table"] .top { display: none; }
 [data-mode="table"] #skyspace { min-height: 90px; cursor: auto; }
-[data-mode="pole"] #skyspace { cursor: auto; }
 
 .ground { padding-top: 2.25rem; padding-bottom: 1rem; padding-bottom: calc(1rem + env(safe-area-inset-bottom)); text-align: center; }
 
@@ -86,25 +85,6 @@ header h1 { flex: 1; font-size: 1rem; }
 #rows div.never dt { font-weight: 700; }
 @keyframes row { from { opacity: 0; transform: translateY(8px); } }
 [data-mode="table"] .ground { padding-top: 1.25rem; }
-#pole .fine { margin: 0 0 0.75rem; min-height: 4rem; }
-
-/* Latitude, for the bonus. Amber marks where walking is fast enough. */
-#rail { position: absolute; top: 0.5rem; bottom: 0.5rem; right: 0.25rem; width: 44px; font-size: 0.8125rem; }
-#rail .end { position: absolute; right: 0; width: 100%; text-align: center; }
-#rail .pole { top: 0; }
-#rail .equator { bottom: 0; white-space: nowrap; display: flex; justify-content: center; }
-#track, #rail .scale { position: absolute; top: 34px; bottom: 34px; left: 0; right: 0; }
-#track { cursor: ns-resize; touch-action: none; }
-#track:focus-visible { outline: none; }
-#track:focus-visible #knob { outline: 3px solid var(--ink); outline-offset: 3px; }
-#rail .scale { pointer-events: none; }
-.bar { position: absolute; top: 0; bottom: 0; left: 21px; width: 2px; background: rgba(255, 255, 255, 0.4); }
-#zone { position: absolute; top: 0; left: -1px; width: 4px; background: var(--sun); border-radius: 2px; }
-#knob { position: absolute; left: -13px; width: 28px; height: 28px; margin-bottom: -14px; background: var(--ink); border-radius: 50%; }
-#knob-label { position: absolute; right: 44px; white-space: nowrap; transform: translateY(50%); font-weight: 700; font-variant-numeric: tabular-nums; }
-/* In the southern hemisphere the sun sets to the left, so the rail moves. */
-#rail.south { right: auto; left: 0.25rem; }
-#rail.south #knob-label { right: auto; left: 44px; }
 
 #notes { background: var(--night); padding: 2rem 0 3rem; }
 #notes h2 { font-size: 1.125rem; margin-bottom: 0.75rem; }
@@ -169,8 +149,6 @@ a.speed { display: inline-block; padding: 0.6rem 0.25rem; margin: -0.6rem -0.25r
   #status { min-height: 2rem; font-size: 1rem; }
   #clock { font-size: 2.25rem; }
   #skyspace { min-height: 90px; }
-  #rail .end { display: none; }
-  #track, #rail .scale { top: 0; bottom: 0; }
   .ground { padding-top: 0.5rem; padding-bottom: 0; }
   .primary, #hold { min-height: 44px; }
 }
@@ -185,9 +163,6 @@ a.speed { display: inline-block; padding: 0.6rem 0.25rem; margin: -0.6rem -0.25r
 [data-mode="done"] #clock { color: var(--sun); }
 [data-mode="done"] #clock-caption { font-weight: 700; }
 [data-mode="done"] #status { font-size: clamp(1.05rem, 4.5vw, 1.35rem); }
-#speed-race { margin: 0 auto 0.6rem; max-width: 32rem; }
-.speed-labels { display: flex; justify-content: center; align-items: baseline; gap: 0.4rem; font-size: 0.83rem; }
-.speed-labels a { display: inline-block; font-size: 1rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .result-track { display: block; height: 6px; border-radius: 6px; background: rgba(255,255,255,.25); overflow: hidden; margin-top: 0.35rem; }
 .result-track span { display: block; height: 100%; background: var(--sun); border-radius: inherit; min-width: 3px; }
 .never .result-track span { background: var(--win); }
@@ -215,16 +190,10 @@ header h1 { min-width: 0; white-space: normal; }
 #result-takeaway { color: var(--sun); font-weight: 700; font-size: 1rem; margin-bottom: 0.85rem; }
 .share-actions { align-items: stretch; margin-bottom: 1rem; }
 .share-actions .primary, .share-actions .secondary { flex: 1; min-height: 48px; margin: 0; font-size: 1rem; }
-#save-card:disabled { opacity: 0.5; cursor: default; }
-#city-challenge { text-align: left; margin: 0.8rem 0; padding: 1rem; border: 1px solid rgba(255,255,255,.30); border-radius: 12px; }
-#city-challenge h3 { margin: 0 0 0.2rem; font-size: 1.15rem; }
-#city-challenge p { font-size: 0.92rem; }
 .city-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.65rem 0; }
 .city-chips button { background: transparent; color: var(--ink); border: 1px solid #ffffff70; border-radius: 999px; padding: 0.5rem 0.75rem; min-height: 44px; font-size: 0.86rem; }
 .city-chips button[aria-pressed="true"] { color: var(--on-ink); background: var(--sun); border-color: var(--sun); font-weight: 700; }
-#compare-result { min-height: 2.45em; font-weight: 700; font-variant-numeric: tabular-nums; }
-#try-city { padding: 0; margin: 0; }
-.explanation { font-size: 0.82rem; line-height: 1.5; opacity: 0.92; margin-top: 1rem; }
+.explanation { font-size: 0.82rem; line-height: 1.5; opacity: 0.92; margin-top: 0; text-wrap: balance; }
 .scale-note { font-size: 0.72rem; text-align: left; opacity: .8; margin-bottom: .75rem; }
 #finder { border: 1px solid #ffffff40; }
 #finder::backdrop { background: rgba(8,12,31,.64); }
@@ -242,13 +211,10 @@ header h1 { min-width: 0; white-space: normal; }
 @media (max-height: 700px) {
   #skyspace { min-height: 96px; }
   .ground { padding-top: 0.75rem; }
-  #speed-race { margin-bottom: 0.5rem; }
   #clock-caption { margin-top: 0.1rem; }
   #control-hints .plain { min-height: 44px; }
 }
 @media (max-width: 350px) {
-  .speed-labels { font-size: 0.72rem; }
-  .speed-labels a { font-size: .88rem; }
   #clock { font-size: 2.5rem; }
   #suggested-cities .city-chips { grid-template-columns: 1fr; }
   header h1 { font-size: 0.9rem; }
@@ -260,7 +226,7 @@ header h1 { min-width: 0; white-space: normal; }
 .round-label.question { font-weight: 700; }
 #control-hints.waiting { visibility: hidden; }
 /* Speeds still link to their sources, without shouting about it. */
-.speed-labels a, #rows a.speed { text-decoration: none; }
+#rows a.speed { text-decoration: none; }
 /* Beating the sun. */
 [data-won] #clock { color: var(--win); }
 [data-won] #clock-caption { color: var(--win); font-size: 1.2rem; }
@@ -268,16 +234,15 @@ header h1 { min-width: 0; white-space: normal; }
 #score-caption { margin-bottom: 0.5rem; font-size: 0.9rem; }
 [data-mode="table"] .ground { padding-top: 0.75rem; }
 .share-actions .secondary { margin: 0; }
-#more summary { display: flex; align-items: center; justify-content: center; min-height: 48px; border: 2px solid rgba(255, 255, 255, 0.5); border-radius: 999px; font-weight: 700; cursor: pointer; list-style: none; }
-#more summary::-webkit-details-marker { display: none; }
-#more summary::after { content: ""; width: 0.4rem; height: 0.4rem; margin: -0.2rem 0 0 0.6rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
-#more[open] summary::after { margin-top: 0.2rem; transform: rotate(225deg); }
-#more summary:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-#compare-cities { display: grid; grid-template-columns: 1fr 1fr; }
-.links a { margin-top: 0.5rem; min-height: 44px; }
 @media (max-height: 700px) {
   #guess button { min-height: 54px; }
 }
 @media (max-height: 480px) {
   #guess button { min-height: 44px; }
+}
+/* The smallest phones: the scoreboard and its buttons still fit. */
+@media (max-height: 600px) {
+  #rows div { padding-top: 0.3rem; padding-bottom: 0.3rem; }
+  #result-takeaway { margin-bottom: 0.5rem; font-size: 0.875rem; }
+  .scale-note { margin-bottom: 0.4rem; }
 }
