@@ -27,7 +27,7 @@
   <g fill="#b7c0ca" font-size="22">
     <text x="170" y="114">meters, plugs, lights</text>
     <text x="470" y="114">dashboards, phones</text>
-    <text x="320" y="325">a VM on the thin client</text>
+    <text x="320" y="325">a VM on the mini PC</text>
     <text x="320" y="541">tracked configuration</text>
     <text x="103" y="398">nightly</text><text x="103" y="425">push</text>
     <text x="537" y="398">Pull from</text><text x="537" y="425">GitHub</text>
