@@ -5,17 +5,20 @@ import {makeInput, expected, MAX, COUNTS, ROUTE_COUNT, ROUTES, ENGINES} from "..
 import {makeEngine, matches, decodeWasm} from "../../static/lab/one-million-berliners/engine.js";
 const root=new URL("../../static/lab/one-million-berliners/",import.meta.url);
 const ids=ENGINES.map(engine=>engine.id);
+// Raw WebAssembly modules; Java and Python load through their own runtimes.
 const modules=new Map();
-for(const info of ENGINES.filter(x=>x.file)){
+for(const info of ENGINES.filter(x=>x.abi==="linear"||x.abi==="wax")){
   const file=await readFile(new URL(info.file,root));
-  modules.set(info.id,await WebAssembly.compile(await decodeWasm(file.buffer.slice(file.byteOffset,file.byteOffset+file.byteLength))));
-  const imports=WebAssembly.Module.imports(modules.get(info.id));
+  const module=await WebAssembly.compile(await decodeWasm(file.buffer.slice(file.byteOffset,file.byteOffset+file.byteLength)));
+  modules.set(info.id,module);
+  const imports=WebAssembly.Module.imports(module);
   if(info.id==="go")assert.ok(imports.length&&imports.every(i=>i.module==="wasi_snapshot_preview1"),"only WASI reactor imports");
-  else if(info.id==="assemblyscript")assert.deepEqual(imports,[{module:"env",name:"abort",kind:"function"}]);
+  else if(info.id==="wax")assert.ok(imports.every(i=>i.module==="console"),"only the Wax console stub");
   else assert.deepEqual(imports,[],"standalone WASM, no host imports");
 }
-test("eight actual engines, baked routes and seeded workload bounds",()=>{
-  assert.equal(ENGINES.length,8);
+test("ten actual engines, baked routes and seeded workload bounds",()=>{
+  assert.equal(ENGINES.length,10);
+  assert.equal(new Set(ids).size,10);
   assert.equal(ROUTES.length,ROUTE_COUNT*512);
   assert.ok(ROUTES.every(x=>Number.isInteger(x)&&x>=0&&x<=16384));
   assert.equal(COUNTS.at(-1),MAX);
@@ -40,9 +43,10 @@ for(const id of ids){
     const input=makeInput(MAX,0x1234abcd);
     const engine=await makeEngine(id,input,modules.get(id));
     try{
-      for(let i=0;i<20;i++)engine.step();
+      const ticks=ENGINES.find(x=>x.id===id).slow?2:20;
+      for(let i=0;i<ticks;i++)engine.step();
       assert.equal(engine.positions.length,MAX*2);
-      assert.ok(matches(engine,expected(input,20)));
+      assert.ok(matches(engine,expected(input,ticks)));
     }finally{engine.dispose();}
   });
 }

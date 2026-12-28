@@ -1,18 +1,22 @@
-import {ROUTES} from "./routes.js?v=2";
+import {ROUTES} from "./routes.js?v=3";
 // Synthetic, original Berlin-inspired geography. These are not real rail routes.
-export const VERSION = "2";
+export const VERSION = "3";
 export const SEED = 0x0b3e110;
 export const MAX = 1_000_000;
 export const COUNTS = [10000, 25000, 50000, 100000, 150000, 250000, 350000, 500000, 650000, 800000, 1000000];
+// abi: how the host hands the shared buffers to each build (see engine.js).
+// slow: too slow to animate large crowds, and raced with fewer repeats.
 export const ENGINES = [
-  { id: "js", name: "TypeScript", target: "JavaScript" },
-  { id: "rust", name: "Rust", target: "WASM", file: "rust.wasm" },
-  { id: "blood", name: "Blood", target: "WASM", file: "blood.wasm" },
-  { id: "c", name: "C", target: "WASM", file: "c.wasm" },
-  { id: "cpp", name: "C++", target: "WASM", file: "cpp.wasm" },
-  { id: "zig", name: "Zig", target: "WASM", file: "zig.wasm" },
-  { id: "go", name: "Go", target: "WASM · WASI", file: "go.wasm.gz" },
-  { id: "assemblyscript", name: "AssemblyScript", target: "WASM", file: "assemblyscript.wasm" },
+  { id: "js", name: "TypeScript", target: "JavaScript", abi: "js" },
+  { id: "rust", name: "Rust", target: "WASM", abi: "linear", file: "rust.wasm" },
+  { id: "blood", name: "Blood", target: "WASM", abi: "linear", file: "blood.wasm" },
+  { id: "java", name: "Java", target: "TeaVM · WASM GC", abi: "java", file: "java.wasm" },
+  { id: "python", name: "Python", target: "MicroPython", abi: "python", file: "micropython.wasm", slow: true },
+  { id: "c", name: "C", target: "WASM", abi: "linear", file: "c.wasm" },
+  { id: "zig", name: "Zig", target: "WASM", abi: "linear", file: "zig.wasm" },
+  { id: "go", name: "Go", target: "WASM · WASI", abi: "linear", file: "go.wasm.gz" },
+  { id: "virgil", name: "Virgil", target: "WASM", abi: "linear", file: "virgil.wasm" },
+  { id: "wax", name: "Wax", target: "WASM", abi: "wax", file: "wax.wasm" },
 ];
 export const messages = [
   [100000, "Sunday morning in Berlin."],

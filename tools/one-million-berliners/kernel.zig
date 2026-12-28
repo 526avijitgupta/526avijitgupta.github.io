@@ -1,10 +1,10 @@
 // Freestanding WASM; ReleaseFast, with a host-validated memory contract.
 export fn step(
-    route: [*]const u32, count: usize,
-    phase: [*]u32, phase_len: usize,
-    speed: [*]const u32, speed_len: usize,
-    table: [*]const i32, table_len: usize,
-    positions: [*]f32, position_len: usize,
+    noalias route: [*]const u32, count: usize,
+    noalias phase: [*]u32, phase_len: usize,
+    noalias speed: [*]const u32, speed_len: usize,
+    noalias table: [*]const i32, table_len: usize,
+    noalias positions: [*]f32, position_len: usize,
 ) void {
     _ = phase_len;
     _ = speed_len;

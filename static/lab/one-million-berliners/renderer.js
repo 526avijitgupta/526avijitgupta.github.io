@@ -1,4 +1,4 @@
-import {paths,riverPath,districts} from "./data.js?v=2";
+import {paths,riverPath,districts} from "./data.js?v=3";
 
 const VERTEX=`#version 300 es
 in vec2 a_position;
