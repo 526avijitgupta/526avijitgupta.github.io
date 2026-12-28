@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>1 Million Berliners | Avijit Gupta</title>
+<meta name="description" content="Make a million Berliners commute. Race three real programming language implementations on your own browser.">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://526avijitgupta.github.io/lab/one-million-berliners/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="1 Million Berliners">
+<meta property="og:description" content="It's rush hour in Berlin. Let's make it worse. Three languages, one city, your device.">
+<meta property="og:url" content="https://526avijitgupta.github.io/lab/one-million-berliners/">
+<meta property="og:image" content="https://526avijitgupta.github.io/lab/one-million-berliners/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%231c2930'/%3E%3Cellipse cx='8' cy='8' rx='5' ry='4' fill='none' stroke='%23e4af53' stroke-width='2'/%3E%3C/svg%3E">
+<script>
+let theme;
+try { theme = localStorage.getItem("theme-preference"); } catch (e) {}
+if (theme !== "light" && theme !== "dark") theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+document.documentElement.dataset.theme = theme;
+</script>
+<link rel="stylesheet" href="style.css?v=1">
+<script type="module" src="app.js?v=1"></script>
+</head>
+<body>
+<main>
+  <header>
+    <a class="back" href="/" aria-label="Back to Avijit Gupta">&#8592; Avijit Gupta</a>
+    <span class="edition">Lab</span>
+  </header>
+  <section class="intro" aria-labelledby="title">
+    <h1 id="title"><a href="#method">1 Million</a> Berliners</h1>
+    <p>It's rush hour in Berlin. Let's make it worse.</p>
+    <p class="intro-detail">Three languages. One city. Race them on your device.</p>
+  </section>
+  <section class="city" aria-label="Berlin-inspired commuter simulation">
+    <div class="city-top">
+      <div>
+        <a href="#method" class="population" id="population">10,000</a>
+        <div class="city-label">commuters</div>
+      </div>
+      <button class="pause" id="pause" type="button" aria-pressed="false" aria-label="Pause simulation">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path id="pause-symbol" d="M7 5v10M13 5v10"/></svg>
+        <span id="pause-label">Pause</span>
+      </button>
+    </div>
+    <div class="map" aria-hidden="true">
+      <canvas id="map"></canvas><canvas id="particles"></canvas>
+      <div class="map-note">Schematic Berlin</div>
+    </div>
+    <div class="city-bottom">
+      <span class="live"><span class="live-dot" aria-hidden="true"></span><span id="live-label">Live simulation</span></span>
+      <span id="mood">Sunday morning in Berlin.</span>
+    </div>
+  </section>
+
+  <section class="controls" aria-label="Simulation controls">
+    <div class="slider-label">
+      <label for="population-slider">Rush hour intensity</label>
+      <button id="million" type="button" class="text-button">Max it out</button>
+    </div>
+    <input id="population-slider" type="range" min="0" max="10" value="0" step="1" aria-valuetext="10,000 commuters">
+    <div class="endpoints"><span>Quiet Sunday</span><span>Absolute chaos</span></div>
+
+    <fieldset id="languages">
+      <legend>Same city. Different code.</legend>
+      <div class="language-switch">
+        <label><input type="radio" name="engine" value="js" checked><span><strong>TypeScript</strong><small>JavaScript</small></span></label>
+        <label><input type="radio" name="engine" value="rust"><span><strong>Rust</strong><small>WebAssembly</small></span></label>
+        <label><input type="radio" name="engine" value="blood"><span><strong>Blood</strong><small>WebAssembly</small></span></label>
+      </div>
+    </fieldset>
+
+    <div class="metrics">
+      <div><span>On-screen smoothness</span><a id="fps" href="#method" class="metric">— <small>FPS</small></a></div>
+      <div><span>Time to move everyone</span><a id="step" href="#method" class="metric">— <small>ms</small></a></div>
+    </div>
+    <p class="notice" id="notice" role="status" hidden></p>
+  </section>
+
+  <section class="race" aria-labelledby="race-title">
+    <div class="race-intro">
+      <div><h2 id="race-title">Which code is fastest?</h2><p>Same commuters. Same task. No graphics in the test.</p></div>
+    </div>
+    <button class="primary" id="race" type="button"><span>Race all 3 languages</span><span aria-hidden="true">&#8594;</span></button>
+    <div id="running" hidden>
+      <div class="progress-label"><span id="race-status" role="status">Preparing the race…</span><span id="progress-value"></span></div>
+      <progress id="progress" max="1"></progress>
+      <button id="cancel" class="secondary" type="button">Cancel race</button>
+    </div>
+    <p id="race-error" class="notice" role="status" hidden></p>
+  </section>
+  <section id="results" class="results" hidden aria-labelledby="result-title">
+    <div class="result-head">
+      <p class="result-overline">Your device · <a id="result-count" href="#method"></a> commuters</p>
+      <h2 tabindex="-1" id="result-title"></h2>
+      <p id="result-desc"></p>
+    </div>
+    <ol id="result-rows" aria-label="Benchmark results"></ol>
+    <p class="result-foot" id="result-foot"></p>
+    <button class="text-button raw-button" id="save-data" type="button">Save raw timings (JSON)</button>
+    <div class="result-actions">
+      <button class="primary" id="share" type="button">Share my result</button>
+      <button class="secondary" id="retry" type="button">Race again</button>
+    </div>
+    <p id="share-status" class="notice" role="status" hidden></p>
+    <textarea id="share-text" hidden readonly aria-label="Result to share"></textarea>
+  </section>
+  <details id="method" class="method">
+    <summary>What's actually being measured?</summary>
+    <div class="method-content">
+      <p>This is a synthetic particle simulation, not real Berlin transit data. Each dot is a commuter moving around a fixed route. All implementations advance the same seeded positions, with identical integer arithmetic and output buffers.</p>
+      <h3>Two different numbers</h3>
+      <p><strong>FPS</strong> is the number of animation frames per second in the live view (reported using <a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame">browser frame callbacks</a>). It depends on your graphics hardware and display refresh rate as well as computation.</p>
+      <p><strong>Milliseconds</strong> measure one simulation tick, including the language adapter call, not the shared WebGL rendering. Lower is faster. Animation runs on a fixed <a href="https://github.com/526avijitgupta/526avijitgupta.github.io/tree/main/tools/one-million-berliners">60-tick/s virtual clock</a>, dropping excess catch-up time if the device struggles. A slower device may not keep up.</p>
+      <h3>The race</h3>
+      <p>Each engine is warmed up and tested sequentially in a dedicated worker with no rendering. A fixed number of ticks is timed per trial (same input and tick count for every engine), using <a href="https://developer.mozilla.org/en-US/docs/Web/API/Performance/now">performance.now()</a>. We report the median of six trials per language, rotating the order, and check every final output against a deterministic oracle. Loading and resets are excluded.</p>
+      <p>When medians are within 5% or trial interquartile ranges overlap, the leading results are treated as a practical tie. Excessive variation or insufficient timing resolution means no clear result. The range shown is the middle half of trials, not a confidence interval.</p>
+      <h3>What runs in your browser</h3>
+      <ul class="builds" id="builds">
+        <li><strong>TypeScript</strong> compiled to JavaScript</li>
+        <li><strong>Rust</strong> compiled to WebAssembly</li>
+        <li><strong>Blood</strong> compiled to WebAssembly (pre-alpha)</li>
+      </ul>
+      <p>Single-threaded production builds. Sizes are raw / gzip-compressed build artifacts, not measured network transfers. Shared renderer and harness are excluded. Results apply only to this workload, browser, device and builds, not the languages as a whole. No benchmark data is sent to a server; raw timings can be downloaded locally.</p>
+      <p>Benchmark version <a href="https://github.com/526avijitgupta/526avijitgupta.github.io/tree/main/tools/one-million-berliners">1 · Source and reproduction instructions</a>.</p>
+      <p><a href="https://github.com/anomalyco/blood">Blood language and its pre-alpha warning</a> · <a href="https://developer.mozilla.org/en-US/docs/WebAssembly">WebAssembly</a></p>
+    </div>
+  </details>
+  <footer><a href="/">Avijit Gupta</a><span>Runs entirely on your device.</span></footer>
+</main>
+<noscript><p>This experiment needs JavaScript to run the simulation and benchmark.</p></noscript>
+</body>
+</html>

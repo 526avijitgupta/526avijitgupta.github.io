@@ -1,0 +1,6 @@
+Package {
+    name: "berliners"
+    version: "0.1.0"
+    entry: "berliners.main"
+    ffi: Ffi { symbols: ["step"], common: Link { ld_flags: ["--export-memory"] } }
+}

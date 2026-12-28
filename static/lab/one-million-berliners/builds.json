@@ -1,0 +1,25 @@
+{
+  "engines": [
+    {
+      "name": "TypeScript",
+      "compiler": "5.9.3 \u2192 JavaScript",
+      "flags": "ES2020, strict",
+      "raw": 648,
+      "gzip": 325
+    },
+    {
+      "name": "Rust",
+      "compiler": "1.91.1 \u2192 WASM",
+      "flags": "opt-level=3, fat LTO, SIMD128, panic=abort",
+      "raw": 768,
+      "gzip": 468
+    },
+    {
+      "name": "Blood",
+      "compiler": "0.0.25 \u2192 WASM (pre-alpha)",
+      "flags": "release, opt=3, default SIMD128; Clang/LLD 19.1.7",
+      "raw": 4459,
+      "gzip": 1928
+    }
+  ]
+}
