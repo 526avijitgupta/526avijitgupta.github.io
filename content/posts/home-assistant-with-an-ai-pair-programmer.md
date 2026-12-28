@@ -1,5 +1,5 @@
 ---
-title: "Building a smart home on a €90 mini PC"
+title: "Building a Home Assistant smart home on a €90 mini PC"
 date: 2026-12-26
 type: post
 featured: true
