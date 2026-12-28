@@ -211,7 +211,7 @@
     showStep();
     wake();
     if (focused) $("hold").focus({ preventScroll: true });
-    $("live").textContent = "Your guess: " + choices.labels[n] + ". " + vehicles[at].hold + ".";
+    $("live").textContent = "Your guess: " + choices.labels[n] + ". " + $("hold-label").textContent + ".";
   }
 
   /* ---- The scene for this instant ---- */

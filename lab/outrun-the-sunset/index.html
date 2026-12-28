@@ -26,11 +26,11 @@
   document.documentElement.dataset.theme = theme;
 </script>
 <!-- ?v= is the start of each file's SHA-1. Update it with the file, or browsers mix old and new. -->
-<link rel="stylesheet" href="style.css?v=00fb0abb">
+<link rel="stylesheet" href="style.css?v=daf269e2">
 <script defer src="data.js?v=d796236e"></script>
 <script defer src="zones.js?v=c47235b6"></script>
 <script defer src="sky.js?v=97f02303"></script>
-<script defer src="game.js?v=4c9210a3"></script>
+<script defer src="game.js?v=994b7bf5"></script>
 </head>
 <body>
 <main id="stage" data-mode="intro">
@@ -83,8 +83,12 @@
   </div>
 </main>
 
-<section id="notes" aria-labelledby="notes-title">
+<section id="notes" aria-labelledby="how-title">
   <div class="col">
+    <h2 id="how-title">How it works, with answers</h2>
+    <p>Earth turns from west to east. To stop the sun setting, you have to travel west as fast as the ground turns: about <a href="https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html">1,670 km/h</a> at the equator and about 1,020 km/h in Berlin, both worked out from NASA's figure for Earth's radius and a 24-hour day.</p>
+    <p>Start in Berlin one hour before sunset. Walking at about 5 km/h (our guess) wins you 18 seconds more daylight. A cheetah at <a href="https://ui.adsabs.harvard.edu/abs/2013Natur.498..185W">93 km/h</a> wins about 6 minutes, and an F1 car at <a href="https://saudiarabiangp.com/en/news-detail/facts-about-f1-cars">350 km/h</a> about 32 minutes. A jet at <a href="https://en.wikipedia.org/wiki/Cruise_phase">900 km/h</a> wins about 7 hours 43 minutes. A supersonic jet at <a href="https://www.flightradar24.com/blog/aircraft-stories/need-for-speed-the-concorde-story/">2,180 km/h</a> is faster than the ground turns, so for it the sun never sets.</p>
+    <p>This is a simplified model: an equinox, a route due west, no oceans and nobody getting tired.</p>
     <h2 id="notes-title">Sources</h2>
     <ul id="notes-list"></ul>
     <p><a class="return" href="#stage">Back to the sunset</a></p>
