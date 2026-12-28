@@ -53,7 +53,13 @@
     return null;
   }
 
+  // Whether runs start with a tap instead of a hold. Kept for next time.
+  function savedTap() {
+    try { return localStorage.getItem("outrun-tap") === "1"; } catch (e) { return false; }
+  }
+
   var here = saved() || home();
+  var tapMode = savedTap();
   var cardBlob = null;
   var state = {
     mode: "intro",   // intro, ready, run, done, table
@@ -475,16 +481,35 @@
     else { link.removeAttribute("target"); link.removeAttribute("rel"); }
   }
   function holdLabel() {
-    set($("hold-label"), state.holding ? (state.auto ? "Chasing the sun…" : "Keep holding") : vehicles[state.step].hold);
-    set($("tap-play"), state.auto && state.holding ? "Pause" : "Play with a tap");
-    $("tap-play").setAttribute("aria-pressed", String(state.auto && state.holding));
+    var v = vehicles[state.step], label;
+    if (tapMode) label = state.holding ? "Tap to pause" : state.mode === "run" && state.t > 0 ? "Tap to continue" : v.tap;
+    else label = state.holding ? (state.auto ? "Chasing the sun…" : "Keep holding") : v.hold;
+    set($("hold-label"), label);
+    set($("tap-play"), tapMode ? "Hold instead" : "Play with a tap");
+    set($("key-hint"), (tapMode ? "Press Space or tap the button" : "Hold Space or the button") + " · ");
+  }
+
+  function setTapMode(on) {
+    tapMode = on;
+    try {
+      if (on) localStorage.setItem("outrun-tap", "1");
+      else localStorage.removeItem("outrun-tap");
+    } catch (e) {}
+    holdLabel();
+  }
+
+  // One tap starts or continues a run, the next one pauses it.
+  function toggleRun() {
+    if (state.holding) { setHolding(false); return; }
+    setHolding(true);
+    if (state.holding) { state.auto = true; holdLabel(); }
   }
 
   function setHolding(on) {
     if (on === state.holding) return;
     var now = performance.now();
     if (on) {
-      if (needsGuess()) { hint("Make your guess first, then hold."); return; }
+      if (needsGuess()) { hint("Make your guess first, then " + (tapMode ? "tap." : "hold.")); return; }
       if (state.mode === "intro" || state.mode === "ready") {
         if (state.mode === "intro") fade();
         state.t = 0;
@@ -529,7 +554,7 @@
     state.hintUntil = 0;
     $("hold").classList.remove("held");
     $("hold").setAttribute("aria-pressed", "false");
-    var held = document.activeElement === $("hold") || document.activeElement === $("tap-play");
+    var held = [$("hold"), $("tap-play"), $("skip")].indexOf(document.activeElement) >= 0;
     enter("done");
     render(performance.now());
     announce();
@@ -838,7 +863,8 @@
   function input() {
     var press = null;
     function down(event) {
-      if (press !== null || event.button > 0 || state.auto) return;
+      // In tap mode the click does the work.
+      if (tapMode || press !== null || event.button > 0 || state.auto) return;
       if (state.mode !== "intro" && state.mode !== "ready" && state.mode !== "run") return;
       press = event.pointerId;
       event.preventDefault();
@@ -860,20 +886,27 @@
     // On the window, because the button goes away under your finger at the end.
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", up);
-    // A screen reader activates the button with a click and no pointer: toggle.
-    $("hold").addEventListener("click", function (event) {
-      if (event.detail === 0 && press === null) {
-        setHolding(!state.holding);
-        if (state.holding) { state.auto = true; holdLabel(); }
-      }
-    });
-
     var strayUntil = 0;
+    // In tap mode every click toggles. Otherwise only a click with no pointer
+    // does, which is how a screen reader or Enter activates the button.
+    $("hold").addEventListener("click", function (event) {
+      if (event.detail === 0 ? press !== null : !tapMode || performance.now() < strayUntil) return;
+      toggleRun();
+      // Without motion the next button appears here at once: ignore a double tap.
+      if (state.mode === "done") strayUntil = performance.now() + 400;
+    });
+    [$("skyspace"), $("sky")].forEach(function (el) {
+      el.addEventListener("click", function () {
+        if (tapMode && (state.mode === "intro" || state.mode === "ready" || state.mode === "run")) toggleRun();
+      });
+    });
     Array.prototype.forEach.call($("guess").children, function (button, i) {
       button.addEventListener("click", function (event) {
         // Not the click that can follow a finger lifting off the Hold button.
         if (event.detail !== 0 && performance.now() < strayUntil) return;
         pickAnswer(i);
+        // The run button appears here: a double tap must not start it.
+        strayUntil = performance.now() + 350;
       });
       keepSpace(button);
     });
@@ -886,11 +919,23 @@
       advance();
       if (keyed) focusNext();
     });
+    // Switching to tap also starts this run, so it costs no extra tap.
     $("tap-play").addEventListener("click", function () {
       if (performance.now() < strayUntil) return;
-      if (state.holding) { setHolding(false); return; }
-      setHolding(true);
-      if (state.holding) { state.auto = true; holdLabel(); }
+      if (tapMode) {
+        setHolding(false);
+        setTapMode(false);
+        return;
+      }
+      setTapMode(true);
+      if (!state.holding) toggleRun();
+    });
+    $("skip").addEventListener("click", function () {
+      if (performance.now() < strayUntil || needsGuess()) return;
+      if (state.mode !== "intro" && state.mode !== "ready" && state.mode !== "run") return;
+      // Cross-fade, so the sun does not jump.
+      fade();
+      finish();
     });
     $("share").addEventListener("click", function () {
       share(this, tableText(), cardBlob && typeof File === "function" ? new File([cardBlob], "outrun-the-sunset.png", { type: "image/png" }) : null);
@@ -904,7 +949,7 @@
       set($("status"), status(performance.now()));
       announce();
     });
-    ["next", "share", "again", "place"].forEach(function (id) { keepSpace($(id)); });
+    ["next", "share", "again", "place", "tap-play", "skip"].forEach(function (id) { keepSpace($(id)); });
 
     $("place").addEventListener("click", openFinder);
     $("finder-close").addEventListener("click", function () { $("finder").close(); });
@@ -931,7 +976,7 @@
         event.preventDefault();
         if (event.repeat) return;
         state.spaced = true;
-        if (lastRun()) showTable(); else if (state.mode === "done") advance(); else if (!state.auto) setHolding(true);
+        if (lastRun()) showTable(); else if (state.mode === "done") advance(); else if (tapMode) toggleRun(); else if (!state.auto) setHolding(true);
       }
     });
     document.addEventListener("keyup", function (event) {
