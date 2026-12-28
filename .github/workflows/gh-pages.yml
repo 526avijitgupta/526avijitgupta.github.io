@@ -30,6 +30,8 @@ jobs:
           extended: true
       - name: Build
         run: hugo --minify
+      - name: Validate Berlin simulation parity
+        run: node --test tools/one-million-berliners/test.mjs
 
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
