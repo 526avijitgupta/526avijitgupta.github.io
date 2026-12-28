@@ -1,5 +1,5 @@
-import {makeInput,expected,ENGINES,VERSION,MAX} from "./data.js?v=2";
-import {makeEngine,loadModule,matches} from "./engine.js?v=2";
+import {makeInput,expected,ENGINES,VERSION,MAX} from "./data.js?v=3";
+import {makeEngine,loadModule,matches} from "./engine.js?v=3";
 
 const median=a=>quantile(a,0.5);
 function quantile(a,q){
@@ -9,6 +9,8 @@ function quantile(a,q){
 const progress=(message,done=0,total=0)=>postMessage({type:"progress",message,done,total});
 const pause=()=>new Promise(resolve=>setTimeout(resolve,0));
 const budget=48000;
+// Slow engines (interpreted Python) run after everyone else, with few repeats.
+const SLOW_TRIALS=3, SLOW_PROBE=20000;
 function timed(engine,ticks){
   const start=performance.now();
   for(let i=0;i<ticks;i++)engine.step();
@@ -23,7 +25,7 @@ self.onmessage=async({data})=>{
   try{
     const input=makeInput(count), check=expected(input,5);
     // Warm up each actual module and measure pilots outside reported trials.
-    for(const info of ENGINES){
+    for(const info of ENGINES.filter(x=>!x.slow)){
       progress("Preparing "+info.name+"…");
       let engine;
       try{
@@ -56,7 +58,8 @@ self.onmessage=async({data})=>{
     // Rotate order; with eight (or seven) engines each occupies every position once.
     const orders=Array.from({length:rounds},(_,r)=>
       Array.from({length:valid.length},(_,i)=>(i+r)%valid.length));
-    const total=orders.length*valid.length;
+    const slowEngines=ENGINES.filter(x=>x.slow);
+    const total=orders.length*valid.length+slowEngines.length*SLOW_TRIALS;
     let done=0;
     for(const order of orders){
       for(const index of order){
@@ -74,14 +77,53 @@ self.onmessage=async({data})=>{
           const elapsed=timed(engine,ticks);
           if(!matches(engine,oracle))throw new Error(entry.info.name+" failed output validation. No ranking reported.");
           entry.samples.push(elapsed/ticks);
+          entry.ticks=ticks;
         }finally{engine?.dispose();engine=null;}
         done++;
         await pause();
       }
     }
-    const rows=valid.map(({info,samples})=>{
+    // Slow engines: a small probe first predicts whether the full crowd fits in
+    // the time left. Either every trial completes and validates, or the engine
+    // is listed as unavailable and never ranked.
+    for(const info of slowEngines){
+      progress("Preparing "+info.name+"…",done,total);
+      let engine;
+      try{
+        // Starting a runtime this late could lose the finished results to the timeout.
+        if(performance.now()-started>budget-6000)
+          throw new Error("No time left after the other languages; try fewer commuters");
+        const module=await loadModule(info.id);
+        const probeCount=Math.min(count,SLOW_PROBE), probe=makeInput(probeCount);
+        engine=await makeEngine(info.id,probe,module);
+        const perCommuter=timed(engine,1)/probeCount;
+        if(!matches(engine,expected(probe,1)))throw new Error("Output differs from the reference");
+        engine.dispose();engine=null;
+        const predicted=Math.max(perCommuter*count,0.001);
+        const slowTicks=Math.max(1,Math.min(ticks,Math.floor(300/predicted)));
+        if(performance.now()-started+predicted*slowTicks*SLOW_TRIALS*1.3+1000>budget)
+          throw new Error("Too slow to finish this many commuters in time on this device; try fewer");
+        const slowOracle=expected(input,slowTicks);
+        engine=await makeEngine(info.id,input,module);
+        const samples=[];
+        for(let trial=0;trial<SLOW_TRIALS;trial++){
+          overBudget();
+          progress("Racing "+info.name+"…",done,total);
+          await pause();
+          engine.reset();
+          const elapsed=timed(engine,slowTicks);
+          if(!matches(engine,slowOracle))throw new Error("Output differs from the reference");
+          samples.push(elapsed/slowTicks);
+          done++;
+        }
+        valid.push({info,module,samples,ticks:slowTicks});
+      }catch(error){unavailable.push({id:info.id,name:info.name,reason:String(error.message||error)});}
+      finally{engine?.dispose();engine=null;}
+      await pause();
+    }
+    const rows=valid.map(({info,samples,ticks})=>{
       const med=median(samples), q1=quantile(samples,.25),q3=quantile(samples,.75);
-      return {id:info.id,name:info.name,target:info.target,samples,median:med,q1,q3,
+      return {id:info.id,name:info.name,target:info.target,samples,ticks,median:med,q1,q3,
         unreliable:med*ticks<5||med<=0||q3-q1>med*.5};
     }).sort((a,b)=>a.median-b.median);
     const top=rows[0];
