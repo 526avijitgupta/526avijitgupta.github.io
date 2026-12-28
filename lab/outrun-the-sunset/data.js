@@ -29,10 +29,10 @@ window.OTS_DATA = {
   ],
   tromsoSource: "https://www.geonames.org/3133895/tromso.html",
   challenges: [
-    { name: "Singapore", lat: 1.3, hint: "Hard mode" },
-    { name: "Berlin", lat: 52.5, hint: "Middle ground" },
-    { name: "Reykjavík", lat: 64.1, hint: "Surprisingly easy" },
-    { name: "Tromsø", lat: 69.65, hint: "Suspiciously easy" }
+    { name: "Singapore", lat: 1.3 },
+    { name: "Berlin", lat: 52.5 },
+    { name: "Reykjavík", lat: 64.1 },
+    { name: "Tromsø", lat: 69.65 }
   ],
   latitudeSource: "https://data.iana.org/time-zones/tzdb/zone.tab"
 };
