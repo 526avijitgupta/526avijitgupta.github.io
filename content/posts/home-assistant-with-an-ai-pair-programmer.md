@@ -3,6 +3,8 @@ title: "Building a Smart Home with HA, AI and a €90 mini PC"
 date: 2026-12-26
 type: post
 featured: true
+# Shorter text for the homepage card.
+cardDescription: "What I kept, deleted and refused to automate"
 description: "Six weeks with Claude: what I kept, what I deleted, and what I refused to automate"
 image: "/images/ha/home.png"
 tags: ["home-assistant", "self-hosted", "ai", "developer-workflow"]
