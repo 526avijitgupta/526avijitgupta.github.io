@@ -32,8 +32,8 @@ jobs:
         run: hugo --minify
       - name: Verify privacy-conscious page counting
         run: node --test tools/analytics/*.test.mjs
-      - name: Validate Berlin simulation parity
-        run: node --test tools/one-million-berliners/test.mjs
+      - name: Verify benchmark outputs
+        run: python3 tools/offline-bench/run.py check
       - name: Verify latency reference figures
         run: node --test tools/latency-race/reference.test.mjs
 

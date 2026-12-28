@@ -2,3 +2,7 @@
 /public/
 /resources/_gen/
 .hugo_build.lock
+# Offline benchmark builds and smoke-test results
+/tools/offline-bench/build/
+/tools/offline-bench/results/*-quick/
+__pycache__/

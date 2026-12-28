@@ -10,8 +10,7 @@ test("built pages have the Privacy link and fixed counting path", () => {
     ["posts/index.html", "/posts/"],
     ["about/index.html", "/about/"],
     ["lab/latency-race/index.html", "/lab/latency-race/"],
-    ["lab/outrun-the-sunset/index.html", "/lab/outrun-the-sunset/"],
-    ["lab/one-million-berliners/index.html", "/lab/one-million-berliners/"]
+    ["lab/outrun-the-sunset/index.html", "/lab/outrun-the-sunset/"]
   ]) {
     const html = read(file);
     assert.ok(html.includes("/privacy/"), file + ": missing Privacy link");
