@@ -509,15 +509,14 @@
     holdLabel();
     var racing = v;
     // With the speeds on show a guess is just a sum, so they wait until it is in.
-    var name = racing.about ? racing.label + ", a " + racing.about : racing.label;
-    set($("race-vehicle"), name);
+    set($("race-vehicle"), racing.label);
     set($("your-speed"), guessing ? "? km/h" : (racing.source ? "" : "≈") + number(racing.kmh) + " km/h");
     linkSpeed($("your-speed"), racing);
     $("speed-race").setAttribute("aria-label", guessing ? "The speed is shown after your guess." :
-      name + ": " + number(racing.kmh) + " kilometres per hour.");
+      racing.label + ": " + number(racing.kmh) + " kilometres per hour.");
     var round = (state.mode === "done" ? "Finished " : "Round ") + (state.step + 1) + " of " + vehicles.length;
     if (guessing) {
-      round = (state.mode === "done" ? "Next" : "Guess") + ": about how much daylight from " + v.ask + "?";
+      round = (state.mode === "done" ? "Next" : "Guess") + ": how much daylight from " + v.ask + "?";
     } else if (state.mode !== "done" && state.pick && state.pick.at === state.step) {
       round += " \u00b7 your guess: " + state.pick.label.toLowerCase();
     }
@@ -645,7 +644,7 @@
     set($("score"), right === null ? "Sun " + (vehicles.length - won) + ", you " + won : right + " of " + vehicles.length);
     set($("score-caption"), right === null ? "You vs. the Sun" : "guesses right");
     set($("table-title"), placeLabel() + " · extra daylight vs. standing still");
-    set($("result-takeaway"), won ? (won === 1 ? "One way to cancel sunset. It only took Concorde." : won + " vehicles can cancel sunset here.") : "The sun wins every round.");
+    set($("result-takeaway"), won ? (won === 1 ? "One way to cancel sunset. It only took a supersonic jet." : won + " vehicles can cancel sunset here.") : "The sun wins every round.");
     $("more").open = false;
     // Start on a city where the answer is different from here.
     selectComparison(data.challenges.filter(function (c) {
@@ -953,7 +952,7 @@
     showPlace();
     $("rail").classList.toggle("south", here.south);
     item("Earth\u2019s size and spin: ", [[data.earth.source, "NASA"]]);
-    item("Jet and Concorde speeds: ", [[byId("airliner").source, "Cruise speeds"], [byId("concorde").source, "Flightradar24"]]);
+    item("Jet speeds: ", [[byId("airliner").source, "airliner cruise"], [byId("concorde").source, "supersonic, Concorde's cruise"]]);
     item("F1 car: ", [[byId("racecar").source, "about 350 km/h with low-drag wings"]]);
     item("Cheetah: ", [[byId("cheetah").source, "wild cheetahs, Nature 2013"]]);
     item("Other speeds are our guesses.");
