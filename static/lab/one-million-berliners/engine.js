@@ -1,15 +1,24 @@
-import {step} from "./reference.js?v=1";
-import {ENGINES, expected} from "./data.js?v=1";
+import {step} from "./reference.js?v=2";
+import {ENGINES, expected} from "./data.js?v=2";
 
 const modules=new Map();
+
+// gzip is used for the lazily loaded Go runtime; other artifacts are raw WASM.
+// Accept already-decoded content as well, e.g. a web server with gzip encoding.
+export async function decodeWasm(bytes){
+  const first=new Uint8Array(bytes,0,Math.min(bytes.byteLength,2));
+  if(first[0]!==0x1f||first[1]!==0x8b)return bytes;
+  if(typeof DecompressionStream==="undefined")throw new Error("This browser cannot decompress the Go module");
+  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+}
 export async function loadModule(id) {
   if(id==="js") return null;
   if(!modules.has(id)){
     const info=ENGINES.find(x=>x.id===id);
     if(!info?.file) throw new Error("Unknown engine");
-    const promise=fetch(new URL(info.file+"?v=1",import.meta.url)).then(async response=>{
+    const promise=fetch(new URL(info.file+"?v=2",import.meta.url)).then(async response=>{
       if(!response.ok) throw new Error("Module download failed");
-      return WebAssembly.compile(await response.arrayBuffer());
+      return WebAssembly.compile(await decodeWasm(await response.arrayBuffer()));
     });
     modules.set(id,promise);
     promise.catch(()=>modules.delete(id));
@@ -19,16 +28,20 @@ export async function loadModule(id) {
 
 export async function makeEngine(id,input,module=undefined) {
   const n=input.count,t=input.table.length;
-  let route,phase,speed,table,positions,advance,close=()=>{};
+  let route,phase,speed,table,positions,advance,close=()=>{},refresh=()=>{};
   if(id==="js"){
     route=new Uint32Array(n); phase=new Uint32Array(n); speed=new Uint32Array(n);
     table=new Int32Array(t); positions=new Float32Array(n*2);
     advance=()=>step(route,phase,speed,table,positions,n);
   }else{
     const compiled=module||await loadModule(id);
-    const inst=await WebAssembly.instantiate(compiled,{});
+    let wasi;
+    if(id==="go")wasi=(await import("./wasi.js?v=2")).makeWasi();
+    const imports=wasi?wasi.imports:id==="assemblyscript"?{env:{abort(){throw new Error("AssemblyScript trapped");}}}:{};
+    const inst=await WebAssembly.instantiate(compiled,imports);
     const e=inst.exports;
     if(!(e.memory instanceof WebAssembly.Memory)||typeof e.step!=="function") throw new Error("Unsupported module ABI");
+    if(wasi){wasi.bind(e.memory);e._initialize();}
     e.__wasm_call_ctors?.();
     const bytes=(5*n+t)*4;
     let base;
@@ -36,14 +49,17 @@ export async function makeEngine(id,input,module=undefined) {
       base=e.blood_alloc(bytes,16)>>>0;
       if(!base) throw new Error("Memory allocation failed");
       close=()=>e.blood_free(base,bytes);
+    }else if(typeof e.reserve==="function"){
+      base=e.reserve(bytes)>>>0;
+      if(!base)throw new Error("Memory allocation failed");
     }else{
       base=Math.ceil(Number(e.__heap_base.value)/16)*16;
       const pages=Math.ceil((base+bytes-e.memory.buffer.byteLength)/65536);
-      if(pages>0) e.memory.grow(pages);
+      if(pages>0)e.memory.grow(pages);
     }
     const ap=base,bp=ap+4*n,cp=bp+4*n,dp=cp+4*n,ep=dp+4*t;
     let buffer;
-    const views=()=>{
+    refresh=()=>{
       if(buffer===e.memory.buffer)return;
       buffer=e.memory.buffer;
       route=new Uint32Array(buffer,ap,n);
@@ -52,18 +68,18 @@ export async function makeEngine(id,input,module=undefined) {
       table=new Int32Array(buffer,dp,t);
       positions=new Float32Array(buffer,ep,2*n);
     };
-    views();
-    advance=()=>{
-      e.step(ap,n,bp,n,cp,n,dp,t,ep,n*2);
-      views();
-    };
+    refresh();
+    // Exactly one batched JS-to-WASM call. Accessing or refreshing the output
+    // view is deliberately outside timed kernel calls, for every implementation.
+    advance=()=>e.step(ap,n,bp,n,cp,n,dp,t,ep,n*2);
   }
   const reset=(source=input)=>{
+    refresh();
     route.set(source.route);phase.set(source.phase);speed.set(source.speed);table.set(source.table);
     positions.fill(0);
   };
   reset();
-  return {step:advance,reset,dispose:close,get phase(){return phase;},get positions(){return positions;}};
+  return {step:advance,reset,dispose:close,get phase(){refresh();return phase;},get positions(){refresh();return positions;}};
 }
 
 export function matches(engine,oracle) {

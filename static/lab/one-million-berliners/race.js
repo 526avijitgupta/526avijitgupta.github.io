@@ -1,5 +1,5 @@
-import {makeInput,expected,ENGINES,VERSION,MAX} from "./data.js?v=1";
-import {makeEngine,loadModule,matches} from "./engine.js?v=1";
+import {makeInput,expected,ENGINES,VERSION,MAX} from "./data.js?v=2";
+import {makeEngine,loadModule,matches} from "./engine.js?v=2";
 
 const median=a=>quantile(a,0.5);
 function quantile(a,q){
@@ -8,7 +8,7 @@ function quantile(a,q){
 }
 const progress=(message,done=0,total=0)=>postMessage({type:"progress",message,done,total});
 const pause=()=>new Promise(resolve=>setTimeout(resolve,0));
-const budget=29000;
+const budget=48000;
 function timed(engine,ticks){
   const start=performance.now();
   for(let i=0;i<ticks;i++)engine.step();
@@ -22,7 +22,7 @@ self.onmessage=async({data})=>{
   const overBudget=()=>{if(performance.now()-started>budget)throw new Error("Race timed out. Try fewer commuters.");};
   try{
     const input=makeInput(count), check=expected(input,5);
-    // Warm up and calibrate each actual module, validating identical output.
+    // Warm up each actual module and measure pilots outside reported trials.
     for(const info of ENGINES){
       progress("Preparing "+info.name+"…");
       let engine;
@@ -31,7 +31,6 @@ self.onmessage=async({data})=>{
         engine=await makeEngine(info.id,input,module);
         for(let i=0;i<5;i++)engine.step();
         if(!matches(engine,check))throw new Error("Output differs from the reference");
-        // Adaptive warmup, outside every reported trial.
         let elapsed=0, ticks=0;
         while(elapsed<120&&ticks<2048){
           const batch=Math.min(16,2048-ticks);
@@ -39,55 +38,57 @@ self.onmessage=async({data})=>{
           ticks+=batch;
           overBudget();
         }
-        const pilot=Math.max(elapsed/ticks,0.001);
-        valid.push({info,module,pilot,samples:[],bytes:null});
+        // Calibrate after initial JIT warm-up, equal timing protocol.
+        const pilot=Math.max(timed(engine,Math.max(1,Math.min(64,ticks)))/Math.max(1,Math.min(64,ticks)),0.001);
+        valid.push({info,module,pilot,samples:[]});
       }catch(error){unavailable.push({id:info.id,name:info.name,reason:String(error.message||error)});}
-      finally{engine?.dispose();}
+      finally{engine?.dispose();engine=null;}
       await pause();
       overBudget();
     }
     if(valid.length<2)throw new Error("At least two correct implementations are needed to race.");
     const fastest=Math.min(...valid.map(x=>x.pilot)),slowest=Math.max(...valid.map(x=>x.pilot));
-    // Same exact tick count for every trial; cap slow batches; allow small workloads
-    // sufficient timer resolution rather than comparing one sub-millisecond call.
-    const ticks=Math.max(1,Math.min(4096,Math.ceil(45/fastest),Math.floor(260/slowest)||1));
+    // One fixed tick count per trial shared by all engines. Bound slow batches
+    // and avoid comparing a single sub-millisecond call.
+    const ticks=Math.max(1,Math.min(4096,Math.ceil(28/fastest),Math.floor(150/slowest)||1));
     const oracle=expected(input,ticks);
-    const orders=valid.length===3?[[0,1,2],[1,2,0],[2,0,1],[2,1,0],[1,0,2],[0,2,1]]:
-       [[0,1],[1,0],[0,1],[1,0],[0,1],[1,0]];
+    const rounds=Math.max(6,valid.length);
+    // Rotate order; with eight (or seven) engines each occupies every position once.
+    const orders=Array.from({length:rounds},(_,r)=>
+      Array.from({length:valid.length},(_,i)=>(i+r)%valid.length));
     const total=orders.length*valid.length;
     let done=0;
-    // Keep each engine resident between trials so WASM instantiation and JS
-    // optimisation are not repeatedly cold. Reset all buffers before timing.
-    try{
-      for(const entry of valid)entry.engine=await makeEngine(entry.info.id,input,entry.module);
-      // Warm the actual resident instances (as opposed to the pilots).
-      for(const entry of valid){
-        entry.engine.reset();
-        timed(entry.engine,Math.max(1,Math.min(ticks,Math.ceil(100/entry.pilot))));
-      }
-      for(const order of orders){
-        for(const index of order){
-          const entry=valid[index];
-          overBudget();
-          progress("Racing "+entry.info.name+"…",done,total);
-          entry.engine.reset();
-          const elapsed=timed(entry.engine,ticks);
-          if(!matches(entry.engine,oracle))throw new Error(entry.info.name+" failed output validation. No ranking reported.");
+    for(const order of orders){
+      for(const index of order){
+        const entry=valid[index];
+        overBudget();
+        progress("Racing "+entry.info.name+"…",done,total);
+        // Keep only one full workload resident, important on mobile with 8
+        // languages. Re-instantiation, warm-up, reset and validation are untimed.
+        let engine;
+        try{
+          engine=await makeEngine(entry.info.id,input,entry.module);
+          // Warm the actual instance before every trial, including WASM tier-up.
+          timed(engine,Math.max(1,Math.min(2048,Math.ceil(55/entry.pilot))));
+          engine.reset();
+          const elapsed=timed(engine,ticks);
+          if(!matches(engine,oracle))throw new Error(entry.info.name+" failed output validation. No ranking reported.");
           entry.samples.push(elapsed/ticks);
-          done++;
-          await pause();
-        }
+        }finally{engine?.dispose();engine=null;}
+        done++;
+        await pause();
       }
-      const rows=valid.map(({info,samples})=>({id:info.id,name:info.name,target:info.target,samples,
-        median:median(samples),q1:quantile(samples,.25),q3:quantile(samples,.75)})).sort((a,b)=>a.median-b.median);
-      const precision=rows.some(row=>row.median*ticks<5||row.median<=0);
-      const unstable=rows.some(row=>row.q3-row.q1>row.median*.5);
-      const top=rows[0];
-      const contenders=rows.filter(row=>row===top||row.median<=top.median*1.05||row.q1<=top.q3);
-      postMessage({type:"result",version:VERSION,count,ticks,rows,unavailable,
-        inconclusive:precision||unstable,
-        reason:precision?"Timing resolution was too low.":unstable?"The timings varied too much.":"",
-        leaders:contenders.map(row=>row.id)});
-    }finally{for(const entry of valid)entry.engine?.dispose();}
+    }
+    const rows=valid.map(({info,samples})=>{
+      const med=median(samples), q1=quantile(samples,.25),q3=quantile(samples,.75);
+      return {id:info.id,name:info.name,target:info.target,samples,median:med,q1,q3,
+        unreliable:med*ticks<5||med<=0||q3-q1>med*.5};
+    }).sort((a,b)=>a.median-b.median);
+    const top=rows[0];
+    const contenders=rows.filter(row=>row===top||row.median<=top.median*1.05||row.q1<=top.q3);
+    const inconclusive=contenders.some(r=>r.unreliable);
+    postMessage({type:"result",version:VERSION,count,ticks,rounds,rows,unavailable,
+      inconclusive,reason:inconclusive?"Leading timings were too variable or below reliable timer resolution.":"",
+      leaders:contenders.map(row=>row.id)});
   }catch(error){postMessage({type:"error",message:String(error.message||error)});}
 };

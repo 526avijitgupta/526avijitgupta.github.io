@@ -10,16 +10,53 @@
     {
       "name": "Rust",
       "compiler": "1.91.1 \u2192 WASM",
-      "flags": "opt-level=3, fat LTO, SIMD128, panic=abort",
+      "flags": "opt-level=3, fat LTO, SIMD128, panic=abort; slice checks",
       "raw": 768,
       "gzip": 468
     },
     {
       "name": "Blood",
       "compiler": "0.0.25 \u2192 WASM (pre-alpha)",
-      "flags": "release, opt=3, default SIMD128; Clang/LLD 19.1.7",
-      "raw": 4459,
-      "gzip": 1928
+      "flags": "release, opt=3, SIMD128; bounded @overflow(wrap), slice checks; Clang/LLD 19.1.7",
+      "raw": 4042,
+      "gzip": 1799
+    },
+    {
+      "name": "C",
+      "compiler": "Clang 19.1.7 \u2192 WASM",
+      "flags": "O3, SIMD128, freestanding raw pointers",
+      "raw": 1318,
+      "gzip": 730
+    },
+    {
+      "name": "C++",
+      "compiler": "Clang++ 19.1.7 \u2192 WASM",
+      "flags": "O3, SIMD128, freestanding unchecked views; no exceptions/RTTI",
+      "raw": 1320,
+      "gzip": 734
+    },
+    {
+      "name": "Zig",
+      "compiler": "0.15.2 \u2192 WASM",
+      "flags": "ReleaseFast, SIMD128, freestanding raw pointers",
+      "raw": 6441,
+      "gzip": 3511
+    },
+    {
+      "name": "Go",
+      "compiler": "1.25.5 \u2192 WASI reactor",
+      "flags": "standard Go, wasip1, c-shared, -trimpath, -s -w; slice checks",
+      "raw": 1646335,
+      "gzip": 486842,
+      "adapterRaw": 1821,
+      "adapterGzip": 879
+    },
+    {
+      "name": "AssemblyScript",
+      "compiler": "0.28.9 \u2192 WASM",
+      "flags": "O3, SIMD enabled, stub runtime, raw memory",
+      "raw": 553,
+      "gzip": 417
     }
   ]
 }

@@ -1,16 +1,21 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
-import {makeInput, expected, MAX, COUNTS, ROUTE_COUNT, ROUTES} from "../../static/lab/one-million-berliners/data.js";
-import {makeEngine, matches} from "../../static/lab/one-million-berliners/engine.js";
+import {makeInput, expected, MAX, COUNTS, ROUTE_COUNT, ROUTES, ENGINES} from "../../static/lab/one-million-berliners/data.js";
+import {makeEngine, matches, decodeWasm} from "../../static/lab/one-million-berliners/engine.js";
 const root=new URL("../../static/lab/one-million-berliners/",import.meta.url);
-const ids=["js","rust","blood"];
+const ids=ENGINES.map(engine=>engine.id);
 const modules=new Map();
-for(const id of ids.slice(1)){
-  modules.set(id,await WebAssembly.compile(await readFile(new URL(id+".wasm",root))));
-  assert.deepEqual(WebAssembly.Module.imports(modules.get(id)),[],"standalone WASM, no host imports");
+for(const info of ENGINES.filter(x=>x.file)){
+  const file=await readFile(new URL(info.file,root));
+  modules.set(info.id,await WebAssembly.compile(await decodeWasm(file.buffer.slice(file.byteOffset,file.byteOffset+file.byteLength))));
+  const imports=WebAssembly.Module.imports(modules.get(info.id));
+  if(info.id==="go")assert.ok(imports.length&&imports.every(i=>i.module==="wasi_snapshot_preview1"),"only WASI reactor imports");
+  else if(info.id==="assemblyscript")assert.deepEqual(imports,[{module:"env",name:"abort",kind:"function"}]);
+  else assert.deepEqual(imports,[],"standalone WASM, no host imports");
 }
-test("baked routes and seeded workload bounds",()=>{
+test("eight actual engines, baked routes and seeded workload bounds",()=>{
+  assert.equal(ENGINES.length,8);
   assert.equal(ROUTES.length,ROUTE_COUNT*512);
   assert.ok(ROUTES.every(x=>Number.isInteger(x)&&x>=0&&x<=16384));
   assert.equal(COUNTS.at(-1),MAX);
