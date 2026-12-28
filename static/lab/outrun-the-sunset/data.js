@@ -11,19 +11,11 @@ window.OTS_DATA = {
   // held: short when little changes. Our own choices, not measurements.
   minutesBeforeSunset: 60,
   vehicles: [
-    { id: "walk", seconds: 2, hold: "Hold to walk", label: "Walk", kmh: 5, kept: "Walking", going: "The sun is not particularly concerned.", verdict: "All that walking. The Earth barely noticed." },
-    { id: "bike", seconds: 2, hold: "Hold to cycle", label: "Bike", kmh: 20, kept: "The bike", going: "Professional cyclist. Amateur astronomer.", verdict: "Strong legs. Unimpressed planet." },
-    { id: "car", seconds: 2, hold: "Hold to drive", label: "Car", kmh: 130, kept: "The car", going: "The speed limit was not designed for this.", verdict: "Fuel not included." },
-    { id: "train", seconds: 2, hold: "Hold to ride the train", label: "Train", kmh: 300, kept: "The train", going: "Assuming the train actually showed up.", verdict: "Or roughly one train delay." },
-    { id: "airliner", seconds: 3.5, hold: "Hold to fly", label: "Jet", kmh: 900, source: "https://en.wikipedia.org/wiki/Cruise_phase", sourceName: "Mach 0.85", kept: "The jet", going: "Finally, a reasonable attempt.", verdict: "It still sets. Rude." },
-    { id: "concorde", seconds: 4, hold: "Hold to fly Concorde", label: "Concorde", kmh: 2180, source: "https://www.flightradar24.com/blog/aircraft-stories/need-for-speed-the-concorde-story/", sourceName: "Mach 2.04", kept: "Concorde", going: "Supersonic. Hold on to your drink.", verdict: "So close." }
-  ],
-  // The bonus round. Trolley, chair and racing-car speeds are illustrative guesses.
-  silly: [
-    { id: "trolley", seconds: 2, hold: "Hold to push the trolley", label: "Shopping trolley", kmh: 6, kept: "The trolley", going: "One wheel disagrees.", verdict: "The wheel still squeaks." },
-    { id: "chair", seconds: 2, hold: "Hold to roll the chair", label: "Office chair", kmh: 10, kept: "The chair", going: "Rolling west. HR has been told.", verdict: "This is what working from home has led to." },
-    { id: "cheetah", seconds: 2, hold: "Hold on to the cheetah", label: "Cheetah", kmh: 93, source: "https://ui.adsabs.harvard.edu/abs/2013Natur.498..185W", sourceName: "Nature, 2013", kept: "The cheetah", going: "Riding a cheetah. Unwise.", verdict: "The cheetah needs a nap." },
-    { id: "racecar", seconds: 2, hold: "Hold to race", label: "F1 car", kmh: 350, kept: "The F1 car", going: "A very long straight. No pit stops.", verdict: "The tyres would like a word." }
+    { id: "walk", guess: true, ask: "walking", seconds: 2, hold: "Hold to walk", label: "Walk", kmh: 5, kept: "Walking", going: "The sun is not particularly concerned.", verdict: "All that walking. The Earth barely noticed." },
+    { id: "cheetah", guess: true, ask: "the cheetah", seconds: 2, hold: "Hold on to the cheetah", label: "Cheetah", kmh: 93, source: "https://ui.adsabs.harvard.edu/abs/2013Natur.498..185W", sourceName: "Nature, 2013", kept: "The cheetah", going: "Riding a cheetah. Unwise.", verdict: "The cheetah needs a nap." },
+    { id: "racecar", upNext: "Next: the F1 car. No guess, just race.", seconds: 2, hold: "Hold to race", label: "F1 car", kmh: 350, source: "https://saudiarabiangp.com/en/news-detail/facts-about-f1-cars", sourceName: "Saudi Arabian GP", kept: "The F1 car", going: "A very long straight. No pit stops.", verdict: "The tyres would like a word." },
+    { id: "airliner", guess: true, ask: "the jet", seconds: 3.5, hold: "Hold to fly", label: "Jet", kmh: 900, source: "https://en.wikipedia.org/wiki/Cruise_phase", sourceName: "Mach 0.85", kept: "The jet", going: "Finally, a reasonable attempt.", verdict: "It still sets. Rude." },
+    { id: "concorde", upNext: "Last run: Concorde.", seconds: 4, hold: "Hold to fly Concorde", label: "Concorde", kmh: 2180, source: "https://www.flightradar24.com/blog/aircraft-stories/need-for-speed-the-concorde-story/", sourceName: "Mach 2.04", kept: "Concorde", going: "Supersonic. Hold on to your drink.", verdict: "So close." }
   ],
   // Loaded only when someone opens the city search.
   cities: "cities.js?v=cbae7333",

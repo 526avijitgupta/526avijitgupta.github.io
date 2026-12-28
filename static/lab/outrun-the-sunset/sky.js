@@ -126,7 +126,7 @@ window.OTSSky = function (canvas) {
   }
 
   // How far down its 24-unit picture each vehicle touches the ground.
-  var FEET = { bike: 20.5, car: 19, train: 22, racecar: 19, trolley: 20.7, chair: 21.5, cheetah: 17 };
+  var FEET = { racecar: 19, cheetah: 17 };
 
   // The vehicle itself. The sun goes down at the middle of the screen: a slower
   // vehicle stops short of that spot, nearer the faster it is, and a vehicle that
@@ -215,22 +215,13 @@ window.OTSSky = function (canvas) {
         x = ((i / 9 + 1 - phase) % 1) * (box.w + 40) - 20;
         line(x, horizon + 9, x + 6, horizon + 9);
       }
-    } else if (scene.vehicle === "bike" || scene.vehicle === "cheetah") {
+    } else if (scene.vehicle === "cheetah") {
       for (i = 0; i < 7; i++) {
         x = ((i / 7 + 1 - phase) % 1) * (box.w + 80) - 40;
         tree(x, 12 + (i % 3) * 7);
       }
-    } else if (scene.vehicle === "train") {
-      // A low rolling landscape, with the rails in the foreground.
-      for (i = 0; i < 5; i++) {
-        x = ((i / 5 + 1 - phase) % 1) * (box.w + 120) - 60;
-        ctx.beginPath(); ctx.moveTo(x - 60, horizon);
-        ctx.quadraticCurveTo(x, horizon - 48 - (i % 2) * 12, x + 60, horizon); ctx.fill();
-      }
-      line(0, horizon + 6, box.w, horizon + 6);
-      line(0, horizon + 12, box.w, horizon + 12);
     } else {
-      // Dashed road markers (and the absurd wheeled vehicles).
+      // Dashed road markers for the F1 car.
       for (i = 0; i < 8; i++) {
         x = ((i / 8 + 1 - phase) % 1) * (box.w + 80) - 40;
         line(x, horizon + 9, x + 22, horizon + 9);

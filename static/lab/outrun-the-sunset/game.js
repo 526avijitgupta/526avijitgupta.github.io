@@ -20,13 +20,8 @@
   // Simple shapes, one per vehicle, all heading right.
   var ICONS = {
     walk: '<circle cx="13.5" cy="3.8" r="2"/><path d="M12.5 8.2 11 14.2l3 3.2 1 4.6M11 14.2 9.6 18 6.8 21.6M12.5 8.4 9.2 10.4 8.4 13.6M12.5 8.4l2.2 3.4 3.3 1.2"/>',
-    bike: '<circle cx="5.5" cy="16.5" r="4"/><circle cx="18.5" cy="16.5" r="4"/><path d="M5.5 16.5 9.5 9.5h6L12 16.5H5.5M12 16.5 8.8 7.5M7 7.5h3.5M18.5 16.5 14.5 6h2.8"/>',
-    car: '<path d="M4.6 16.5H3v-4.6l2.4-.6L8 7h7l3.6 4.4 2.9.9v4.2h-2M9.6 16.5h4.8M5.6 11.4h13"/><circle cx="7.1" cy="16.8" r="2.2"/><circle cx="16.9" cy="16.8" r="2.2"/>',
-    racecar: '<path d="M3 16h18M5 16v-5l4-1 2-3h4l2 3 3 1v5M9 10h6"/><circle cx="7" cy="17" r="2"/><circle cx="18" cy="17" r="2"/>',
-    train: '<rect x="5.5" y="2.5" width="13" height="16" rx="3.5"/><path d="M5.5 10.5h13M9 18.5 6.5 22M15 18.5l2.5 3.5M9 14.5h.1M15 14.5h.1"/>',
+    racecar: '<path class="solid" d="M1.5 6.5h4v2h-1l.8 4 3.7-.3 2-1 .8-3.2h1.4l.3 1.5 1.5.5.5 2 5.5 1.5 2 2v1h-1.5a3.7 3.7 0 0 0-7 0h-3.500a3.7 3.7 0 0 0-7 0H2v-3l2-.5-1.2-4.500H1.5z"/><circle class="solid" cx="6" cy="16.3" r="2.7"/><circle class="solid" cx="17" cy="16.3" r="2.7"/>',
     airliner: '<path class="solid" transform="rotate(90 12 12)" d="M12 1.5c.9 0 1.6 1 1.6 2.3V9l8.4 5v2.2l-8.4-2.6v5.2l2.6 2V22.5L12 21.4l-4.2 1.1v-1.7l2.6-2v-5.2L2 16.2V14l8.4-5V3.8c0-1.3.7-2.3 1.6-2.3z"/>',
-    trolley: '<path d="M2 3.5h3l2.6 11.5h10.6l2.6-8.5H5.7"/><circle cx="9" cy="19" r="1.7"/><circle cx="17" cy="19" r="1.7"/>',
-    chair: '<path d="M7 2.5C5.8 6 6 9.5 7.6 13H17M12 13v5M6.5 21.5 12 18l5.5 3.5M12 18v3.5"/>',
     cheetah: '<path class="solid" d="M6.500 11C9 9 13 10.500 15.500 9c1-1 1.500-2.500 2.700-2.200l.3-1.3 1.100 1.400c1.700.3 2.900 1.500 2.900 2.600 0 1-1.500 1.500-3 1.500-1.500.2-2 1.600-4 2.100-2.500.7-4.500-.4-6.500.5-1.700.800-3.300-.7-2.500-2.600z"/><path d="M7 11.500C4 11.500 2 9.800 2.200 6.500M8 12.500 5 15.200l-3 .3M9.500 13l-1.800 3.500-3 1.500M15 12l2.800 2.700 3.700.3M13.500 12.800l1.700 3.700 3.300 1.200"/>',
     concorde: '<path class="solid" transform="rotate(90 12 12)" d="M12 0l.9 4 .3 6c1.3 3.4 3.9 7 8.3 9.4v1l-8.3-.7-.3 2.5-.4 1.8h-1l-.4-1.8-.3-2.5-8.3.7v-1c4.4-2.4 7-6 8.3-9.4l.3-6z"/>'
   };
@@ -74,7 +69,7 @@
   }
 
   var here = saved() || home();
-  var tableVehicles = data.vehicles, compared = null, cardBlob = null;
+  var compared = null, cardBlob = null;
   var state = {
     mode: "intro",   // intro, ready, run, done, table, pole
     step: 0,
@@ -100,13 +95,10 @@
 
   function needed(lat) { return EQUATOR * Math.cos((lat === undefined ? state.lat : lat) * RAD); }
   function vehicle() { return vehicles[state.step]; }
-  // The six that count, or the bonus three.
-  function useVehicles(list) {
-    vehicles = list;
-    state.step = 0;
-    var steps = $("steps");
-    steps.textContent = "";
-    list.forEach(function () { steps.appendChild(document.createElement("span")); });
+  function byId(id) { return vehicles.filter(function (v) { return v.id === id; })[0]; }
+  // One progress mark for each run.
+  function buildSteps() {
+    vehicles.forEach(function () { $("steps").appendChild(document.createElement("span")); });
   }
   // The city being used, so a wrong guess can be seen and fixed.
   function placeLabel() { return here.name || "Near " + here.near; }
@@ -158,16 +150,15 @@
 
   /* ---- Guessing ---- */
 
-  function main() { return vehicles === data.vehicles; }
-  // The six that count ask for a guess before the run.
+  // Some runs ask for a guess first; the others are there to watch.
   function needsGuess() {
     var mode = state.mode;
-    if (!main() || !(mode === "intro" || mode === "ready" || mode === "done" && !lastRun())) return false;
-    return !(state.pick && state.pick.at === offered());
+    if (!(mode === "intro" || mode === "ready" || mode === "done" && !lastRun())) return false;
+    return !!vehicles[offered()].guess && !(state.pick && state.pick.at === offered());
   }
-  // Easy values to choose between, in minutes, each about three times the last.
+  // Easy values to choose between, in minutes, three to six times apart.
   var STEPS = [
-    [1 / 60, "1 sec"], [5 / 60, "5 sec"], [20 / 60, "20 sec"], [1, "1 min"], [3, "3 min"], [10, "10 min"],
+    [1 / 60, "1 sec"], [5 / 60, "5 sec"], [20 / 60, "20 sec"], [1, "1 min"], [5, "5 min"],
     [30, "30 min"], [120, "2 hours"], [480, "8 hours"], [1440, "24 hours"], [Infinity, "Never sets"]
   ];
   // The step closest to the real answer, by ratio.
@@ -183,7 +174,7 @@
   // leaves room for the others.
   function choicesFor(i) {
     if (state.choices[i]) return state.choices[i];
-    var total = until(data.vehicles[i], here.lat), extra = total === Infinity ? Infinity : total - LEAD;
+    var total = until(vehicles[i], here.lat), extra = total === Infinity ? Infinity : total - LEAD;
     var right = closest(extra), pool = STEPS.map(function (s, n) { return n; });
     // Nearly half way to a neighbour would be a coin toss: leave that one out.
     if (extra !== Infinity) {
@@ -202,13 +193,14 @@
     state.choices = {};
     state.answers = [];
   }
-  // How many guesses were right, or null if the six were not all guessed here.
+  function guesses() { return vehicles.filter(function (v) { return v.guess; }).length; }
+  // How many guesses were right, or null if they were not all made here.
   function called() {
     var made = state.answers.filter(function (a) { return a !== undefined; });
-    return made.length === data.vehicles.length ? made.filter(Boolean).length : null;
+    return made.length === guesses() ? made.filter(Boolean).length : null;
   }
   function feedback() {
-    if (!main() || !state.pick || state.pick.at !== state.step) return "";
+    if (!state.pick || state.pick.at !== state.step) return "";
     return state.pick.right ? " \u00b7 you called it" : " \u00b7 you guessed " + state.pick.label.toLowerCase();
   }
 
@@ -293,7 +285,7 @@
     var v = vehicle(), total = until(v, state.lat);
     if (now < state.hintUntil) return state.hint;
     if (state.mode === "intro") return "Can you move fast enough to stop the sun setting?";
-    if (state.mode === "ready") return vehicles === data.silly && state.step === 0 ? "Same sun, worse ideas." : "You have one hour. Head west.";
+    if (state.mode === "ready") return "You have one hour. Head west.";
     if (state.mode === "run") {
       if (!state.holding) return "Paused. The sun is enjoying the break.";
       if (state.turned) return "The sun is climbing in the west. Awkward.";
@@ -496,7 +488,7 @@
       shownIcon = v.id;
     }
     holdLabel();
-    var racing = guessing ? v : vehicle(), threshold = needed(), ratio = racing.kmh / threshold;
+    var racing = v, threshold = needed(), ratio = racing.kmh / threshold;
     set($("race-vehicle"), racing.label);
     set($("your-speed"), (racing.source ? "" : "≈") + number(racing.kmh) + " km/h");
     linkSpeed($("your-speed"), racing);
@@ -504,17 +496,16 @@
     $("race-fill").style.width = Math.min(100, ratio * 100) + "%";
     $("race-fill").classList.toggle("winning", ratio >= 1);
     $("speed-race").setAttribute("aria-label", racing.label + ": " + number(racing.kmh) + " kilometres per hour. Speed needed: " + number(threshold) + " kilometres per hour.");
-    var round = (vehicles === data.silly ? "Questionable alternatives \u00b7 " : "") +
-      (state.mode === "done" ? "Finished " : "Round ") + (state.step + 1) + " of " + vehicles.length;
+    var round = (state.mode === "done" ? "Finished " : "Round ") + (state.step + 1) + " of " + vehicles.length;
     if (guessing) {
-      var name = v.id === "concorde" ? v.kept : v.kept.toLowerCase();
-      round = (state.mode === "done" ? "Next" : "Guess") + ": about how much daylight from " + name + "?";
-    } else if (main() && state.mode !== "done" && state.pick && state.pick.at === state.step) {
+      round = (state.mode === "done" ? "Next" : "Guess") + ": about how much daylight from " + v.ask + "?";
+    } else if (state.mode === "done" && at !== state.step) {
+      round = v.upNext;
+    } else if (state.mode !== "done" && state.pick && state.pick.at === state.step) {
       round += " \u00b7 your guess: " + state.pick.label.toLowerCase();
     }
     set($("round-label"), round);
     $("round-label").classList.toggle("question", guessing);
-    set($("next"), vehicles === data.silly ? "See bonus results" : "See the scoreboard");
   }
   // A source opens in a new tab, so the game is not lost.
   function linkSpeed(link, v) {
@@ -579,7 +570,7 @@
     var won = until(vehicle(), state.lat) === Infinity;
     if (!reduced.matches && navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate(won ? [30, 60, 30, 60, 90] : 25);
     if (won && !reduced.matches) state.roseAt = performance.now();
-    if (main() && state.pick && state.pick.at === state.step) state.answers[state.step] = state.pick.right;
+    if (state.pick && state.pick.at === state.step) state.answers[state.step] = state.pick.right;
     state.hintUntil = 0;
     $("hold").classList.remove("held");
     $("hold").setAttribute("aria-pressed", "false");
@@ -601,14 +592,12 @@
     if (total - LEAD >= 1440) return "24h+ extra";
     return "+" + gained(total);
   }
-  function showTable(list) {
+  function showTable() {
     fade();
-    tableVehicles = list || tableVehicles;
-    useVehicles(tableVehicles);
     state.lat = here.lat;
     state.step = vehicles.length - 1;
     state.roseAt = 0;
-    var bonus = vehicles === data.silly, rows = $("rows"), won = 0;
+    var rows = $("rows"), won = 0;
     rows.textContent = "";
     // Bars are to scale with each other. "Never sets" fills the line, so the
     // longest finite bar stops short of it.
@@ -635,20 +624,15 @@
       bar.appendChild(fill); line.appendChild(name); line.appendChild(value); line.appendChild(bar);
       rows.appendChild(line);
     });
-    var right = bonus ? null : called();
-    set($("score"), bonus ? "Bonus round" : right === null ? "Sun " + (vehicles.length - won) + ", you " + won : right + " of " + vehicles.length);
-    set($("score-caption"), bonus ? "Questionable alternatives" : right === null ? "You vs. the Sun" : "guesses right");
+    var right = called();
+    set($("score"), right === null ? "Sun " + (vehicles.length - won) + ", you " + won : right + " of " + guesses());
+    set($("score-caption"), right === null ? "You vs. the Sun" : "guesses right");
     set($("table-title"), placeLabel() + " · extra daylight vs. standing still");
-    set($("result-takeaway"), bonus ? "The laws of physics were not impressed." :
-      (won ? (won === 1 ? "One way to cancel sunset. It only took Concorde." : won + " vehicles can cancel sunset here.") : "The sun wins every round."));
-    $("city-challenge").hidden = bonus;
-    $("why").hidden = bonus;
-    set($("to-silly"), bonus ? "Main scoreboard" : "Bonus: trolleys and cheetahs");
-    $("to-pole").hidden = bonus;
+    set($("result-takeaway"), won ? (won === 1 ? "One way to cancel sunset. It only took Concorde." : won + " vehicles can cancel sunset here.") : "The sun wins every round.");
     $("more").open = false;
     // Start on a city where the answer is different from here.
-    if (!bonus) selectComparison(data.challenges.filter(function (c) {
-      return c.lat > here.lat + 1 && wins(data.vehicles[4], c.lat);
+    selectComparison(data.challenges.filter(function (c) {
+      return c.lat > here.lat + 1 && wins(byId("airliner"), c.lat);
     })[0] || data.challenges[data.challenges.length - 1]);
     prepareCard();
     $("live").textContent = $("score").textContent + ". " + $("table-title").textContent;
@@ -659,7 +643,7 @@
 
   function showPole() {
     fade();
-    useVehicles(data.vehicles); // walking
+    state.step = 0; // walking
     state.lat = here.lat;
     enter("pole");
     place();
@@ -810,9 +794,8 @@
     $("rail").classList.toggle("south", here.south);
     showPlace();
     if (state.mode === "table") {
-      showTable(tableVehicles);
+      showTable();
     } else {
-      useVehicles(data.vehicles);
       state.step = 0;
       enter("ready");
       set($("status"), status(performance.now()));
@@ -824,7 +807,7 @@
 
   function selectComparison(city) {
     compared = city;
-    var speed = needed(Math.abs(city.lat)), t = until(data.vehicles[4], Math.abs(city.lat));
+    var speed = needed(Math.abs(city.lat)), t = until(byId("airliner"), Math.abs(city.lat));
     Array.prototype.forEach.call($("compare-cities").children, function (button) {
       button.setAttribute("aria-pressed", String(button.dataset.city === city.name));
     });
@@ -868,11 +851,11 @@
     else copy();
   }
   function tableText() {
-    var list = tableVehicles, won = list.filter(function (v) { return wins(v, here.lat); }).length;
-    var best = list[list.length - 1], t = until(best, here.lat);
-    var right = list === data.vehicles ? called() : null;
+    var won = vehicles.filter(function (v) { return wins(v, here.lat); }).length;
+    var best = vehicles[vehicles.length - 1], t = until(best, here.lat);
+    var right = called();
     return "Outrun the Sunset · " + placeLabel() + ". " +
-      (right === null ? "Sun " + (list.length - won) + " – me " + won : "I guessed " + right + " of " + list.length + " right") +
+      (right === null ? "Sun " + (vehicles.length - won) + " – me " + won : "I guessed " + right + " of " + guesses() + " right") +
       ". " + best.label + ": " + extraLabel(t) + ". Can you beat the sun in your city?";
   }
 
@@ -901,10 +884,10 @@
     }
     line("OUTRUN THE SUNSET", 70, 32, "#ffffff");
     line(placeLabel(), 119, 36);
-    var list = tableVehicles, won = list.filter(function (v) { return wins(v, here.lat); }).length;
-    var best = list[list.length - 1];
-    var right = list === data.vehicles ? called() : null;
-    line(right === null ? "Sun " + (list.length - won) + " — Me " + won : "I guessed " + right + " of " + list.length, 350, 78);
+    var won = vehicles.filter(function (v) { return wins(v, here.lat); }).length;
+    var best = vehicles[vehicles.length - 1];
+    var right = called();
+    line(right === null ? "Sun " + (vehicles.length - won) + " — Me " + won : "I guessed " + right + " of " + guesses(), 350, 78);
     line(best.label + " · " + extraLabel(until(best, here.lat)), 435, 47, sun);
     line("Can you beat the sun in your city?", 535, 38);
     line("Simplified equinox model", 585, 25, "#ffffff", "400");
@@ -944,13 +927,14 @@
   }
 
   function build() {
-    useVehicles(data.vehicles);
+    buildSteps();
     buildChoices();
     showPlace();
     $("rail").classList.toggle("south", here.south);
     item("Earth\u2019s size and spin: ", [[data.earth.source, "NASA"]]);
-    item("Jet and Concorde speeds: ", [[data.vehicles[4].source, "Cruise speeds"], [data.vehicles[5].source, "Flightradar24"]]);
-    item("Cheetah: ", [[data.silly[2].source, "wild cheetahs, Nature 2013"]]);
+    item("Jet and Concorde speeds: ", [[byId("airliner").source, "Cruise speeds"], [byId("concorde").source, "Flightradar24"]]);
+    item("F1 car: ", [[byId("racecar").source, "about 350 km/h with low-drag wings"]]);
+    item("Cheetah: ", [[byId("cheetah").source, "wild cheetahs, Nature 2013"]]);
     item("Other speeds are our guesses.");
     item("Places: ", [[data.citiesSource, "GeoNames (CC BY 4.0)"], [data.latitudeSource, "IANA"], [data.tromsoSource, "Tromsø"]]);
     item("Simplified: sped-up time, an equinox, due west, no oceans, and nobody gets tired.");
@@ -996,7 +980,7 @@
       var box = $("track").getBoundingClientRect();
       travel(latitudeAt(Math.max(0, Math.min(1, (box.bottom - event.clientY) / box.height))));
     }
-    // In the bonus, drag the rail or the sky itself.
+    // At the pole, drag the rail or the sky itself.
     [$("track"), $("skyspace")].forEach(function (el) {
       el.addEventListener("pointerdown", function (event) {
         if (state.mode !== "pole" || rail !== null) return;
@@ -1023,7 +1007,7 @@
       keepSpace(button);
     });
     $("next").addEventListener("click", function () {
-      if (performance.now() >= strayUntil) showTable(vehicles);
+      if (performance.now() >= strayUntil) showTable();
     });
     $("tap-play").addEventListener("click", function () {
       if (performance.now() < strayUntil) return;
@@ -1042,27 +1026,17 @@
       share(this, "Outrun the Sunset: " + number((90 - state.lat) * KM_PER_DEGREE) + " km from the pole, you can walk and the sun never sets.");
     });
     $("to-pole").addEventListener("click", showPole);
-    $("to-table").addEventListener("click", function () { showTable(data.vehicles); });
-    $("to-silly").addEventListener("click", function () {
-      if (tableVehicles === data.silly) { showTable(data.vehicles); return; }
-      fade();
-      useVehicles(data.silly);
-      state.t = 0;
-      state.roseAt = 0;
-      enter("ready");
-      set($("status"), status(performance.now()));
-      announce();
-    });
+    $("to-table").addEventListener("click", function () { showTable(); });
     $("again").addEventListener("click", function () {
       fade();
-      if (tableVehicles === data.vehicles) resetGuesses();
-      useVehicles(tableVehicles);
+      resetGuesses();
+      state.step = 0;
       state.t = 0;
       enter("ready");
       set($("status"), status(performance.now()));
       announce();
     });
-    ["next", "share", "share-pole", "to-pole", "to-silly", "to-table", "again", "place"].forEach(function (id) { keepSpace($(id)); });
+    ["next", "share", "share-pole", "to-pole", "to-table", "again", "place"].forEach(function (id) { keepSpace($(id)); });
 
     $("place").addEventListener("click", openFinder);
     $("finder-close").addEventListener("click", function () { $("finder").close(); });
@@ -1089,7 +1063,7 @@
         event.preventDefault();
         if (event.repeat) return;
         state.spaced = true;
-        if (lastRun()) showTable(vehicles); else if (!state.auto) setHolding(true);
+        if (lastRun()) showTable(); else if (!state.auto) setHolding(true);
       } else if (state.mode === "pole" && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
         event.preventDefault();
         travel(latitudeAt(Math.max(0, Math.min(1, railAt(state.lat) + (event.key === "ArrowUp" ? 0.02 : -0.02)))));

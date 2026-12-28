@@ -280,4 +280,3 @@ header h1 { min-width: 0; white-space: normal; }
 @media (max-height: 480px) {
   #guess button { min-height: 44px; }
 }
-#to-silly { margin: 0 0 0.75rem; }
