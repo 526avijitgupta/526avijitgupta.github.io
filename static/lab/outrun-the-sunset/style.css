@@ -247,4 +247,5 @@ header h1 { min-width: 0; white-space: normal; }
   #result-takeaway { margin-bottom: 0.5rem; font-size: 0.875rem; }
   .scale-note { margin-bottom: 0.4rem; }
 }
-#control-hints #skip { margin-left: 1rem; }
+#control-hints #tap-play + #skip { margin-left: 1rem; }
+#control-hints #tap-play[hidden] + #skip { margin-left: 0; }
