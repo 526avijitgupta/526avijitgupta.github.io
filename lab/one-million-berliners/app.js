@@ -1,10 +1,18 @@
-import {COUNTS,ENGINES,messages,makeInput,VERSION,SEED} from "./data.js?v=1";
-import {makeEngine} from "./engine.js?v=1";
-import {createRenderer} from "./renderer.js?v=1";
+import {COUNTS,ENGINES,messages,makeInput,VERSION,SEED} from "./data.js?v=2";
+import {makeEngine} from "./engine.js?v=2";
+import {createRenderer} from "./renderer.js?v=2";
 
 const $=id=>document.getElementById(id);
 const fmt=new Intl.NumberFormat("en-US");
 const ms=n=>n<.1?n.toFixed(3):n<10?n.toFixed(2):n.toFixed(1);
+const choices=$("engine-choices");
+for(const info of ENGINES){
+  const label=document.createElement("label"),input=document.createElement("input"),card=document.createElement("span");
+  input.type="radio";input.name="engine";input.value=info.id;input.checked=info.id==="js";
+  const name=document.createElement("strong"),target=document.createElement("small");
+  name.textContent=info.name;target.textContent=info.target;
+  card.append(name,target);label.append(input,card);choices.append(label);
+}
 const radio=[...document.querySelectorAll('input[name="engine"]')];
 const reduced=matchMedia("(prefers-reduced-motion: reduce)");
 let selected="js",index=0,count=COUNTS[0],engine=null,engineCount=0,engineId=null;
@@ -36,10 +44,11 @@ function setPausedLabel(){
   $("pause").setAttribute("aria-label",paused?"Resume simulation":"Pause simulation");
   $("pause-label").textContent=paused?"Play":"Pause";
   $("pause-symbol").setAttribute("d",paused?"M7 4l9 6-9 6z":"M7 5v10M13 5v10");
-  $("live-label").textContent=racing?"Benchmark running":loading?"Preparing":!renderer.available?"Map only":paused?"Paused":visible?"Live simulation":"Off-screen";
+  document.querySelector(".map-note").textContent=renderer.mode==="sampled"?"Sampled display · full simulation":"Schematic Berlin";
+  $("live-label").textContent=racing?"Benchmark running":loading?"Preparing":!renderer.available?"Map only":paused?"Paused":visible?(renderer.mode==="sampled"?"Live · sampled":"Live simulation"):"Off-screen";
 }
-const renderer=createRenderer($("map"),$("particles"),()=>{
-  stopFrames();paused=true;setPausedLabel();say(notice,"Graphics stopped. You can still race the code; reload to restore the map.");
+const renderer=createRenderer($("map"),$("particles"),$("markers"),()=>{
+  setPausedLabel();say(notice,"Graphics simplified to keep the animation moving. Every commuter is still simulated.");
   syncControls();
 });
 
@@ -89,6 +98,7 @@ function animate(now){
   }
   slowFrames=elapsed>250?slowFrames+1:Math.max(0,slowFrames-1);
   if(slowFrames>=3){
+    if(renderer.degrade()){slowFrames=0;frameId=requestAnimationFrame(animate);return;}
     paused=true;stopFrames();say(notice,"This population is too slow for smooth animation on your device. Try fewer commuters, or run the render-free race.");syncControls();return;
   }
   frameId=requestAnimationFrame(animate);
@@ -109,7 +119,11 @@ async function switchEngine(){
     next.step();
     if(token!==serial){next.dispose();return;}
     engine?.dispose();engine=next;engineCount=n;engineId=id;next=null;
-    if(renderer.available){draw();say(notice,versionWarning);versionWarning="";}
+    if(renderer.available){
+      draw();
+      say(notice,versionWarning||(renderer.mode==="sampled"?"Your browser is using a lighter map display; every commuter is still simulated.":""));
+      versionWarning="";
+    }
     else say(notice,"Live graphics aren't available here. The language race still works without WebGL.");
   }catch(error){
     next?.dispose();
@@ -177,8 +191,8 @@ function startRace(){
   $("running").hidden=false;$("race-status").textContent="Preparing the race…";
   $("progress").removeAttribute("value");$("progress-value").textContent="";
   try{
-    worker=new Worker(new URL("./race.js?v=1",import.meta.url),{type:"module"});
-    workerTimer=setTimeout(()=>finishRace("Race timed out. Try fewer commuters."),30000);
+    worker=new Worker(new URL("./race.js?v=2",import.meta.url),{type:"module"});
+    workerTimer=setTimeout(()=>finishRace("Race timed out. Try fewer commuters."),50000);
     worker.onmessage=({data})=>{
       if(!racing)return;
       if(data.type==="progress"){
@@ -222,7 +236,7 @@ function showResult(data){
     const target=document.createElement("small");target.textContent=row.target;name.append(target);
     const time=document.createElement("div");time.className="result-time";
     const link=document.createElement("a");link.href="#method";link.textContent=ms(row.median)+" ms";time.append(link);
-    const range=document.createElement("small");range.textContent=ms(row.q1)+"–"+ms(row.q3)+" ms";time.append(range);
+    const range=document.createElement("small");range.textContent=ms(row.q1)+"–"+ms(row.q3)+" ms"+(row.unreliable?" · variable":"");time.append(range);
     const track=document.createElement("div");track.className="result-bar";track.setAttribute("aria-hidden","true");
     const fill=document.createElement("span");fill.style.width=Math.max(0,100*row.median/max)+"%";track.append(fill);
     li.append(name,time,track);rows.append(li);
@@ -231,7 +245,7 @@ function showResult(data){
     const li=document.createElement("li");li.className="result-foot";
     li.textContent=data.unavailable.map(r=>r.name+": unavailable ("+r.reason+")").join(". ");rows.append(li);
   }
-  $("result-foot").textContent="Shorter bars mean faster updates. Range = middle half of trials. "+fmt.format(data.ticks)+" ticks per trial; six trials per implementation. Browser-only, not a universal language ranking.";
+  $("result-foot").textContent="Shorter bars mean faster updates. Range = middle half of trials. "+fmt.format(data.ticks)+" ticks per trial; "+data.rounds+" trials per implementation. Browser-only, not a universal language ranking.";
   $("results").hidden=false;
   $("result-title").focus({preventScroll:true});
   $("results").scrollIntoView({block:"start",behavior:reduced.matches?"auto":"smooth"});
@@ -268,14 +282,15 @@ document.addEventListener("click",event=>{if(event.target.closest('a[href="#meth
 
 updateCount();renderer.resize();syncControls();
 switchEngine();
-fetch(new URL("./builds.json?v=1",import.meta.url)).then(r=>r.ok?r.json():null).then(builds=>{
+fetch(new URL("./builds.json?v=2",import.meta.url)).then(r=>r.ok?r.json():null).then(builds=>{
   if(!builds)return;
   buildInfo=builds.engines;
   const ul=$("builds");ul.replaceChildren();
   for(const entry of builds.engines){
     const li=document.createElement("li");
     const strong=document.createElement("strong");strong.textContent=entry.name;
-    li.append(strong,document.createTextNode(" "+entry.compiler+" · "+fmt.format(entry.raw)+" B raw / "+fmt.format(entry.gzip)+" B gzip. "+entry.flags));
+    const adapter=entry.adapterRaw?" + "+fmt.format(entry.adapterRaw)+" B local WASI host ("+fmt.format(entry.adapterGzip)+" B gzip)":"";
+    li.append(strong,document.createTextNode(" "+entry.compiler+" · "+fmt.format(entry.raw)+" B raw / "+fmt.format(entry.gzip)+" B gzip"+adapter+". "+entry.flags));
     ul.append(li);
   }
 }).catch(()=>{});

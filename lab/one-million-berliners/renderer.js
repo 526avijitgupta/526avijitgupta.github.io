@@ -1,4 +1,4 @@
-import {paths,riverPath,districts} from "./data.js?v=1";
+import {paths,riverPath,districts} from "./data.js?v=2";
 
 const VERTEX=`#version 300 es
 in vec2 a_position;
@@ -19,15 +19,16 @@ void main(){
   color=vec4(u_color,a*u_alpha);
 }`;
 
-export function createRenderer(map,canvas,onLost){
+export function createRenderer(map,canvas,markers,onModeChange){
   const ctx=map.getContext("2d");
+  const markerCtx=markers.getContext("2d");
   let gl,program,buffer,attribute,sizeUniform,colorUniform,alphaUniform,capacity=0;
-  let w=1,h=1,dpr=1,available=false;
+  let w=1,h=1,dpr=1,full=false;
   const css=getComputedStyle(document.documentElement);
   const cssValue=name=>css.getPropertyValue(name).trim();
   const themes={
     map:cssValue("--map"), route:cssValue("--route"), river:cssValue("--river"),
-    place:cssValue("--map-label"), dot:cssValue("--commuter"),
+    place:cssValue("--map-label"), dot:cssValue("--commuter"), head:cssValue("--commuter-head"), rim:cssValue("--commuter-rim"),
   };
   function shader(type,source){
     const sh=gl.createShader(type);gl.shaderSource(sh,source);gl.compileShader(sh);
@@ -50,9 +51,9 @@ export function createRenderer(map,canvas,onLost){
       gl.clearColor(0,0,0,0);
       const rgb=themes.dot.match(/\w\w/g).slice(-3).map(v=>parseInt(v,16)/255);
       gl.uniform3f(colorUniform,...rgb);
-      available=true;
+      full=true;
     }
-  }catch(_){available=false;}
+  }catch(_){full=false;}
   function line(points){
     ctx.beginPath();
     for(let i=0;i<points.length;i++){
@@ -82,23 +83,55 @@ export function createRenderer(map,canvas,onLost){
   function resize(){
     const rect=map.getBoundingClientRect();w=Math.max(1,rect.width);h=Math.max(1,rect.height);
     dpr=Math.min(window.devicePixelRatio||1,2);
-    for(const c of [map,canvas]){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);}
-    if(available)gl.viewport(0,0,canvas.width,canvas.height);
+    for(const c of [map,canvas,markers]){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);}
+    if(full)gl.viewport(0,0,canvas.width,canvas.height);
     drawMap();
   }
-  function draw(positions,count){
-    if(!available)return;
-    gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
-    if(capacity!==positions.byteLength){capacity=positions.byteLength;gl.bufferData(gl.ARRAY_BUFFER,capacity,gl.DYNAMIC_DRAW);}
-    gl.bufferSubData(gl.ARRAY_BUFFER,0,positions);
-    // Pixels and opacity adapt to population to preserve a readable density map.
-    // Every commuter is drawn, including at the largest population.
-    const size=count<=25000?1.8:count<=100000?1.4:1.1;
-    const alpha=Math.max(.035,Math.min(.86,0.8*Math.sqrt(10000/count)));
-    gl.uniform1f(sizeUniform,size*dpr);gl.uniform1f(alphaUniform,alpha);
-    gl.drawArrays(gl.POINTS,0,count);
+  // The density layer alone looks almost stationary at phone scale: thousands
+  // of commuters overlap. Draw a stable, evenly-spaced sample of actual moving
+  // commuters as larger heads, not a separate invented animation. In fallback
+  // mode, draw a larger representative sample while still simulating ALL agents.
+  function drawMarkers(positions,count){
+    if(!markerCtx)return;
+    const c=markerCtx;
+    c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);
+    const sample=Math.min(count,full?96:900);
+    if(!full){
+      c.globalAlpha=.6;c.fillStyle=themes.dot;c.beginPath();
+      for(let j=0;j<sample;j++){
+        const i=Math.floor(j*count/sample)*2;
+        const x=positions[i]/16384*w,y=positions[i+1]/16384*h;
+        c.moveTo(x+1.25,y);c.arc(x,y,1.25,0,2*Math.PI);
+      }
+      c.fill();c.globalAlpha=1;
+    }
+    const heads=Math.min(count,full?96:72), radius=w<480?2.8:3.3;
+    c.beginPath();
+    for(let j=0;j<heads;j++){
+      const i=Math.floor(j*count/heads)*2;
+      const x=positions[i]/16384*w,y=positions[i+1]/16384*h;
+      c.moveTo(x+radius,y);c.arc(x,y,radius,0,2*Math.PI);
+    }
+    c.fillStyle=themes.head;c.fill();c.strokeStyle=themes.rim;c.lineWidth=1.1;c.stroke();
   }
-  canvas.addEventListener("webglcontextlost",event=>{event.preventDefault();available=false;onLost();});
-  return {resize,draw,get available(){return available;}};
+  function degrade(){
+    if(!full)return false;
+    full=false;canvas.hidden=true;onModeChange?.();return true;
+  }
+  function draw(positions,count){
+    if(full){
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+      if(capacity!==positions.byteLength){capacity=positions.byteLength;gl.bufferData(gl.ARRAY_BUFFER,capacity,gl.DYNAMIC_DRAW);}
+      gl.bufferSubData(gl.ARRAY_BUFFER,0,positions);
+      const size=count<=25000?1.8:count<=100000?1.4:1.1;
+      const alpha=Math.max(.035,Math.min(.86,0.8*Math.sqrt(10000/count)));
+      gl.uniform1f(sizeUniform,size*dpr);gl.uniform1f(alphaUniform,alpha);
+      gl.drawArrays(gl.POINTS,0,count);
+    }
+    drawMarkers(positions,count);
+  }
+  if(!full)canvas.hidden=true;
+  canvas.addEventListener("webglcontextlost",event=>{event.preventDefault();degrade();});
+  return {resize,draw,degrade,get mode(){return full?"full":markerCtx?"sampled":"unavailable";},get available(){return full||!!markerCtx;}};
 }
