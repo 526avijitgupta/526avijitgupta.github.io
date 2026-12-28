@@ -185,13 +185,11 @@ main#content .list-title { text-align: left; }
   text-decoration: none;
   overflow-wrap: anywhere;
 }
-.experiment-card,
-.experiment-card h2 { transition: color 0.2s ease, border-color 0.2s ease; }
+.experiment-card { transition: border-color 0.2s ease; }
 .experiment-card:hover {
   color: inherit;
   border-color: var(--accent-color);
 }
-.experiment-card:hover h2 { color: var(--accent-color); }
 .experiment-card:focus-visible {
   outline: 2px solid var(--accent-color);
   outline-offset: 3px;

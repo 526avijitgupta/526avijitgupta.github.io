@@ -57,7 +57,7 @@ main#content { margin-top: clamp(5.5rem, 9vw, 7rem); }
 }
 
 /* Highlights: one card per article, project and experiment. Each card is a
-   single link, so its border, title and lift animate together. */
+   single link; on hover only its border changes. */
 .home-highlights {
   display: grid;
   gap: 0.6rem;
@@ -76,12 +76,11 @@ main#content { margin-top: clamp(5.5rem, 9vw, 7rem); }
   border-radius: 0.4rem;
   text-decoration: none;
   overflow-wrap: anywhere;
-  transition: border-color 0.2s ease, transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: border-color 0.2s ease;
 }
 .home-card:hover {
   color: inherit;
   border-color: var(--accent-color);
-  transform: translateY(-2px);
 }
 .home-card:focus-visible {
   outline: 2px solid currentColor;
@@ -101,12 +100,6 @@ main#content { margin-top: clamp(5.5rem, 9vw, 7rem); }
   margin: 0.3rem 0 0;
   font-size: 0.95rem;
   line-height: 1.35;
-  transition: color 0.2s ease;
-}
-/* Mixing with the text colour keeps the title readable in light and dark. */
-.home-card:hover h3,
-.home-card:focus-visible h3 {
-  color: color-mix(in srgb, var(--accent-color) 80%, currentColor);
 }
 .home-card p {
   text-wrap: pretty;
@@ -116,7 +109,5 @@ main#content { margin-top: clamp(5.5rem, 9vw, 7rem); }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .home-card,
-  .home-card h3 { transition: none; }
-  .home-card:hover { transform: none; }
+  .home-card { transition: none; }
 }
