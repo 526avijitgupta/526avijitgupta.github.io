@@ -24,8 +24,9 @@ function step(
 }
 
 function main(): void {
-  const [fixture, output, warmupText, ticksText] = process.argv.slice(2);
+  const [fixture, output, warmupText, ticksText, warmupMsText = "0"] = process.argv.slice(2);
   const warmup = Number(warmupText), ticks = Number(ticksText);
+  const warmupNs = BigInt(warmupMsText) * 1000000n;
 
   const file: Uint8Array = fs.readFileSync(fixture);
   const data = new Uint8Array(file).buffer; // an aligned copy
@@ -37,7 +38,10 @@ function main(): void {
 
   const phase = initial.slice();
   const positions = new Float32Array(2 * count);
-  for (let t = 0; t < warmup; t++) step(route, phase, speed, table, positions);
+  const warmupStart = process.hrtime.bigint();
+  for (let t = 0; t < warmup || process.hrtime.bigint() - warmupStart < warmupNs; t++) {
+    step(route, phase, speed, table, positions);
+  }
   phase.set(initial);
   positions.fill(0);
 

@@ -31,11 +31,12 @@ public final class Bench {
     }
 
     public static void main(String[] args) throws IOException {
-        if (args.length != 4) {
-            throw new IllegalArgumentException("usage: <fixture> <output> <warmup_ticks> <ticks>");
+        if (args.length != 4 && args.length != 5) {
+            throw new IllegalArgumentException("usage: <fixture> <output> <warmup_ticks> <ticks> [jit_warmup_ms]");
         }
         long warmup = Long.parseLong(args[2]);
         long ticks = Long.parseLong(args[3]);
+        long warmupNanos = args.length == 5 ? Math.multiplyExact(Long.parseLong(args[4]), 1_000_000L) : 0L;
 
         IntBuffer words = ByteBuffer.wrap(Files.readAllBytes(Path.of(args[0])))
                 .order(ByteOrder.LITTLE_ENDIAN).asIntBuffer();
@@ -48,7 +49,8 @@ public final class Bench {
 
         int[] phase = initial.clone();
         float[] positions = new float[2 * count];
-        for (long t = 0; t < warmup; t++) {
+        long warmupStart = System.nanoTime();
+        for (long t = 0; t < warmup || System.nanoTime() - warmupStart < warmupNanos; t++) {
             step(route, phase, speed, table, positions);
         }
         System.arraycopy(initial, 0, phase, 0, count);
