@@ -126,7 +126,7 @@ window.OTSSky = function (canvas) {
   }
 
   // How far down its 24-unit picture each vehicle touches the ground.
-  var FEET = { racecar: 19, cheetah: 17 };
+  var FEET = { racecar: 19 };
 
   // The vehicle itself. The sun goes down at the middle of the screen: a slower
   // vehicle stops short of that spot, nearer the faster it is, and a vehicle that
@@ -135,7 +135,7 @@ window.OTSSky = function (canvas) {
     var it = scene.traveller;
     if (!it) return;
     var plane = it.id === "airliner" || it.id === "concorde";
-    var size = 56, horizon = box.horizon, spot = box.w / 2;
+    var size = it.id === "cheetah" ? 88 : 56, horizon = box.horizon, spot = box.w / 2;
     var sunStart = place(it.from, scene.lat, false, scene.top).x;
     var start = Math.max(size / 2 + 4, Math.min(sunStart - size / 2, spot - size - 80));
     var end = it.won ? Math.min(box.w - size / 2 - 4, spot + Math.max(100, box.w * 0.2)) :
@@ -172,6 +172,10 @@ window.OTSSky = function (canvas) {
       line(x, foot - 30, x - stride * 0.7, foot - 22);
       line(x, foot - 18, x - stride, foot);
       line(x, foot - 18, x + stride, foot);
+    } else if (it.id === "cheetah") {
+      // A two-step gallop while it runs, stretched out when it stands.
+      var pose = it.moving && Math.floor(it.t * 6) % 2 ? it.stride : it.image;
+      if (pose.complete && pose.naturalWidth) ctx.drawImage(pose, x - size / 2, horizon - size * 29 / 64, size, size / 2);
     } else if (it.image.complete && it.image.naturalWidth) {
       ctx.drawImage(it.image, x - size / 2, horizon - size * (FEET[it.id] || 21) / 24, size, size);
     }

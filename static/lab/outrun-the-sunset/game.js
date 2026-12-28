@@ -22,7 +22,9 @@
     walk: '<circle cx="13.5" cy="3.8" r="2"/><path d="M12.5 8.2 11 14.2l3 3.2 1 4.6M11 14.2 9.6 18 6.8 21.6M12.5 8.4 9.2 10.4 8.4 13.6M12.5 8.4l2.2 3.4 3.3 1.2"/>',
     racecar: '<path class="solid" d="M1.5 6.5h4v2h-1l.8 4 3.7-.3 2-1 .8-3.2h1.4l.3 1.5 1.5.5.5 2 5.5 1.5 2 2v1h-1.5a3.7 3.7 0 0 0-7 0h-3.500a3.7 3.7 0 0 0-7 0H2v-3l2-.5-1.2-4.500H1.5z"/><circle class="solid" cx="6" cy="16.3" r="2.7"/><circle class="solid" cx="17" cy="16.3" r="2.7"/>',
     airliner: '<path class="solid" transform="rotate(90 12 12)" d="M12 1.5c.9 0 1.6 1 1.6 2.3V9l8.4 5v2.2l-8.4-2.6v5.2l2.6 2V22.5L12 21.4l-4.2 1.1v-1.7l2.6-2v-5.2L2 16.2V14l8.4-5V3.8c0-1.3.7-2.3 1.6-2.3z"/>',
-    cheetah: '<path class="solid" d="M6.500 11C9 9 13 10.500 15.500 9c1-1 1.500-2.500 2.700-2.200l.3-1.3 1.100 1.400c1.700.3 2.900 1.500 2.900 2.600 0 1-1.500 1.500-3 1.500-1.500.2-2 1.600-4 2.100-2.500.7-4.500-.4-6.500.5-1.700.800-3.300-.7-2.500-2.600z"/><path d="M7 11.500C4 11.500 2 9.800 2.200 6.500M8 12.500 5 15.200l-3 .3M9.500 13l-1.800 3.500-3 1.500M15 12l2.800 2.700 3.700.3M13.500 12.800l1.700 3.700 3.300 1.200"/>',
+    cheetah: '<path d="M16.5 13.5C11 13.5 8 17 2.5 12.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 15.5C20 19.5 17 22 13.5 27L11 28" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M42 16.5C44 20.5 47 23.500 51 27L53.500 27.500" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path fill="currentColor" d="M15 13.500C17 10 23 10 28 11.500C33 12.800 38 9.800 43 10.500C46 10.500 47 8.500 49.500 7.800L50.500 5.800L52.300 7.300C55.500 7.300 59 9 59 11C59 12.800 56.500 13.200 54.500 13C51.500 12.800 50 14.500 48 16.800C45.500 20 41 20 37 18C32 15.500 28 15.500 24.500 17.500C20 19.500 15 17.500 15 13.500Z"/><path d="M19 15C15.500 17.500 13 21 8 22L4 24.500" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M44 15.500C48 18.500 52 20.500 57 21.500L61 23.500" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="21" cy="13" r="0.9" fill="#000" fill-opacity=".45"/><circle cx="25" cy="14.5" r="0.8" fill="#000" fill-opacity=".45"/><circle cx="27.5" cy="12.8" r="0.7" fill="#000" fill-opacity=".45"/><circle cx="31" cy="14" r="0.9" fill="#000" fill-opacity=".45"/><circle cx="35" cy="13" r="0.8" fill="#000" fill-opacity=".45"/><circle cx="34" cy="16" r="0.7" fill="#000" fill-opacity=".45"/><circle cx="39" cy="12.6" r="0.8" fill="#000" fill-opacity=".45"/><circle cx="40" cy="16" r="0.9" fill="#000" fill-opacity=".45"/><circle cx="44" cy="13" r="0.8" fill="#000" fill-opacity=".45"/><circle cx="19" cy="15.5" r="0.7" fill="#000" fill-opacity=".45"/><circle cx="46" cy="15.5" r="0.7" fill="#000" fill-opacity=".45"/>',
+    // The other half of the cheetah's stride: legs gathered under the body.
+    'cheetah-gather': '<path d="M20.500 14C14 10.500 10 14 4.500 10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 17.500C24.500 22 28 25 32 28L35 28.500" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M45 17C45.500 21.500 43.500 25 40 28L37.500 28.500" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path fill="currentColor" d="M19 15C19 10 27 6.500 33.500 8.500C37.500 10 41 11.500 44 11C46 10.500 47 9 49.500 8.500L50.500 6.500L52.300 8C55.500 8 58.500 9.800 58.500 11.800C58.500 13.600 56 14 54 13.800C51 13.800 49.500 15.500 47 18C44 21 39 20 35 16.500C32 14.500 30 16 28 18.800C24.500 22 19 20 19 15Z"/><path d="M23 16C27 20 33 20 37.500 24L41.500 24.500" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M43 16C42.500 21 38 23.500 33.500 22.500L30.500 23.500" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="23" cy="14" r="0.9" fill="#000" fill-opacity=".45"/><circle cx="26.5" cy="11.8" r="0.8" fill="#000" fill-opacity=".45"/><circle cx="29" cy="13.8" r="0.7" fill="#000" fill-opacity=".45"/><circle cx="32" cy="11" r="0.9" fill="#000" fill-opacity=".45"/><circle cx="36" cy="12.5" r="0.8" fill="#000" fill-opacity=".45"/><circle cx="38" cy="15.5" r="0.9" fill="#000" fill-opacity=".45"/><circle cx="41.5" cy="14" r="0.8" fill="#000" fill-opacity=".45"/><circle cx="44.5" cy="16" r="0.7" fill="#000" fill-opacity=".45"/><circle cx="24" cy="18" r="0.7" fill="#000" fill-opacity=".45"/><circle cx="46" cy="13" r="0.7" fill="#000" fill-opacity=".45"/>',
     concorde: '<path class="solid" transform="rotate(90 12 12)" d="M12 0l.9 4 .3 6c1.3 3.4 3.9 7 8.3 9.4v1l-8.3-.7-.3 2.5-.4 1.8h-1l-.4-1.8-.3-2.5-8.3.7v-1c4.4-2.4 7-6 8.3-9.4l.3-6z"/>'
   };
 
@@ -157,35 +159,47 @@
     return !!vehicles[offered()].guess && !(state.pick && state.pick.at === offered());
   }
   // Easy values to choose between, in minutes, three to six times apart.
-  var STEPS = [
-    [1 / 60, "1 sec"], [5 / 60, "5 sec"], [20 / 60, "20 sec"], [1, "1 min"], [5, "5 min"],
-    [30, "30 min"], [120, "2 hours"], [480, "8 hours"], [1440, "24 hours"], [Infinity, "Never sets"]
-  ];
+  // The values a guess can be right with, in minutes.
+  var STEPS = [1 / 6, 1 / 4, 1 / 3, 1 / 2, 3 / 4, 1, 2, 3, 5, 10, 15, 20, 30, 45,
+    60, 120, 180, 300, 480, 720, 1440];
+  // The other two answers are 60 times apart, like seconds, minutes and hours,
+  // so a guess is about the scale and not about arithmetic.
+  var APART = 60;
   // The step closest to the real answer, by ratio.
   function closest(extra) {
-    if (extra === Infinity) return STEPS.length - 1;
-    var best = 0;
-    for (var i = 1; i < STEPS.length - 1; i++) {
-      if (Math.abs(Math.log(extra / STEPS[i][0])) < Math.abs(Math.log(extra / STEPS[best][0]))) best = i;
-    }
-    return best;
+    return STEPS.reduce(function (best, step) {
+      return Math.abs(Math.log(extra / step)) < Math.abs(Math.log(extra / best)) ? step : best;
+    });
   }
-  // Three answers, smallest first. The right one can land in any place that
-  // leaves room for the others.
+  function answerLabel(minutes) {
+    if (minutes > 1440) return "Never sets";
+    var seconds = minutes * 60;
+    if (seconds < 1) return Math.round(seconds * 10) / 10 + " sec";
+    if (seconds < 59.5) return Math.round(seconds) + " sec";
+    if (minutes < 59.5) return Math.round(minutes) + " min";
+    var hours = Math.round(minutes / 60);
+    return hours + (hours === 1 ? " hour" : " hours");
+  }
+  // Three answers, smallest first. The right one moves between places, as far
+  // as the other two stay sensible: at least 0.1 seconds, and only the largest
+  // can be "Never sets".
   function choicesFor(i) {
     if (state.choices[i]) return state.choices[i];
-    var total = until(vehicles[i], here.lat), extra = total === Infinity ? Infinity : total - LEAD;
-    var right = closest(extra), pool = STEPS.map(function (s, n) { return n; });
-    // Nearly half way to a neighbour would be a coin toss: leave that one out.
-    if (extra !== Infinity) {
-      var off = Math.log(extra / STEPS[right][0]), next = right + (off > 0 ? 1 : -1);
-      if (next >= 0 && next < STEPS.length - 1 && Math.abs(off) > 0.35 * Math.abs(Math.log(STEPS[next][0] / STEPS[right][0]))) pool.splice(next, 1);
+    var total = until(vehicles[i], here.lat);
+    if (total === Infinity) {
+      state.choices[i] = { labels: [answerLabel(8), answerLabel(480), "Never sets"], answer: 2 };
+      return state.choices[i];
     }
-    var at = pool.indexOf(right);
-    var answer = Math.floor(Math.random() * 3);
-    answer = Math.min(Math.max(answer, 2 - (pool.length - 1 - at)), Math.min(2, at));
-    var labels = pool.slice(at - answer, at - answer + 3).map(function (n) { return STEPS[n][1]; });
-    state.choices[i] = { labels: labels, answer: answer };
+    var right = closest(total - LEAD);
+    var places = [0, 1, 2].filter(function (n) {
+      var low = right / Math.pow(APART, n);
+      return low * 60 >= 0.1 && low * APART <= 1440;
+    });
+    var answer = places[Math.floor(Math.random() * places.length)];
+    state.choices[i] = {
+      labels: [0, 1, 2].map(function (n) { return answerLabel(right * Math.pow(APART, n - answer)); }),
+      answer: answer
+    };
     return state.choices[i];
   }
   function resetGuesses() {
@@ -347,14 +361,17 @@
     return Math.max(5, sky.height(START, here.lat));
   }
 
+  // Most icons are square. A running cheetah is twice as wide as it is tall.
+  var VIEW = { cheetah: "0 0 64 32", "cheetah-gather": "0 0 64 32" };
+
   // The vehicle icons again, as white pictures the canvas can draw.
   var pictures = {};
   function picture(id) {
     if (!pictures[id]) {
       var img = new Image();
       img.onload = function () { wake(); };
-      img.src = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="128" height="128" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
-        ICONS[id].replace(/class="solid"/g, 'fill="#fff" stroke="none"') + "</svg>");
+      img.src = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + (VIEW[id] || "0 0 24 24") + '" width="' + (VIEW[id] ? 256 : 128) + '" height="128" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+        ICONS[id].replace(/class="solid"/g, 'fill="#fff" stroke="none"').replace(/currentColor/g, "#fff") + "</svg>");
       pictures[id] = img;
     }
     return pictures[id];
@@ -370,6 +387,7 @@
     return {
       id: v.id,
       image: picture(v.id),
+      stride: v.id === "cheetah" ? picture("cheetah-gather") : null,
       p: p,
       won: won,
       close: Math.min(1, v.kmh / needed()),
@@ -479,6 +497,8 @@
     if (v.id !== shownIcon) {
       var icon = $("icon");
       icon.innerHTML = ICONS[v.id];
+      icon.setAttribute("viewBox", VIEW[v.id] || "0 0 24 24");
+      icon.classList.toggle("wide", !!VIEW[v.id]);
       // The new one slides in, so the change is noticed.
       if (shownIcon) {
         icon.classList.remove("arrive");
@@ -489,13 +509,16 @@
     }
     holdLabel();
     var racing = v, threshold = needed(), ratio = racing.kmh / threshold;
+    // With the speeds on show a guess is just a sum, so they wait until it is in.
     set($("race-vehicle"), racing.label);
-    set($("your-speed"), (racing.source ? "" : "≈") + number(racing.kmh) + " km/h");
+    set($("your-speed"), guessing ? "? km/h" : (racing.source ? "" : "≈") + number(racing.kmh) + " km/h");
     linkSpeed($("your-speed"), racing);
-    set($("sun-speed"), number(threshold) + " km/h");
+    set($("sun-speed"), guessing ? "? km/h" : number(threshold) + " km/h");
     $("race-fill").style.width = Math.min(100, ratio * 100) + "%";
-    $("race-fill").classList.toggle("winning", ratio >= 1);
-    $("speed-race").setAttribute("aria-label", racing.label + ": " + number(racing.kmh) + " kilometres per hour. Speed needed: " + number(threshold) + " kilometres per hour.");
+    $("race-fill").style.visibility = guessing ? "hidden" : "visible";
+    $("race-fill").classList.toggle("winning", !guessing && ratio >= 1);
+    $("speed-race").setAttribute("aria-label", guessing ? "Speeds are shown after your guess." :
+      racing.label + ": " + number(racing.kmh) + " kilometres per hour. Speed needed: " + number(threshold) + " kilometres per hour.");
     var round = (state.mode === "done" ? "Finished " : "Round ") + (state.step + 1) + " of " + vehicles.length;
     if (guessing) {
       round = (state.mode === "done" ? "Next" : "Guess") + ": about how much daylight from " + v.ask + "?";
