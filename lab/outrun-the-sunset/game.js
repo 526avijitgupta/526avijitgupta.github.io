@@ -458,7 +458,7 @@
     runLabel();
     var round = (state.mode === "done" ? "Finished " : "Round ") + (state.step + 1) + " of " + vehicles.length;
     if (guessing) {
-      round = "Guess: how much daylight from " + v.ask + "?";
+      round = v.question;
     } else if (state.mode !== "done" && state.pick && state.pick.at === state.step) {
       round += " \u00b7 your guess: " + state.pick.label.toLowerCase();
     }

@@ -172,7 +172,7 @@ a.speed { display: inline-block; padding: 0.6rem 0.25rem; margin: -0.6rem -0.25r
 #control-hints { font-size: 0.83rem; text-align: center; }
 #control-hints .plain { font-size: inherit; padding: 0 0.25rem; min-height: 44px; margin: 0; }
 #play { padding-bottom: 0; }
-.ground { padding-top: 1.3rem; }
+.ground { padding-top: 1.5rem; }
 #skyspace { min-height: 125px; }
 #clock { font-size: clamp(2.75rem, 13vw, 4.8rem); }
 #clock small { margin-right: 0.15em; }
@@ -212,7 +212,7 @@ header h1 { min-width: 0; white-space: normal; }
 }
 @media (max-height: 700px) {
   #skyspace { min-height: 96px; }
-  .ground { padding-top: 0.75rem; }
+  .ground { padding-top: 1.5rem; }
   .round-label { margin-bottom: 1.125rem; }
   #clock-caption { margin-top: 0.1rem; }
   #control-hints .plain { min-height: 44px; }
