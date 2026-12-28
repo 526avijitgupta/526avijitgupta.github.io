@@ -26,11 +26,11 @@
   document.documentElement.dataset.theme = theme;
 </script>
 <!-- ?v= is the start of each file's SHA-1. Update it with the file, or browsers mix old and new. -->
-<link rel="stylesheet" href="style.css?v=daf269e2">
-<script defer src="data.js?v=d796236e"></script>
+<link rel="stylesheet" href="style.css?v=3c54e260">
+<script defer src="data.js?v=857246c1"></script>
 <script defer src="zones.js?v=c47235b6"></script>
 <script defer src="sky.js?v=97f02303"></script>
-<script defer src="game.js?v=994b7bf5"></script>
+<script defer src="game.js?v=46ce5640"></script>
 </head>
 <body>
 <main id="stage" data-mode="intro">
@@ -59,10 +59,10 @@
       <div id="steps" aria-hidden="true"></div>
       <div class="actions">
         <div id="guess" role="group" aria-labelledby="round-label" hidden><button type="button"></button><button type="button"></button><button type="button"></button></div>
-        <button type="button" id="hold" aria-pressed="false" aria-keyshortcuts="Space"><span id="fill"></span><span id="face"><svg id="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"></svg><span id="hold-label">Hold to walk</span></span></button>
+        <button type="button" id="run" aria-keyshortcuts="Space"><span id="fill"></span><span id="face"><svg id="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"></svg><span id="run-label">Walk</span></span></button>
         <button type="button" id="next" class="primary" hidden>See the scoreboard</button>
       </div>
-      <div id="control-hints"><span class="keyboard-hint" id="key-hint"></span><button type="button" class="plain" id="tap-play">Play with a tap</button><button type="button" class="plain" id="skip">Skip to result</button></div>
+      <div id="control-hints"><span class="keyboard-hint">Space works too</span><button type="button" class="plain" id="skip">Skip to result</button></div>
     </div>
 
     <!-- The result of all five. -->
