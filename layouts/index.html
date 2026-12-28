@@ -38,8 +38,8 @@
     {{ end }}
     {{ with $home.project }}
     <a class="home-card" href="{{ .url }}" target="_blank" rel="noopener noreferrer">
-        <span class="home-card-type">Project <span aria-hidden="true">↗</span></span>
-        <h3>{{ .title }}</h3>
+        <span class="home-card-type">Project</span>
+        <h3><span class="home-card-external">{{ .title }}<svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 9.5l7-7M3.5 2.5h6v6"/></svg></span></h3>
         <p>{{ .description }}</p>
     </a>
     {{ end }}
