@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Outrun the Sunset: how long can you hold it off? | Avijit Gupta</title>
-<meta name="description" content="The sun sets in one hour. Guess how long you can hold it off on foot, by cheetah, F1 car, jet or Concorde.">
+<meta name="description" content="The sun sets in one hour. Guess how long you can hold it off on foot, by cheetah, F1 car, jet or supersonic jet.">
 <meta name="theme-color" content="#b35a17">
 <link rel="canonical" href="https://526avijitgupta.github.io/lab/outrun-the-sunset/">
 <meta property="og:type" content="website">
@@ -23,11 +23,11 @@
   document.documentElement.dataset.theme = theme;
 </script>
 <!-- ?v= is the start of each file's SHA-1. Update it with the file, or browsers mix old and new. -->
-<link rel="stylesheet" href="style.css?v=d4c37c78">
-<script defer src="data.js?v=bb2cb36e"></script>
+<link rel="stylesheet" href="style.css?v=df6c0703">
+<script defer src="data.js?v=b1982a0c"></script>
 <script defer src="zones.js?v=c47235b6"></script>
-<script defer src="sky.js?v=c1fd5a80"></script>
-<script defer src="game.js?v=fe700a37"></script>
+<script defer src="sky.js?v=97f02303"></script>
+<script defer src="game.js?v=b79dfcca"></script>
 </head>
 <body>
 <main id="stage" data-mode="intro">
@@ -58,11 +58,10 @@
   </div>
 
   <div class="col ground" id="ground">
-    <!-- One run at a time: walking first, Concorde last. -->
+    <!-- One run at a time: walking first, the supersonic jet last. -->
     <div id="play">
-      <div id="speed-race" aria-label="Speed comparison">
-        <div class="speed-labels"><span><span id="race-vehicle">Walk</span> <a id="your-speed" href="#notes">5 km/h</a></span><span>Needed <a id="sun-speed" href="#notes"></a></span></div>
-        <div class="race-track" aria-hidden="true"><span id="race-fill"></span></div>
+      <div id="speed-race" aria-label="Speed">
+        <div class="speed-labels"><span id="race-vehicle">Walk</span> <a id="your-speed" href="#notes">5 km/h</a></div>
       </div>
       <p id="round-label" class="round-label"></p>
       <div id="steps" aria-hidden="true"></div>
