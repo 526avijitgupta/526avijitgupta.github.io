@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Latency race: a latency numbers quiz for backend engineers | Avijit Gupta</title>
-<meta name="description" content="A daily latency numbers quiz for backend engineers: CPU, disk, network, Kafka, Postgres and HikariCP. Five questions, every number sourced.">
+<title>Latency Race: Latency Numbers Quiz for Programmers | Avijit Gupta</title>
+<meta name="description" content="Test your intuition for CPU, memory, SSD, network and database latency in a free daily quiz. Explore sourced latency numbers and Kafka, PostgreSQL and HikariCP defaults.">
 <link rel="canonical" href="https://avijitgupta.com/lab/latency-race/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Latency race: a latency numbers quiz">
@@ -21,7 +21,7 @@
   }
   document.documentElement.dataset.theme = theme;
 </script>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=0ecbd9f1">
 <script defer src="questions.js" fetchpriority="high"></script>
 <script defer src="game.js" fetchpriority="high"></script>
 </head>
@@ -89,7 +89,50 @@
     </details>
   </section>
 
-  <footer class="muted">Typical figures. Your hardware will differ.</footer>
+  <footer class="muted">
+    <p>Typical figures. Your hardware will differ.</p>
+    <details id="reference">
+      <summary>Latency numbers &amp; sources</summary>
+      <div class="reference-content">
+        <h2 id="latency-numbers">Representative latency numbers</h2>
+        <p>Approximate timings from the same benchmarks used in the quiz. CPU and memory figures are averages; disk, network, storage and service figures are p99 (tail latency). Each value links to the original source.</p>
+        <p>Redis and database lookup timings exclude the additional network round trip. Actual performance varies with hardware, workload, region and caching.</p>
+        <table aria-labelledby="latency-numbers">
+          <thead><tr><th scope="col">Operation</th><th scope="col">Time / source</th></tr></thead>
+          <tbody>
+            <tr data-question="41" data-side="a"><th scope="row">L1 cache read (64 bytes)</th><td><a href="https://github.com/sirupsen/napkin-math/blob/44e8f8ab477d91138d15edbac4bfe4614019cc2c/README.md#numbers" target="_blank" rel="noopener noreferrer" aria-label="2 ns — Napkin Math benchmarks">2 ns</a></td></tr>
+            <tr data-question="42" data-side="a"><th scope="row">L2 cache read (64 bytes)</th><td><a href="https://github.com/sirupsen/napkin-math/blob/44e8f8ab477d91138d15edbac4bfe4614019cc2c/README.md#numbers" target="_blank" rel="noopener noreferrer" aria-label="5 ns — Napkin Math benchmarks">5 ns</a></td></tr>
+            <tr data-question="3" data-side="a"><th scope="row">L3 cache read (64 bytes)</th><td><a href="https://github.com/sirupsen/napkin-math/blob/44e8f8ab477d91138d15edbac4bfe4614019cc2c/README.md#numbers" target="_blank" rel="noopener noreferrer" aria-label="50 ns — Napkin Math benchmarks">50 ns</a></td></tr>
+            <tr data-question="41" data-side="b"><th scope="row">Random RAM read (64 bytes)</th><td><a href="https://github.com/sirupsen/napkin-math/blob/44e8f8ab477d91138d15edbac4bfe4614019cc2c/README.md#numbers" target="_blank" rel="noopener noreferrer" aria-label="150 ns — Napkin Math benchmarks">150 ns</a></td></tr>
+            <tr data-question="17" data-side="a"><th scope="row">CPU context switch</th><td><a href="https://github.com/sirupsen/napkin-math/blob/44e8f8ab477d91138d15edbac4bfe4614019cc2c/README.md#numbers" target="_blank" rel="noopener noreferrer" aria-label="1 µs — Napkin Math benchmarks">1 µs</a></td></tr>
+            <tr data-question="20" data-side="a"><th scope="row">Redis GET (excluding network round trip)</th><td><a href="https://github.com/sirupsen/napkin-math/blob/44e8f8ab477d91138d15edbac4bfe4614019cc2c/README.md#numbers" target="_blank" rel="noopener noreferrer" aria-label="25 µs — Napkin Math benchmarks">25 µs</a></td></tr>
+            <tr data-question="33" data-side="a"><th scope="row">Database primary-key lookup (PostgreSQL / MySQL; excluding network round trip)</th><td><a href="https://github.com/sirupsen/napkin-math/blob/44e8f8ab477d91138d15edbac4bfe4614019cc2c/README.md#numbers" target="_blank" rel="noopener noreferrer" aria-label="40 µs — Napkin Math benchmarks">40 µs</a></td></tr>
+            <tr data-question="2" data-side="a"><th scope="row">Random SSD write (8 KiB, not forced to flush)</th><td><a href="https://github.com/sirupsen/napkin-math/blob/44e8f8ab477d91138d15edbac4bfe4614019cc2c/README.md#numbers" target="_blank" rel="noopener noreferrer" aria-label="40 µs — Napkin Math benchmarks">40 µs</a></td></tr>
+            <tr data-question="33" data-side="b"><th scope="row">Random SSD read (8 KiB)</th><td><a href="https://github.com/sirupsen/napkin-math/blob/44e8f8ab477d91138d15edbac4bfe4614019cc2c/README.md#numbers" target="_blank" rel="noopener noreferrer" aria-label="200 µs — Napkin Math benchmarks">200 µs</a></td></tr>
+            <tr data-question="7" data-side="a"><th scope="row">Same-zone network round trip (32 KiB)</th><td><a href="https://github.com/sirupsen/napkin-math/blob/44e8f8ab477d91138d15edbac4bfe4614019cc2c/README.md#numbers" target="_blank" rel="noopener noreferrer" aria-label="250 µs — Napkin Math benchmarks">250 µs</a></td></tr>
+            <tr data-question="6" data-side="b"><th scope="row">Cross-zone round trip (64 KiB)</th><td><a href="https://github.com/sirupsen/napkin-math/blob/44e8f8ab477d91138d15edbac4bfe4614019cc2c/README.md#numbers" target="_blank" rel="noopener noreferrer" aria-label="1 ms — Napkin Math benchmarks">1 ms</a></td></tr>
+            <tr data-question="5" data-side="b"><th scope="row">Random hard disk read (256 KiB)</th><td><a href="https://github.com/sirupsen/napkin-math/blob/44e8f8ab477d91138d15edbac4bfe4614019cc2c/README.md#numbers" target="_blank" rel="noopener noreferrer" aria-label="25 ms — Napkin Math benchmarks">25 ms</a></td></tr>
+            <tr data-question="5" data-side="a"><th scope="row">Regional blob storage read (128 KiB)</th><td><a href="https://github.com/sirupsen/napkin-math/blob/44e8f8ab477d91138d15edbac4bfe4614019cc2c/README.md#numbers" target="_blank" rel="noopener noreferrer" aria-label="100 ms — Napkin Math benchmarks">100 ms</a></td></tr>
+          </tbody>
+        </table>
+        <h2 id="backend-defaults">Kafka, PostgreSQL and HikariCP defaults</h2>
+        <p>These are configuration delays or limits, not measured operation latencies. Kafka values refer to version 4.4, PostgreSQL to version 18, and HikariCP to the linked documentation. Your settings may differ.</p>
+        <table aria-labelledby="backend-defaults">
+          <thead><tr><th scope="col">Setting</th><th scope="col">Time / source</th></tr></thead>
+          <tbody>
+            <tr data-question="6" data-side="a"><th scope="row">Kafka producer <code>linger.ms</code> (batching delay)</th><td><a href="https://kafka.apache.org/44/configuration/producer-configs/" target="_blank" rel="noopener noreferrer" aria-label="5 ms — Kafka producer documentation">5 ms</a></td></tr>
+            <tr data-question="15" data-side="a"><th scope="row">Kafka consumer <code>fetch.max.wait.ms</code> (insufficient data)</th><td><a href="https://kafka.apache.org/44/configuration/consumer-configs/" target="_blank" rel="noopener noreferrer" aria-label="500 ms — Kafka consumer documentation">500 ms</a></td></tr>
+            <tr data-question="10" data-side="b"><th scope="row">Kafka consumer <code>max.poll.interval.ms</code> (poll limit)</th><td><a href="https://kafka.apache.org/44/configuration/consumer-configs/" target="_blank" rel="noopener noreferrer" aria-label="5 min — Kafka consumer documentation">5 min</a></td></tr>
+            <tr data-question="39" data-side="b"><th scope="row">PostgreSQL <code>wal_writer_delay</code> (WAL writer sleep)</th><td><a href="https://www.postgresql.org/docs/18/runtime-config-wal.html" target="_blank" rel="noopener noreferrer" aria-label="200 ms — PostgreSQL WAL documentation">200 ms</a></td></tr>
+            <tr data-question="9" data-side="a"><th scope="row">PostgreSQL <code>deadlock_timeout</code> (before checking for deadlock)</th><td><a href="https://www.postgresql.org/docs/18/runtime-config-locks.html" target="_blank" rel="noopener noreferrer" aria-label="1 s — PostgreSQL lock documentation">1 s</a></td></tr>
+            <tr data-question="36" data-side="a"><th scope="row">HikariCP <code>connectionTimeout</code> (wait for a pooled connection)</th><td><a href="https://github.com/brettwooldridge/HikariCP/blob/a4d93f4f85517f90e632b795486d7102e933d7ff/README.md#gear-configuration-knobs-baby" target="_blank" rel="noopener noreferrer" aria-label="30 s — HikariCP documentation">30 s</a></td></tr>
+            <tr data-question="40" data-side="b"><th scope="row">HikariCP <code>idleTimeout</code> (idle connection retirement)</th><td><a href="https://github.com/brettwooldridge/HikariCP/blob/a4d93f4f85517f90e632b795486d7102e933d7ff/README.md#gear-configuration-knobs-baby" target="_blank" rel="noopener noreferrer" aria-label="10 min — HikariCP documentation">10 min</a></td></tr>
+            <tr data-question="37" data-side="a"><th scope="row">HikariCP <code>maxLifetime</code> (connection lifetime)</th><td><a href="https://github.com/brettwooldridge/HikariCP/blob/a4d93f4f85517f90e632b795486d7102e933d7ff/README.md#gear-configuration-knobs-baby" target="_blank" rel="noopener noreferrer" aria-label="30 min — HikariCP documentation">30 min</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </footer>
 
   <p id="live" class="sr-only" aria-live="polite"></p>
   <noscript><p>This game needs JavaScript.</p></noscript>
