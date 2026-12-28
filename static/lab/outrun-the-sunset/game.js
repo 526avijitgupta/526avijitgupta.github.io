@@ -152,11 +152,11 @@
 
   /* ---- Guessing ---- */
 
-  // Some runs ask for a guess first; the others are there to watch.
+  // Every run asks for a guess first.
   function needsGuess() {
     var mode = state.mode;
     if (!(mode === "intro" || mode === "ready" || mode === "done" && !lastRun())) return false;
-    return !!vehicles[offered()].guess && !(state.pick && state.pick.at === offered());
+    return !(state.pick && state.pick.at === offered());
   }
   // Easy values to choose between, in minutes, three to six times apart.
   // The values a guess can be right with, in minutes.
@@ -207,11 +207,10 @@
     state.choices = {};
     state.answers = [];
   }
-  function guesses() { return vehicles.filter(function (v) { return v.guess; }).length; }
   // How many guesses were right, or null if they were not all made here.
   function called() {
     var made = state.answers.filter(function (a) { return a !== undefined; });
-    return made.length === guesses() ? made.filter(Boolean).length : null;
+    return made.length === vehicles.length ? made.filter(Boolean).length : null;
   }
   function feedback() {
     if (!state.pick || state.pick.at !== state.step) return "";
@@ -510,16 +509,15 @@
     holdLabel();
     var racing = v;
     // With the speeds on show a guess is just a sum, so they wait until it is in.
-    set($("race-vehicle"), racing.label);
+    var name = racing.about ? racing.label + ", a " + racing.about : racing.label;
+    set($("race-vehicle"), name);
     set($("your-speed"), guessing ? "? km/h" : (racing.source ? "" : "≈") + number(racing.kmh) + " km/h");
     linkSpeed($("your-speed"), racing);
     $("speed-race").setAttribute("aria-label", guessing ? "The speed is shown after your guess." :
-      racing.label + ": " + number(racing.kmh) + " kilometres per hour.");
+      name + ": " + number(racing.kmh) + " kilometres per hour.");
     var round = (state.mode === "done" ? "Finished " : "Round ") + (state.step + 1) + " of " + vehicles.length;
     if (guessing) {
       round = (state.mode === "done" ? "Next" : "Guess") + ": about how much daylight from " + v.ask + "?";
-    } else if (state.mode === "done" && at !== state.step) {
-      round = v.upNext;
     } else if (state.mode !== "done" && state.pick && state.pick.at === state.step) {
       round += " \u00b7 your guess: " + state.pick.label.toLowerCase();
     }
@@ -644,7 +642,7 @@
       rows.appendChild(line);
     });
     var right = called();
-    set($("score"), right === null ? "Sun " + (vehicles.length - won) + ", you " + won : right + " of " + guesses());
+    set($("score"), right === null ? "Sun " + (vehicles.length - won) + ", you " + won : right + " of " + vehicles.length);
     set($("score-caption"), right === null ? "You vs. the Sun" : "guesses right");
     set($("table-title"), placeLabel() + " · extra daylight vs. standing still");
     set($("result-takeaway"), won ? (won === 1 ? "One way to cancel sunset. It only took Concorde." : won + " vehicles can cancel sunset here.") : "The sun wins every round.");
@@ -879,7 +877,7 @@
     var won = vehicles.filter(function (v) { return wins(v, here.lat); }).length;
     var right = called();
     return "Outrun the Sunset · " + placeLabel() + ". " +
-      (right === null ? "Sun " + (vehicles.length - won) + " – me " + won : "I guessed " + right + " of " + guesses() + " right") +
+      (right === null ? "Sun " + (vehicles.length - won) + " – me " + won : "I guessed " + right + " of " + vehicles.length + " right") +
       ". " + jetLine() + ". Can you beat the sun in your city?";
   }
 
@@ -910,7 +908,7 @@
     line(placeLabel(), 119, 36);
     var won = vehicles.filter(function (v) { return wins(v, here.lat); }).length;
     var right = called();
-    line(right === null ? "Sun " + (vehicles.length - won) + " — Me " + won : "I guessed " + right + " of " + guesses(), 350, 78);
+    line(right === null ? "Sun " + (vehicles.length - won) + " — Me " + won : "I guessed " + right + " of " + vehicles.length, 350, 78);
     line(jetLine(), 435, 47, sun);
     line("Can you beat the sun in your city?", 535, 38);
     line("Simplified equinox model", 585, 25, "#ffffff", "400");
