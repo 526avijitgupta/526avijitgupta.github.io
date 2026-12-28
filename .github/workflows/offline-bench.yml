@@ -1,0 +1,37 @@
+name: Offline benchmark smoke test
+
+on:
+  pull_request:
+    paths:
+      - 'tools/offline-bench/**'
+      - '.github/workflows/offline-bench.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'tools/offline-bench/**'
+      - '.github/workflows/offline-bench.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cpp-smoke-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: tools/offline-bench
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Install and verify the toolchain
+        run: |
+          bash -n setup.sh
+          bash setup.sh --only cpp --dry-run
+          bash setup.sh --only cpp
+          bash setup.sh --only cpp --check-only
+      - name: Verify C++ correctness
+        run: python3 run.py check --only cpp
+      - name: Smoke-test the runner (not publication timings)
+        run: python3 run.py bench --quick --only cpp --cooldown 0
