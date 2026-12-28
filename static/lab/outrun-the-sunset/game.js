@@ -10,7 +10,7 @@
   var LOW = START / 2;      // how far a winner lets the sun sink
   var DIP = 0.3;            // the share of its run spent sinking
   var POLE = 89.9;
-  var URL = "https://526avijitgupta.github.io/lab/outrun-the-sunset/";
+  var URL = "https://avijitgupta.com/lab/outrun-the-sunset/";
 
   // Simple shapes, one per vehicle, all heading right.
   var ICONS = {
@@ -778,7 +778,7 @@
     line(jetLine(), 435, 47, sun);
     line("Can you beat the sun in your city?", 535, 38);
     line("Simplified equinox model", 585, 25, "#ffffff", "400");
-    line("526avijitgupta.github.io/lab/outrun-the-sunset", 650, 28, "#ffffff", "400");
+    line("avijitgupta.com/lab/outrun-the-sunset", 650, 28, "#ffffff", "400");
     canvas.toBlob(function (blob) {
       if (version !== cardVersion || !blob) return;
       cardBlob = blob;
