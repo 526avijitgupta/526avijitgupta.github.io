@@ -709,7 +709,7 @@
     data.challenges.forEach(function (city) {
       var pick = document.createElement("button");
       pick.type = "button";
-      pick.textContent = city.name + " · " + city.hint;
+      pick.textContent = city.name;
       pick.addEventListener("click", function () { choose(city); });
       $("city-options").appendChild(pick);
     });
