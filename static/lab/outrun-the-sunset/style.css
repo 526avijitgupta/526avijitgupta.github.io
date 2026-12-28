@@ -89,6 +89,8 @@ header h1 { flex: 1; font-size: 1rem; }
 #notes { background: var(--night); padding: 2rem 0 3rem; }
 #notes h2 { font-size: 1.125rem; margin-bottom: 0.75rem; }
 #notes li { margin-bottom: 0.625rem; }
+#notes p { line-height: 1.6; margin: 0 0 0.875rem; }
+#notes-title { margin-top: 2rem; }
 #notes ul { padding-left: 1.125rem; margin: 0; }
 .return { display: inline-block; margin-top: 0.5rem; padding: 0.625rem 0; }
 noscript p { padding: 1rem; }
