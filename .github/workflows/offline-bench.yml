@@ -1,0 +1,33 @@
+name: Offline benchmark
+
+# Installs the same toolchains as the benchmark server and checks every
+# language's output. The quick timings only show that the run works: shared CI
+# runners are too noisy to publish.
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - tools/offline-bench/**
+      - .github/workflows/offline-bench.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Install pinned toolchains
+        run: bash tools/offline-bench/setup-ubuntu.sh
+      - name: Check every language's output
+        run: python3 tools/offline-bench/run.py check --require-all
+      - name: Smoke-run the benchmark
+        run: |
+          python3 tools/offline-bench/run.py bench --quick --require-all --cooldown 0.2
+          cat tools/offline-bench/results/*-quick/environment.json
+          cat tools/offline-bench/results/*-quick/summary.csv
