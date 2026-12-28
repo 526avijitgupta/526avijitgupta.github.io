@@ -850,13 +850,18 @@
     });
     else copy();
   }
+  // The jet's figure differs from place to place, so it is the one worth sharing.
+  function jetLine() {
+    var t = until(byId("airliner"), here.lat);
+    return isFinite(t) ? "A jet buys me " + extraLabel(t).slice(1) + " of daylight" : "In a jet, my sun never sets";
+  }
+
   function tableText() {
     var won = vehicles.filter(function (v) { return wins(v, here.lat); }).length;
-    var best = vehicles[vehicles.length - 1], t = until(best, here.lat);
     var right = called();
     return "Outrun the Sunset · " + placeLabel() + ". " +
       (right === null ? "Sun " + (vehicles.length - won) + " – me " + won : "I guessed " + right + " of " + guesses() + " right") +
-      ". " + best.label + ": " + extraLabel(t) + ". Can you beat the sun in your city?";
+      ". " + jetLine() + ". Can you beat the sun in your city?";
   }
 
   // Local PNG generation; no personal data leaves the browser.
@@ -885,10 +890,9 @@
     line("OUTRUN THE SUNSET", 70, 32, "#ffffff");
     line(placeLabel(), 119, 36);
     var won = vehicles.filter(function (v) { return wins(v, here.lat); }).length;
-    var best = vehicles[vehicles.length - 1];
     var right = called();
     line(right === null ? "Sun " + (vehicles.length - won) + " — Me " + won : "I guessed " + right + " of " + guesses(), 350, 78);
-    line(best.label + " · " + extraLabel(until(best, here.lat)), 435, 47, sun);
+    line(jetLine(), 435, 47, sun);
     line("Can you beat the sun in your city?", 535, 38);
     line("Simplified equinox model", 585, 25, "#ffffff", "400");
     line("526avijitgupta.github.io/lab/outrun-the-sunset", 650, 28, "#ffffff", "400");
