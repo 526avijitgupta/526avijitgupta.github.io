@@ -20,7 +20,7 @@
   // Simple shapes, one per vehicle, all heading right.
   var ICONS = {
     walk: '<circle cx="13.5" cy="3.8" r="2"/><path d="M12.5 8.2 11 14.2l3 3.2 1 4.6M11 14.2 9.6 18 6.8 21.6M12.5 8.4 9.2 10.4 8.4 13.6M12.5 8.4l2.2 3.4 3.3 1.2"/>',
-    racecar: '<path class="solid" d="M1.5 6.5h4v2h-1l.8 4 3.7-.3 2-1 .8-3.2h1.4l.3 1.5 1.5.5.5 2 5.5 1.5 2 2v1h-1.5a3.7 3.7 0 0 0-7 0h-3.500a3.7 3.7 0 0 0-7 0H2v-3l2-.5-1.2-4.500H1.5z"/><circle class="solid" cx="6" cy="16.3" r="2.7"/><circle class="solid" cx="17" cy="16.3" r="2.7"/>',
+    racecar: '<path fill="currentColor" d="M1 2.5H9.5V5H6V9L11 8.5L28 3.5H32.5L34 11H41L49.300 12.5A7.200 7.200 0 0 0 49.100 16.800L41 19H20.200A7.200 7.200 0 0 0 7.800 11.400L3 12.5V5H1Z"/><path fill="currentColor" d="M63 13.5L69 17V18.5L62.900 17A7.200 7.200 0 0 0 63 13.5Z"/><path fill="currentColor" d="M62 19H68.5V16H71V21H62Z"/><circle cx="37.2" cy="8.400" r="2.400" fill="currentColor"/><path fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" d="M33.5 6.200C38 4.200 42.5 6.5 43.300 11.300"/><path fill="none" stroke="#000" stroke-opacity=".4" stroke-width="1.300" stroke-linecap="round" d="M24 16.5L31 13H40L45 14"/><circle cx="14" cy="15" r="4.2" fill="none" stroke="currentColor" stroke-width="3.2"/><circle cx="14" cy="15" r="1.2" fill="currentColor"/><circle cx="56" cy="15" r="4.2" fill="none" stroke="currentColor" stroke-width="3.2"/><circle cx="56" cy="15" r="1.2" fill="currentColor"/>',
     airliner: '<path class="solid" transform="rotate(90 12 12)" d="M12 1.5c.9 0 1.6 1 1.6 2.3V9l8.4 5v2.2l-8.4-2.6v5.2l2.6 2V22.5L12 21.4l-4.2 1.1v-1.7l2.6-2v-5.2L2 16.2V14l8.4-5V3.8c0-1.3.7-2.3 1.6-2.3z"/>',
     cheetah: '<path d="M16.5 13.5C11 13.5 8 17 2.5 12.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 15.5C20 19.5 17 22 13.5 27L11 28" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M42 16.5C44 20.5 47 23.500 51 27L53.500 27.500" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path fill="currentColor" d="M15 13.500C17 10 23 10 28 11.500C33 12.800 38 9.800 43 10.500C46 10.500 47 8.500 49.500 7.800L50.500 5.800L52.300 7.300C55.500 7.300 59 9 59 11C59 12.800 56.500 13.200 54.500 13C51.500 12.800 50 14.500 48 16.800C45.500 20 41 20 37 18C32 15.500 28 15.500 24.500 17.500C20 19.500 15 17.500 15 13.500Z"/><path d="M19 15C15.500 17.500 13 21 8 22L4 24.500" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M44 15.500C48 18.500 52 20.500 57 21.500L61 23.500" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="21" cy="13" r="0.9" fill="#000" fill-opacity=".45"/><circle cx="25" cy="14.5" r="0.8" fill="#000" fill-opacity=".45"/><circle cx="27.5" cy="12.8" r="0.7" fill="#000" fill-opacity=".45"/><circle cx="31" cy="14" r="0.9" fill="#000" fill-opacity=".45"/><circle cx="35" cy="13" r="0.8" fill="#000" fill-opacity=".45"/><circle cx="34" cy="16" r="0.7" fill="#000" fill-opacity=".45"/><circle cx="39" cy="12.6" r="0.8" fill="#000" fill-opacity=".45"/><circle cx="40" cy="16" r="0.9" fill="#000" fill-opacity=".45"/><circle cx="44" cy="13" r="0.8" fill="#000" fill-opacity=".45"/><circle cx="19" cy="15.5" r="0.7" fill="#000" fill-opacity=".45"/><circle cx="46" cy="15.5" r="0.7" fill="#000" fill-opacity=".45"/>',
     // The other half of the cheetah's stride: legs gathered under the body.
@@ -361,16 +361,16 @@
     return Math.max(5, sky.height(START, here.lat));
   }
 
-  // Most icons are square. A running cheetah is twice as wide as it is tall.
-  var VIEW = { cheetah: "0 0 64 32", "cheetah-gather": "0 0 64 32" };
+  // Most icons are square. The running cheetah and the F1 car are long and low.
+  var VIEW = { cheetah: "0 0 64 32", "cheetah-gather": "0 0 64 32", racecar: "0 0 72 22" };
 
   // The vehicle icons again, as white pictures the canvas can draw.
   var pictures = {};
   function picture(id) {
     if (!pictures[id]) {
-      var img = new Image();
+      var img = new Image(), view = (VIEW[id] || "0 0 24 24").split(" "), width = VIEW[id] ? 256 : 128;
       img.onload = function () { wake(); };
-      img.src = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + (VIEW[id] || "0 0 24 24") + '" width="' + (VIEW[id] ? 256 : 128) + '" height="128" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+      img.src = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + view.join(" ") + '" width="' + width + '" height="' + Math.round(width * view[3] / view[2]) + '" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
         ICONS[id].replace(/class="solid"/g, 'fill="#fff" stroke="none"').replace(/currentColor/g, "#fff") + "</svg>");
       pictures[id] = img;
     }
@@ -508,17 +508,13 @@
       shownIcon = v.id;
     }
     holdLabel();
-    var racing = v, threshold = needed(), ratio = racing.kmh / threshold;
+    var racing = v;
     // With the speeds on show a guess is just a sum, so they wait until it is in.
     set($("race-vehicle"), racing.label);
     set($("your-speed"), guessing ? "? km/h" : (racing.source ? "" : "≈") + number(racing.kmh) + " km/h");
     linkSpeed($("your-speed"), racing);
-    set($("sun-speed"), guessing ? "? km/h" : number(threshold) + " km/h");
-    $("race-fill").style.width = Math.min(100, ratio * 100) + "%";
-    $("race-fill").style.visibility = guessing ? "hidden" : "visible";
-    $("race-fill").classList.toggle("winning", !guessing && ratio >= 1);
-    $("speed-race").setAttribute("aria-label", guessing ? "Speeds are shown after your guess." :
-      racing.label + ": " + number(racing.kmh) + " kilometres per hour. Speed needed: " + number(threshold) + " kilometres per hour.");
+    $("speed-race").setAttribute("aria-label", guessing ? "The speed is shown after your guess." :
+      racing.label + ": " + number(racing.kmh) + " kilometres per hour.");
     var round = (state.mode === "done" ? "Finished " : "Round ") + (state.step + 1) + " of " + vehicles.length;
     if (guessing) {
       round = (state.mode === "done" ? "Next" : "Guess") + ": about how much daylight from " + v.ask + "?";

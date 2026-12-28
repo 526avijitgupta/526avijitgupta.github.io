@@ -23,11 +23,11 @@
   document.documentElement.dataset.theme = theme;
 </script>
 <!-- ?v= is the start of each file's SHA-1. Update it with the file, or browsers mix old and new. -->
-<link rel="stylesheet" href="style.css?v=cad3b68d">
+<link rel="stylesheet" href="style.css?v=df6c0703">
 <script defer src="data.js?v=bb2cb36e"></script>
 <script defer src="zones.js?v=c47235b6"></script>
-<script defer src="sky.js?v=e6c57ee8"></script>
-<script defer src="game.js?v=32b2f6af"></script>
+<script defer src="sky.js?v=97f02303"></script>
+<script defer src="game.js?v=7de17cb0"></script>
 </head>
 <body>
 <main id="stage" data-mode="intro">
@@ -60,9 +60,8 @@
   <div class="col ground" id="ground">
     <!-- One run at a time: walking first, Concorde last. -->
     <div id="play">
-      <div id="speed-race" aria-label="Speed comparison">
-        <div class="speed-labels"><span><span id="race-vehicle">Walk</span> <a id="your-speed" href="#notes">5 km/h</a></span><span>Needed <a id="sun-speed" href="#notes"></a></span></div>
-        <div class="race-track" aria-hidden="true"><span id="race-fill"></span></div>
+      <div id="speed-race" aria-label="Speed">
+        <div class="speed-labels"><span id="race-vehicle">Walk</span> <a id="your-speed" href="#notes">5 km/h</a></div>
       </div>
       <p id="round-label" class="round-label"></p>
       <div id="steps" aria-hidden="true"></div>
