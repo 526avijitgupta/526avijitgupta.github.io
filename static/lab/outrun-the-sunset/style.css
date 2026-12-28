@@ -50,11 +50,11 @@ header h1 { flex: 1; font-size: 1rem; }
 
 /* Six runs: done, current, to come. */
 #steps { display: flex; gap: 6px; max-width: 16rem; margin: 0 auto; }
-#steps span { flex: 1; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.3); }
+#steps span { flex: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.3); }
 #steps span.done { background: var(--ink); }
 #steps span.current { background: var(--sun); }
 
-.actions { margin-top: 1.125rem; }
+.actions { margin-top: 1.625rem; }
 .primary, .secondary, #run { display: block; width: 100%; min-height: 64px; border-radius: 999px; font-size: 1.25rem; font-weight: 700; }
 .primary, #run { background: var(--ink); color: var(--on-ink); border: 0; }
 .secondary { min-height: 52px; margin-top: 0.625rem; background: transparent; border: 2px solid var(--ink); font-size: 1.0625rem; }
@@ -128,7 +128,7 @@ a.speed { display: inline-block; padding: 0.6rem 0.25rem; margin: -0.6rem -0.25r
   #clock { margin-top: 0.125rem; font-size: clamp(2.75rem, 14vw, 4rem); }
   #skyspace { min-height: 150px; }
   .ground { padding-top: 1.5rem; padding-bottom: 0.625rem; }
-  .actions { margin-top: 0.875rem; }
+  .actions { margin-top: 1.5rem; }
   .primary, #run { min-height: 54px; }
   .secondary { min-height: 46px; margin-top: 0.5rem; }
   .fine { min-height: 2.5rem; margin-top: 0.375rem; }
@@ -168,7 +168,7 @@ a.speed { display: inline-block; padding: 0.6rem 0.25rem; margin: -0.6rem -0.25r
 .result-track { display: block; height: 6px; border-radius: 6px; background: rgba(255,255,255,.25); overflow: hidden; margin-top: 0.35rem; }
 .result-track span { display: block; height: 100%; background: var(--sun); border-radius: inherit; min-width: 3px; }
 .never .result-track span { background: var(--win); }
-.round-label { font-size: 0.8rem; margin-bottom: 0.75rem; }
+.round-label { font-size: 0.8rem; margin-bottom: 1.25rem; }
 #control-hints { font-size: 0.83rem; text-align: center; }
 #control-hints .plain { font-size: inherit; padding: 0 0.25rem; min-height: 44px; margin: 0; }
 #play { padding-bottom: 0; }
@@ -213,7 +213,7 @@ header h1 { min-width: 0; white-space: normal; }
 @media (max-height: 700px) {
   #skyspace { min-height: 96px; }
   .ground { padding-top: 0.75rem; }
-  .round-label { margin-bottom: 0.625rem; }
+  .round-label { margin-bottom: 1.125rem; }
   #clock-caption { margin-top: 0.1rem; }
   #control-hints .plain { min-height: 44px; }
 }
@@ -226,7 +226,7 @@ header h1 { min-width: 0; white-space: normal; }
 /* The guess: three answers where the run button will be. */
 #guess { display: flex; gap: 0.5rem; }
 #guess button { flex: 1; min-width: 0; min-height: 64px; padding: 0 0.25rem; background: var(--ink); color: var(--on-ink); border: 0; border-radius: 999px; font-size: 1.0625rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.round-label.question { font-weight: 700; }
+.round-label.question { font-size: clamp(0.875rem, 4.2vw, 1rem); font-weight: 700; text-wrap: balance; }
 #control-hints.waiting { visibility: hidden; }
 /* Speeds still link to their sources, without shouting about it. */
 #rows a.speed { text-decoration: none; }
@@ -239,6 +239,10 @@ header h1 { min-width: 0; white-space: normal; }
 .share-actions .secondary { margin: 0; }
 @media (max-height: 700px) {
   #guess button { min-height: 54px; }
+}
+@media (max-height: 600px) {
+  .round-label { margin-bottom: 0.75rem; }
+  .actions { margin-top: 1rem; }
 }
 @media (max-height: 480px) {
   #guess button { min-height: 44px; }
