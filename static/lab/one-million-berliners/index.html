@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>1 Million Berliners | Avijit Gupta</title>
-<meta name="description" content="Make a million Berliners commute. Race eight real programming language implementations on your own browser.">
+<meta name="description" content="Make a million Berliners commute. Race ten real programming language implementations on your own browser.">
 <meta name="robots" content="noindex">
 <link rel="canonical" href="https://526avijitgupta.github.io/lab/one-million-berliners/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="1 Million Berliners">
-<meta property="og:description" content="It's rush hour in Berlin. Let's make it worse. Eight languages, one city, your device.">
+<meta property="og:description" content="It's rush hour in Berlin. Let's make it worse. Ten languages, one city, your device.">
 <meta property="og:url" content="https://526avijitgupta.github.io/lab/one-million-berliners/">
 <meta property="og:image" content="https://526avijitgupta.github.io/lab/one-million-berliners/share.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -20,8 +20,8 @@ try { theme = localStorage.getItem("theme-preference"); } catch (e) {}
 if (theme !== "light" && theme !== "dark") theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 document.documentElement.dataset.theme = theme;
 </script>
-<link rel="stylesheet" href="style.css?v=2.1">
-<script type="module" src="app.js?v=2.1"></script>
+<link rel="stylesheet" href="style.css?v=3">
+<script type="module" src="app.js?v=3"></script>
 </head>
 <body>
 <main>
@@ -79,7 +79,7 @@ document.documentElement.dataset.theme = theme;
     <div class="race-intro">
       <div><h2 id="race-title">Which code is fastest?</h2><p>Same commuters, no graphics in the race.</p></div>
     </div>
-    <button class="primary" id="race" type="button"><span>Race all 8 languages</span><span aria-hidden="true">&#8594;</span></button>
+    <button class="primary" id="race" type="button"><span>Race all 10 languages</span><span aria-hidden="true">&#8594;</span></button>
     <div id="running" hidden>
       <div class="progress-label"><span id="race-status" role="status">Preparing the race…</span><span id="progress-value"></span></div>
       <progress id="progress" max="1"></progress>
@@ -109,8 +109,9 @@ document.documentElement.dataset.theme = theme;
       <p>The map is a stylised simulation, not real Berlin transit data. Highlighted dots are actual simulated commuters; a lighter display may draw only a sample, but everyone still moves.</p>
       <p><strong>FPS</strong> measures live animation smoothness. <strong>Milliseconds</strong> measure simulation time: lower is faster.</p>
       <p>The race uses identical seeded inputs, warmed-up engines, repeated <a href="https://developer.mozilla.org/en-US/docs/Web/API/Performance/now">timed</a> trials and exact output checks. Rendering, loading and setup are excluded. Results show the median and middle half of trials; close or noisy results have no clear winner.</p>
-      <p>TypeScript runs as JavaScript; the other implementations run as WebAssembly. This is a browser workload, not a native benchmark.</p>
-      <p><a href="https://github.com/526avijitgupta/526avijitgupta.github.io/tree/main/tools/one-million-berliners">Source, full methodology and reproduction instructions (v2)</a></p>
+      <p>TypeScript runs as JavaScript and everything else as WebAssembly. Java is compiled by TeaVM, not run on a desktop Java machine. Python is the ordinary source code run by the MicroPython interpreter, so it is timed in three short trials after the others, and only when the crowd is small enough to finish in time.</p>
+      <p>This is a browser workload, not a native benchmark. <a href="licenses.txt">Third-party licences</a>.</p>
+      <p><a href="https://github.com/526avijitgupta/526avijitgupta.github.io/tree/main/tools/one-million-berliners">Source, full methodology and reproduction instructions (v3)</a></p>
       <details class="build-details">
         <summary>Compiler versions and build sizes</summary>
         <p>Raw and gzip artifact sizes, excluding shared assets. Not network timings.</p>

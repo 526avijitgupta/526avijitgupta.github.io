@@ -1,6 +1,6 @@
-import {COUNTS,ENGINES,messages,makeInput,VERSION,SEED} from "./data.js?v=2";
-import {makeEngine} from "./engine.js?v=2";
-import {createRenderer} from "./renderer.js?v=2";
+import {COUNTS,ENGINES,messages,makeInput,VERSION,SEED} from "./data.js?v=3";
+import {makeEngine} from "./engine.js?v=3";
+import {createRenderer} from "./renderer.js?v=3";
 
 const $=id=>document.getElementById(id);
 const fmt=new Intl.NumberFormat("en-US");
@@ -15,6 +15,13 @@ for(const info of ENGINES){
 }
 const radio=[...document.querySelectorAll('input[name="engine"]')];
 const reduced=matchMedia("(prefers-reduced-motion: reduce)");
+// Live animation runs on the main thread, so slow engines stop here.
+const LIVE_LIMIT=25000;
+const infoOf=id=>ENGINES.find(x=>x.id===id);
+// An explanation the graphics fallback message must not overwrite.
+let liveNote="";
+const names=list=>new Intl.ListFormat("en-GB",{type:"conjunction"}).format(list);
+$("race").querySelector("span").textContent="Race all "+ENGINES.length+" languages";
 let selected="js",index=0,count=COUNTS[0],engine=null,engineCount=0,engineId=null;
 let paused=reduced.matches,loading=false,racing=false,worker=null,workerTimer=null,serial=0,debounce=null;
 let frameId=0,last=0,windowStart=0,frames=0,steps=0,stepTime=0,acc=0,slowFrames=0,result=null;
@@ -48,7 +55,7 @@ function setPausedLabel(){
   $("live-label").textContent=racing?"Benchmark running":loading?"Preparing":!renderer.available?"Map only":paused?"Paused":visible?(renderer.mode==="sampled"?"Live · sampled":"Live simulation"):"Off-screen";
 }
 const renderer=createRenderer($("map"),$("particles"),$("markers"),()=>{
-  setPausedLabel();say(notice,"Graphics simplified to keep the animation moving. Every commuter is still simulated.");
+  setPausedLabel();say(notice,liveNote||"Graphics simplified to keep the animation moving. Every commuter is still simulated.");
   syncControls();
 });
 
@@ -81,7 +88,9 @@ function animate(now){
   frameId=0;
   if(paused||loading||racing||document.hidden||!visible||!engine||!renderer.available)return;
   if(!last){last=now;windowStart=now;}
-  const elapsed=now-last;last=now;acc=Math.min(acc+elapsed,2*1000/60);
+  // A slow engine takes one step per frame at most, so input stays responsive.
+  const slow=infoOf(engineId).slow;
+  const elapsed=now-last;last=now;acc=Math.min(acc+elapsed,(slow?1:2)*1000/60);
   try{
     while(acc>=1000/60){
       const start=performance.now();engine.step();stepTime+=performance.now()-start;
@@ -98,7 +107,7 @@ function animate(now){
   }
   slowFrames=elapsed>250?slowFrames+1:Math.max(0,slowFrames-1);
   if(slowFrames>=3){
-    if(renderer.degrade()){slowFrames=0;frameId=requestAnimationFrame(animate);return;}
+    if(!slow&&renderer.degrade()){slowFrames=0;frameId=requestAnimationFrame(animate);return;}
     paused=true;stopFrames();say(notice,"This population is too slow for smooth animation on your device. Try fewer commuters, or run the render-free race.");syncControls();return;
   }
   frameId=requestAnimationFrame(animate);
@@ -108,6 +117,13 @@ function startFrames(){
 }
 
 async function switchEngine(){
+  let fallback="";
+  const wanted=infoOf(selected);
+  if(wanted.slow&&count>LIVE_LIMIT){
+    fallback=wanted.name+" is too slow to animate more than "+fmt.format(LIVE_LIMIT)+" commuters live, so this is TypeScript. The race still tries it with everyone.";
+    selected="js";
+  }
+  liveNote=fallback;
   const token=++serial,id=selected,n=count;
   loading=true;stopFrames();syncControls();
   // Give the browser a paint before potentially allocating a large workload.
@@ -121,7 +137,7 @@ async function switchEngine(){
     engine?.dispose();engine=next;engineCount=n;engineId=id;next=null;
     if(renderer.available){
       draw();
-      say(notice,versionWarning||(renderer.mode==="sampled"?"Your browser is using a lighter map display; every commuter is still simulated.":""));
+      say(notice,fallback||versionWarning||(renderer.mode==="sampled"?"Your browser is using a lighter map display; every commuter is still simulated.":""));
       versionWarning="";
     }
     else say(notice,"Live graphics aren't available here. The language race still works without WebGL.");
@@ -191,7 +207,7 @@ function startRace(){
   $("running").hidden=false;$("race-status").textContent="Preparing the race…";
   $("progress").removeAttribute("value");$("progress-value").textContent="";
   try{
-    worker=new Worker(new URL("./race.js?v=2",import.meta.url),{type:"module"});
+    worker=new Worker(new URL("./race.js?v=3",import.meta.url),{type:"module"});
     workerTimer=setTimeout(()=>finishRace("Race timed out. Try fewer commuters."),50000);
     worker.onmessage=({data})=>{
       if(!racing)return;
@@ -223,13 +239,14 @@ function showResult(data){
     $("result-desc").textContent=data.reason+" Try racing again.";
   }else if(leaders.length>1){
     $("result-title").textContent="Too close to call";
-    $("result-desc").textContent=leaders.map(r=>r.name).join(" and ")+" were practically tied on this device.";
+    $("result-desc").textContent=names(leaders.map(r=>r.name))+" were practically tied on this device.";
   }else{
     $("result-title").textContent=byTime.name+" took the lead";
     $("result-desc").textContent="Fastest for this workload on your device.";
   }
   const rows=$("result-rows");rows.replaceChildren();
-  const max=Math.max(...data.rows.map(r=>r.median),.001);
+  // Interpreted Python would flatten every other bar, so it sits off the scale.
+  const max=Math.max(...data.rows.filter(r=>!infoOf(r.id).slow).map(r=>r.median),.001);
   for(const row of data.rows){
     const li=document.createElement("li");li.className="result-row";
     const name=document.createElement("div");name.className="result-name";name.textContent=row.name;
@@ -238,7 +255,11 @@ function showResult(data){
     const link=document.createElement("a");link.href="#method";link.textContent=ms(row.median)+" ms";time.append(link);
     const range=document.createElement("small");range.textContent=ms(row.q1)+"–"+ms(row.q3)+" ms"+(row.unreliable?" · variable":"");time.append(range);
     const track=document.createElement("div");track.className="result-bar";track.setAttribute("aria-hidden","true");
-    const fill=document.createElement("span");fill.style.width=Math.max(0,100*row.median/max)+"%";track.append(fill);
+    const fill=document.createElement("span");fill.style.width=Math.min(100,Math.max(0,100*row.median/max))+"%";
+    if(row.median>max){
+      const factor=Math.round(row.median/byTime.median);
+      range.textContent+=" · "+fmt.format(factor)+"× the leader, bar cut off";
+    }track.append(fill);
     li.append(name,time,track);rows.append(li);
   }
   if(data.unavailable.length){
@@ -282,14 +303,14 @@ document.addEventListener("click",event=>{if(event.target.closest('a[href="#meth
 
 updateCount();renderer.resize();syncControls();
 switchEngine();
-fetch(new URL("./builds.json?v=2",import.meta.url)).then(r=>r.ok?r.json():null).then(builds=>{
+fetch(new URL("./builds.json?v=3",import.meta.url)).then(r=>r.ok?r.json():null).then(builds=>{
   if(!builds)return;
   buildInfo=builds.engines;
   const ul=$("builds");ul.replaceChildren();
   for(const entry of builds.engines){
     const li=document.createElement("li");
     const strong=document.createElement("strong");strong.textContent=entry.name;
-    const adapter=entry.adapterRaw?" + "+fmt.format(entry.adapterRaw)+" B local WASI host ("+fmt.format(entry.adapterGzip)+" B gzip)":"";
+    const adapter=entry.adapterRaw?" + "+fmt.format(entry.adapterRaw)+" B runtime or host code ("+fmt.format(entry.adapterGzip)+" B gzip)":"";
     li.append(strong,document.createTextNode(" "+entry.compiler+" · "+fmt.format(entry.raw)+" B raw / "+fmt.format(entry.gzip)+" B gzip"+adapter+". "+entry.flags));
     ul.append(li);
   }
