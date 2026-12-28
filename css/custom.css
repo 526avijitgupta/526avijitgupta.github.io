@@ -73,6 +73,8 @@ main#content .list-title { text-align: left; }
   margin: 2rem 0 0.6rem;
   font-size: 1.15rem;
 }
+/* More room under the page title than between year groups. */
+.post-archive section:first-of-type .posts-year { margin-top: 3.25rem; }
 .archive-entry {
   border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent);
   padding: 1.1rem 0;
