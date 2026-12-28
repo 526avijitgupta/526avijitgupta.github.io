@@ -1,4 +1,4 @@
 User-agent: *
 Disallow:
 
-Sitemap: https://526avijitgupta.github.io/sitemap.xml
+Sitemap: https://avijitgupta.com/sitemap.xml
