@@ -53,20 +53,12 @@
     return null;
   }
 
-  // Holding is for touchscreens. A mouse or keyboard always taps or clicks.
-  var touch = matchMedia("(pointer: coarse)").matches;
-  // On touch, whether the player chose tapping over holding. Kept for next time.
-  function savedTap() {
-    try { return localStorage.getItem("outrun-tap") === "1"; } catch (e) { return false; }
-  }
-
   var here = saved() || home();
-  var tapMode = !touch || savedTap();
   var cardBlob = null;
   var state = {
     mode: "intro",   // intro, ready, run, done, table
     step: 0,
-    holding: false,
+    running: false,
     t: 0,            // seconds into the run (or into the intro's demonstration)
     at: 0,           // when this mode began
     lat: here.lat,
@@ -75,12 +67,10 @@
     turned: false,   // a winner has the sun climbing again
     veil: null,      // the sky a new scene fades in from
     hintUntil: 0,
-    pressedAt: 0,
     keyboard: false,
     phase: 0,
-    auto: false,
     hint: "",
-    spaced: false,   // Space is down and started a run
+    spaced: false,   // Space is down and pressed the button
     pick: null,      // the guess for one round: { at, label, right }
     choices: {},     // the three answers offered, by round
     answers: []      // right or wrong, by round
@@ -210,8 +200,8 @@
     state.hintUntil = 0;
     showStep();
     wake();
-    if (focused) $("hold").focus({ preventScroll: true });
-    $("live").textContent = "Your guess: " + choices.labels[n] + ". " + $("hold-label").textContent + ".";
+    if (focused) $("run").focus({ preventScroll: true });
+    $("live").textContent = "Your guess: " + choices.labels[n] + ". " + $("run-label").textContent + ".";
   }
 
   /* ---- The scene for this instant ---- */
@@ -250,7 +240,7 @@
         s.h += dip;
         s.ghost = Math.min(8, START + s.minutes / 4 + dip);
       }
-      if (state.mode === "run" && state.holding) {
+      if (state.mode === "run" && state.running) {
         s.speed = v.kmh;
         s.effort = Math.min(1, v.kmh / needed());
       }
@@ -268,7 +258,7 @@
     if (state.mode === "intro") return "Can you move fast enough to stop the sun setting?";
     if (state.mode === "ready") return "You have one hour. Head west.";
     if (state.mode === "run") {
-      if (!state.holding) return "Paused. The sun is enjoying the break.";
+      if (!state.running) return "Paused. The sun is enjoying the break.";
       if (state.turned) return "The sun is climbing in the west. Awkward.";
       return v.going;
     }
@@ -352,7 +342,7 @@
       won: won,
       close: Math.min(1, v.kmh / needed()),
       from: START,
-      moving: mode === "run" && state.holding,
+      moving: mode === "run" && state.running,
       t: state.t
     };
   }
@@ -392,11 +382,11 @@
   var last = 0, frame = 0;
   function tick(now) {
     frame = 0;
-    // Use real elapsed time while actively holding, not a capped frame delta.
+    // Use real elapsed time while running, not a capped frame delta.
     // Hidden tabs and losing focus pause explicitly.
     var dt = Math.max(0, (now - (last || now)) / 1000);
     last = now;
-    if (!reduced.matches && state.mode === "run" && state.holding) {
+    if (!reduced.matches && state.mode === "run" && state.running) {
       state.t = Math.min(vehicle().seconds, state.t + dt);
       state.phase = (state.phase + dt * Math.log(1 + vehicle().kmh) / Math.LN10 * 0.42) % 1;
       if (until(vehicle(), state.lat) === Infinity && state.t >= DIP * vehicle().seconds && !state.turned) {
@@ -407,7 +397,7 @@
     }
     render(now);
     // Idle scenes are static. Only animate an active run or a short transition.
-    if (!reduced.matches && ((state.mode === "run" && state.holding) || state.veil ||
+    if (!reduced.matches && ((state.mode === "run" && state.running) || state.veil ||
         (state.mode === "done" && now - state.at < 950) || (state.roseAt && now - state.roseAt < 1600) ||
         now < state.hintUntil)) wake();
   }
@@ -422,11 +412,10 @@
     state.mode = mode;
     state.at = performance.now();
     state.hintUntil = 0;
-    if (mode !== "run") state.auto = false;
     $("stage").setAttribute("data-mode", mode);
     $("play").hidden = mode === "table";
     $("table").hidden = mode !== "table";
-    if (mode !== "run") state.holding = false;
+    if (mode !== "run") state.running = false;
     $("stage").toggleAttribute("data-won", mode === "done" && until(vehicle(), state.lat) === Infinity);
     showStep();
     if (before !== mode && (mode === "table" || before === "table")) {
@@ -440,7 +429,7 @@
   var shownIcon = "";
   function showStep() {
     var at = state.step, v = vehicles[at], guessing = needsGuess(), over = state.mode === "done";
-    $("hold").hidden = over || guessing;
+    $("run").hidden = over || guessing;
     $("guess").hidden = !guessing;
     $("next").hidden = !over;
     if (over) set($("next"), lastRun() ? "See the scoreboard" : "Next: " + vehicles[at + 1].ask.replace(/^(the|a) /, ""));
@@ -466,7 +455,7 @@
       }
       shownIcon = v.id;
     }
-    holdLabel();
+    runLabel();
     var round = (state.mode === "done" ? "Finished " : "Round ") + (state.step + 1) + " of " + vehicles.length;
     if (guessing) {
       round = "Guess: how much daylight from " + v.ask + "?";
@@ -482,39 +471,18 @@
     if (v.source) { link.target = "_blank"; link.rel = "noopener"; }
     else { link.removeAttribute("target"); link.removeAttribute("rel"); }
   }
-  function holdLabel() {
-    var v = vehicles[state.step], label;
-    if (tapMode) label = state.holding ? "Pause" : state.mode === "run" && state.t > 0 ? "Continue" : v.tap;
-    else label = state.holding ? (state.auto ? "Chasing the sun…" : "Keep holding") : v.hold;
-    set($("hold-label"), label);
-    set($("tap-play"), tapMode ? "Hold instead" : "Play with a tap");
-    // Both are hidden by the other kind of screen: no choice to offer without touch,
-    // and no keyboard to mention with it.
-    $("tap-play").hidden = !touch;
-    set($("key-hint"), (tapMode ? "Space works too" : "Hold Space or the button") + " · ");
-  }
-
-  function setTapMode(on) {
-    tapMode = on;
-    try {
-      if (on) localStorage.setItem("outrun-tap", "1");
-      else localStorage.removeItem("outrun-tap");
-    } catch (e) {}
-    holdLabel();
+  function runLabel() {
+    var label = state.running ? "Pause" : state.mode === "run" && state.t > 0 ? "Continue" : vehicles[state.step].action;
+    set($("run-label"), label);
   }
 
   // One tap starts or continues a run, the next one pauses it.
-  function toggleRun() {
-    if (state.holding) { setHolding(false); return; }
-    setHolding(true);
-    if (state.holding) { state.auto = true; holdLabel(); }
-  }
+  function toggleRun() { setRunning(!state.running); }
 
-  function setHolding(on) {
-    if (on === state.holding) return;
-    var now = performance.now();
+  function setRunning(on) {
+    if (on === state.running) return;
     if (on) {
-      if (needsGuess()) { hint(tapMode ? "Make your guess first." : "Make your guess first, then hold."); return; }
+      if (needsGuess()) { hint("Make your guess first."); return; }
       if (state.mode === "intro" || state.mode === "ready") {
         if (state.mode === "intro") fade();
         state.t = 0;
@@ -523,43 +491,28 @@
         enter("run");
       }
       if (state.mode !== "run") return;
-      state.holding = true;
-      last = now;
-      state.pressedAt = now;
+      state.running = true;
+      last = performance.now();
       state.hintUntil = 0;
     } else {
-      var wasAuto = state.auto;
-      state.holding = false;
-      state.auto = false;
+      state.running = false;
       last = 0;
-      // A tap, not a hold: go back to the start line and say what to do.
-      if (state.mode === "run" && !wasAuto && state.t < 0.35) {
-        state.t = 0;
-        state.roseAt = 0;
-        enter("ready");
-        hint("Press and hold, or play with a tap.");
-      }
     }
-    $("hold").classList.toggle("held", state.holding);
-    $("hold").setAttribute("aria-pressed", String(state.holding));
-    holdLabel();
+    runLabel();
     // Without motion, go straight to the result.
-    if (reduced.matches && state.holding) finish();
+    if (reduced.matches && state.running) finish();
     wake();
   }
 
   function finish() {
     state.t = vehicle().seconds;
-    state.holding = false;
-    state.auto = false;
+    state.running = false;
     var won = until(vehicle(), state.lat) === Infinity;
     if (!reduced.matches && navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate(won ? [30, 60, 30, 60, 90] : 25);
     if (won && !reduced.matches) state.roseAt = performance.now();
     if (state.pick && state.pick.at === state.step) state.answers[state.step] = state.pick.right;
     state.hintUntil = 0;
-    $("hold").classList.remove("held");
-    $("hold").setAttribute("aria-pressed", "false");
-    var held = [$("hold"), $("tap-play"), $("skip")].indexOf(document.activeElement) >= 0;
+    var held = [$("run"), $("skip")].indexOf(document.activeElement) >= 0;
     enter("done");
     render(performance.now());
     announce();
@@ -707,7 +660,7 @@
   }
 
   function openFinder() {
-    if (state.holding || !$("finder").showModal) return;
+    if (state.running || !$("finder").showModal) return;
     $("city-input").value = "";
     $("restart-note").hidden = !((state.mode === "run" && state.t > 0) || state.mode === "done" || (state.step > 0 || state.pick) && state.mode !== "table");
     $("use-zone").hidden = !here.name;
@@ -847,7 +800,7 @@
     $("notes-list").appendChild(li);
   }
 
-  // A mouse click leaves focus where it was, so Space still means "hold".
+  // A mouse click leaves focus where it was, so Space still starts or pauses.
   function keepSpace(button) {
     button.addEventListener("mousedown", function (event) { event.preventDefault(); });
   }
@@ -866,48 +819,23 @@
   }
 
   function input() {
-    var press = null;
-    function down(event) {
-      // In tap mode the click does the work.
-      if (tapMode || press !== null || event.button > 0 || state.auto) return;
-      if (state.mode !== "intro" && state.mode !== "ready" && state.mode !== "run") return;
-      press = event.pointerId;
-      event.preventDefault();
-      setHolding(true);
-    }
-    function up(event) {
-      if (event.pointerId !== press) return;
-      press = null;
-      // Held to the end: the next button is now under the finger, and the
-      // browser may click it as the finger lifts. That is not a choice.
-      if (state.mode === "done") strayUntil = performance.now() + 400;
-      setHolding(false);
-    }
-    window.addEventListener("pointerdown", function () { state.keyboard = false; }, true);
-    [$("hold"), $("skyspace"), $("sky")].forEach(function (el) {
-      el.addEventListener("pointerdown", down);
-      el.addEventListener("contextmenu", function (event) { event.preventDefault(); });
-    });
-    // On the window, because the button goes away under your finger at the end.
-    window.addEventListener("pointerup", up);
-    window.addEventListener("pointercancel", up);
     var strayUntil = 0;
-    // In tap mode every click toggles. Otherwise only a click with no pointer
-    // does, which is how a screen reader or Enter activates the button.
-    $("hold").addEventListener("click", function (event) {
-      if (event.detail === 0 ? press !== null : !tapMode || performance.now() < strayUntil) return;
+    window.addEventListener("pointerdown", function () { state.keyboard = false; }, true);
+    $("run").addEventListener("click", function (event) {
+      if (event.detail !== 0 && performance.now() < strayUntil) return;
       toggleRun();
       // Without motion the next button appears here at once: ignore a double tap.
       if (state.mode === "done") strayUntil = performance.now() + 400;
     });
+    // The sky is a second, bigger button.
     [$("skyspace"), $("sky")].forEach(function (el) {
       el.addEventListener("click", function () {
-        if (tapMode && (state.mode === "intro" || state.mode === "ready" || state.mode === "run")) toggleRun();
+        if (state.mode === "intro" || state.mode === "ready" || state.mode === "run") toggleRun();
       });
     });
     Array.prototype.forEach.call($("guess").children, function (button, i) {
       button.addEventListener("click", function (event) {
-        // Not the click that can follow a finger lifting off the Hold button.
+        // Not the second half of a double tap.
         if (event.detail !== 0 && performance.now() < strayUntil) return;
         pickAnswer(i);
         // The run button appears here: a double tap must not start it.
@@ -923,17 +851,6 @@
       strayUntil = performance.now() + 350;
       advance();
       if (keyed) focusNext();
-    });
-    // Switching to tap also starts this run, so it costs no extra tap.
-    $("tap-play").addEventListener("click", function () {
-      if (performance.now() < strayUntil) return;
-      if (tapMode) {
-        setHolding(false);
-        setTapMode(false);
-        return;
-      }
-      setTapMode(true);
-      if (!state.holding) toggleRun();
     });
     $("skip").addEventListener("click", function () {
       if (performance.now() < strayUntil || needsGuess()) return;
@@ -954,7 +871,7 @@
       set($("status"), status(performance.now()));
       announce();
     });
-    ["next", "share", "again", "place", "tap-play", "skip"].forEach(function (id) { keepSpace($(id)); });
+    ["next", "share", "again", "place", "skip"].forEach(function (id) { keepSpace($(id)); });
 
     $("place").addEventListener("click", openFinder);
     $("finder-close").addEventListener("click", function () { $("finder").close(); });
@@ -976,12 +893,12 @@
       if (window.scrollY > $("stage").offsetHeight / 2) return;
       if (event.code === "Space") {
         var tag = event.target.tagName;
-        if (event.target.id !== "hold" && (tag === "A" || tag === "BUTTON")) return;
+        if (event.target.id !== "run" && (tag === "A" || tag === "BUTTON")) return;
         if (state.mode === "table") return;
         event.preventDefault();
         if (event.repeat) return;
         state.spaced = true;
-        if (lastRun()) showTable(); else if (state.mode === "done") advance(); else if (tapMode) toggleRun(); else if (!state.auto) setHolding(true);
+        if (lastRun()) showTable(); else if (state.mode === "done") advance(); else toggleRun();
       }
     });
     document.addEventListener("keyup", function (event) {
@@ -989,11 +906,10 @@
       if (event.code !== "Space" || !state.spaced) return;
       state.spaced = false;
       event.preventDefault();
-      if (state.holding && press === null && !state.auto) setHolding(false);
       // Focus moves on only once the key is up, so it cannot click by itself.
       if (state.mode === "done") focusNext();
     });
-    window.addEventListener("blur", function () { press = null; state.spaced = false; setHolding(false); });
+    window.addEventListener("blur", function () { state.spaced = false; setRunning(false); });
   }
 
   function resize() {
@@ -1013,7 +929,7 @@
     watch.observe($("skyspace"));
   }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(resize);
-  document.addEventListener("visibilitychange", function () { if (document.hidden) setHolding(false); last = 0; wake(); });
+  document.addEventListener("visibilitychange", function () { if (document.hidden) setRunning(false); last = 0; wake(); });
   new MutationObserver(function () { sky.readTheme(); wake(); })
     .observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 })();
