@@ -77,6 +77,7 @@ main#content { margin-top: clamp(5.5rem, 9vw, 7rem); }
 .featured-post {
   border-left: 3px solid var(--accent-color);
 }
+.featured-project + .featured-project { margin-top: 0.8rem; }
 .featured-post h3,
 .featured-project h3 {
   font-size: 1.35rem;
