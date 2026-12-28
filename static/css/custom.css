@@ -216,3 +216,15 @@ main#content .list-title { text-align: left; }
   margin: 0 0.4rem 0.4rem 0;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
+
+/* Only used by the privacy page's local analytics preference. */
+.privacy-toggle {
+  background: transparent;
+  color: inherit;
+  border: 1px solid currentColor;
+  border-radius: 0.25rem;
+  font: inherit;
+  padding: 0.35em 0.7em;
+  cursor: pointer;
+}
+.privacy-toggle:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }

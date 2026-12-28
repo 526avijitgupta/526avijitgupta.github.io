@@ -2,3 +2,7 @@
 {{- if .IsHome }}
 <link rel="stylesheet" href="/css/homepage.css">
 {{- end -}}
+
+{{ if .Params.privacy_notice }}
+<meta name="robots" content="noindex, follow">
+{{ end }}
