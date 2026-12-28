@@ -30,6 +30,8 @@ jobs:
           extended: true
       - name: Build
         run: hugo --minify
+      - name: Verify privacy-conscious page counting
+        run: node --test tools/analytics/*.test.mjs
       - name: Validate Berlin simulation parity
         run: node --test tools/one-million-berliners/test.mjs
       - name: Verify latency reference figures

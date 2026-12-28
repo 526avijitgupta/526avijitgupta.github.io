@@ -45,6 +45,12 @@ Experiments live in `static/lab/<name>/` and are served at `/lab/<name>/`.
   secrets. Ask before adding a dependency.
 - `localStorage` is optional. The page still works if it fails.
 - **No trackers, CDNs or other third-party requests.**
+  - Exception approved by Avi: the site's first-party `/js/page-count.js` may
+    send one minimal page count per page load to GoatCounter. No external JS,
+    referrer, query parameters, device measurements, game inputs or events;
+    no individual pageviews or sessions. Honour the local analytics opt-out,
+    Global Privacy Control and Do Not Track. Include a small Privacy link on
+    each experiment; analytics failure must not affect gameplay.
   - Exception, A Window onto Right Now only (approved by Avi, 26 December 2026):
     weather from [Open-Meteo](https://open-meteo.com/en/terms) (credit it on
     screen; its free tier is for non-commercial use) and a live radio stream
