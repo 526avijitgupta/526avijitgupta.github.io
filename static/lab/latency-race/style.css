@@ -121,6 +121,19 @@ summary { min-height: 44px; padding: 0.625rem 0; font-weight: 700; text-align: c
 .entry .time { flex: 0 0 6.5rem; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
 
 footer { font-size: 0.875rem; margin-top: 1.25rem; text-align: center; }
+/* Optional, static reference; leave the game and score UI untouched. */
+#reference summary { font-weight: 400; }
+.reference-content { color: var(--text); text-align: left; }
+.reference-content h2 { margin: 0.75rem 0 0.5rem; }
+.reference-content p { margin-bottom: 0.65rem; color: var(--muted); }
+.reference-content table { width: 100%; border-collapse: collapse; margin-bottom: 1.25rem; }
+.reference-content th, .reference-content td { border-bottom: 1px solid var(--surface); padding: 0.25rem 0.5rem; vertical-align: middle; }
+.reference-content th { text-align: left; overflow-wrap: anywhere; }
+.reference-content tbody th { font-weight: 400; }
+.reference-content td { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.reference-content thead th:last-child { text-align: right; }
+.reference-content td a { display: inline-flex; min-height: 44px; align-items: center; }
+.reference-content code { font: inherit; font-weight: 700; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @keyframes enter { from { opacity: 0; transform: translateY(16px); } }

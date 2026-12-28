@@ -1,5 +1,5 @@
 ---
-title: "Building My Smart Home with Home Assistant"
+title: "Building a Smart Home with HA, AI and a €90 mini PC"
 date: 2026-12-26
 type: post
 featured: true
