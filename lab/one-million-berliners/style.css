@@ -22,7 +22,7 @@ h1,h2,h3,p{margin:0}
 h1{font-size:clamp(2rem,7vw,3.2rem);line-height:1.04;font-weight:700;letter-spacing:-.055em}
 h1 a{text-decoration:none}
 .intro p{margin-top:9px;color:var(--muted);font-size:1.02rem}
-.intro .intro-detail{font-size:.84rem;margin-top:3px}
+.intro .intro-detail{font-size:.8rem;line-height:1.4;margin:8px auto 0;max-width:29rem}
 .city{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--map-panel);color:var(--map-text)}
 .city-top{display:flex;align-items:center;justify-content:space-between;padding:15px 19px 9px}
 .population{font-size:clamp(2.4rem,9vw,3.55rem);line-height:1;color:var(--map-text);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.045em;text-decoration:none;display:block}
@@ -104,7 +104,7 @@ summary{cursor:pointer;min-height:44px;padding:13px 0;font-weight:700}
 .method-content{font-size:.9rem;color:var(--muted);padding:0 0 6px}
 .method-content a{color:var(--accent)}
 .method-content p{margin:8px 0}
-.method-content h3{color:var(--text);margin-top:18px;font-size:.99rem}
+.build-details{border-top:1px solid var(--line);margin-top:12px}.build-details summary{color:var(--text);font-size:.86rem}
 .builds{margin:10px 0;padding-left:22px}
 .builds li{margin:7px 0}
 footer{display:flex;justify-content:space-between;gap:8px;padding:13px 0 24px;color:var(--muted);font-size:.78rem;border-top:1px solid var(--line)}

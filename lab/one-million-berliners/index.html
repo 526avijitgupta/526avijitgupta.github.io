@@ -20,8 +20,8 @@ try { theme = localStorage.getItem("theme-preference"); } catch (e) {}
 if (theme !== "light" && theme !== "dark") theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 document.documentElement.dataset.theme = theme;
 </script>
-<link rel="stylesheet" href="style.css?v=2">
-<script type="module" src="app.js?v=2"></script>
+<link rel="stylesheet" href="style.css?v=2.1">
+<script type="module" src="app.js?v=2.1"></script>
 </head>
 <body>
 <main>
@@ -32,7 +32,7 @@ document.documentElement.dataset.theme = theme;
   <section class="intro" aria-labelledby="title">
     <h1 id="title"><a href="#method">1 Million</a> Berliners</h1>
     <p>It's rush hour in Berlin. Let's make it worse.</p>
-    <p class="intro-detail">Eight languages. One city. Race them on your device.</p>
+    <p class="intro-detail">Browser JS/WASM timings vary by device, browser and run. They do not measure native language speed.</p>
   </section>
   <section class="city" aria-label="Berlin-inspired commuter simulation">
     <div class="city-top">
@@ -77,7 +77,7 @@ document.documentElement.dataset.theme = theme;
 
   <section class="race" aria-labelledby="race-title">
     <div class="race-intro">
-      <div><h2 id="race-title">Which code is fastest?</h2><p>Same commuters. Same task. No graphics in the test.</p></div>
+      <div><h2 id="race-title">Which code is fastest?</h2><p>Same commuters, no graphics in the race.</p></div>
     </div>
     <button class="primary" id="race" type="button"><span>Race all 8 languages</span><span aria-hidden="true">&#8594;</span></button>
     <div id="running" hidden>
@@ -106,20 +106,16 @@ document.documentElement.dataset.theme = theme;
   <details id="method" class="method">
     <summary>What's actually being measured?</summary>
     <div class="method-content">
-      <p>This is a synthetic particle simulation, not real Berlin transit data. Every commuter moves along a fixed route. Larger markers are real selected commuters, so motion remains obvious. On slower devices or without WebGL, the map draws a representative sample; the selected population is still fully simulated and benchmarked. All implementations advance the same seeded positions, with identical integer arithmetic and output buffers.</p>
-      <h3>Two different numbers</h3>
-      <p><strong>FPS</strong> is the number of animation frames per second in the live view (reported using <a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame">browser frame callbacks</a>). It depends on your graphics hardware and display refresh rate as well as computation.</p>
-      <p><strong>Milliseconds</strong> measure one simulation tick, including the language adapter call, not the shared rendering. Lower is faster. Animation runs on a fixed <a href="https://github.com/526avijitgupta/526avijitgupta.github.io/tree/main/tools/one-million-berliners">60-tick/s virtual clock</a>, dropping excess catch-up time if the device struggles. A slower device may not keep up.</p>
-      <h3>The race</h3>
-      <p>Each engine is warmed up and tested sequentially in a dedicated worker with no rendering. A fixed number of ticks is timed per trial (same input and tick count for every engine), using <a href="https://developer.mozilla.org/en-US/docs/Web/API/Performance/now">performance.now()</a>. We report the median of repeated trials per language, rotating their order (eight trials each when all eight are available), and check every final output against a deterministic oracle. Loading, instantiation, allocation, warm-up, rendering and resets are excluded. At most one full-sized engine is resident in the race at a time.</p>
-      <p>When medians are within 5% or trial interquartile ranges overlap, the leading results are treated as a practical tie. Excessive variation or insufficient timing resolution is flagged for each implementation; a noisy leading comparison means no clear result. The range shown is the middle half of trials, not a confidence interval.</p>
-      <h3>What runs in your browser</h3>
-      <p>TypeScript compiles to JavaScript, which the browser can optimise at runtime. The other seven compile to WebAssembly, including standard Go with a small local WASI host. AssemblyScript is a separate language/compiler, not TypeScript-to-JavaScript.</p>
-      <p><strong>Why might TypeScript beat Blood?</strong> There is no DOM, graphics, UI framework or per-commuter JS bridge in the race. This is a tight integer/typed-array loop. JavaScript JIT optimisation can be very effective here. Blood is pre-alpha; compiler optimisation, numeric conversions, bounds/overflow checks and the Wasm host-call boundary can affect results. Version 2 uses explicit bounded wrapping arithmetic in Blood, matching the release arithmetic used elsewhere; all outputs must still match exactly. C/C++ and Zig ReleaseFast use unchecked raw memory; Blood/Rust/Go keep slice bounds checks. These are concrete builds, not a universal language ranking.</p>
-      <ul class="builds" id="builds"></ul>
-      <p>Single-threaded production builds. Sizes are raw / gzip-compressed build artifacts, not measured network transfers. Shared renderer and harness are excluded. Results apply only to this workload, browser, device and builds, not the languages as a whole. No benchmark data is sent to a server; raw timings can be downloaded locally.</p>
-      <p>Benchmark version <a href="https://github.com/526avijitgupta/526avijitgupta.github.io/tree/main/tools/one-million-berliners">2 · Source and reproduction instructions</a>.</p>
-      <p><a href="https://github.com/anomalyco/blood">Blood language and its pre-alpha warning</a> · <a href="https://developer.mozilla.org/en-US/docs/WebAssembly">WebAssembly</a></p>
+      <p>The map is a stylised simulation, not real Berlin transit data. Highlighted dots are actual simulated commuters; a lighter display may draw only a sample, but everyone still moves.</p>
+      <p><strong>FPS</strong> measures live animation smoothness. <strong>Milliseconds</strong> measure simulation time: lower is faster.</p>
+      <p>The race uses identical seeded inputs, warmed-up engines, repeated <a href="https://developer.mozilla.org/en-US/docs/Web/API/Performance/now">timed</a> trials and exact output checks. Rendering, loading and setup are excluded. Results show the median and middle half of trials; close or noisy results have no clear winner.</p>
+      <p>TypeScript runs as JavaScript; the other implementations run as WebAssembly. This is a browser workload, not a native benchmark.</p>
+      <p><a href="https://github.com/526avijitgupta/526avijitgupta.github.io/tree/main/tools/one-million-berliners">Source, full methodology and reproduction instructions (v2)</a></p>
+      <details class="build-details">
+        <summary>Compiler versions and build sizes</summary>
+        <p>Raw and gzip artifact sizes, excluding shared assets. Not network timings.</p>
+        <ul class="builds" id="builds"></ul>
+      </details>
     </div>
   </details>
   <footer><a href="/">Avijit Gupta</a><span>Runs entirely on your device.</span></footer>
