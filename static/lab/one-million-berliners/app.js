@@ -226,7 +226,7 @@ function showResult(data){
     $("result-desc").textContent=leaders.map(r=>r.name).join(" and ")+" were practically tied on this device.";
   }else{
     $("result-title").textContent=byTime.name+" took the lead";
-    $("result-desc").textContent="Fastest median simulation step on your device, for this workload.";
+    $("result-desc").textContent="Fastest for this workload on your device.";
   }
   const rows=$("result-rows");rows.replaceChildren();
   const max=Math.max(...data.rows.map(r=>r.median),.001);
@@ -245,7 +245,7 @@ function showResult(data){
     const li=document.createElement("li");li.className="result-foot";
     li.textContent=data.unavailable.map(r=>r.name+": unavailable ("+r.reason+")").join(". ");rows.append(li);
   }
-  $("result-foot").textContent="Shorter bars mean faster updates. Range = middle half of trials. "+fmt.format(data.ticks)+" ticks per trial; "+data.rounds+" trials per implementation. Browser-only, not a universal language ranking.";
+  $("result-foot").textContent="Shorter bars = faster. Range = middle half of trials.";
   $("results").hidden=false;
   $("result-title").focus({preventScroll:true});
   $("results").scrollIntoView({block:"start",behavior:reduced.matches?"auto":"smooth"});
