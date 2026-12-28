@@ -420,10 +420,41 @@
   const longDate = (iso) =>
     new Date(`${iso}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
-  function shareText() {
+  function shareMessage() {
     const squares = dailyAnswers.map((v) => (v ? "\u25A0" : "\u25A1")).join("");
     const query = preview ? `?date=${preview}` : "";
-    return `Latency race, ${longDate(today)}: ${count(dailyAnswers)} of ${daily.length}, ${pointsFor(dailyAnswers)} points\n${squares}\n${location.origin}${location.pathname}${query}`;
+    return {
+      text: `Latency race, ${longDate(today)}: ${count(dailyAnswers)} of ${daily.length}, ${pointsFor(dailyAnswers)} points\n${squares}`,
+      url: `${location.origin}${location.pathname}${query}`,
+    };
+  }
+
+  // Where there is no share menu, or it fails.
+  async function copyResult({ text, url }) {
+    const all = `${text}\n${url}`;
+    try {
+      await navigator.clipboard.writeText(all);
+      $("#copy").textContent = "Copied";
+      $("#live").textContent = "Result copied.";
+    } catch (e) {
+      const box = $("#share-text");
+      box.value = all;
+      box.hidden = false;
+      box.focus();
+      box.select();
+      $("#live").textContent = "Copying is blocked here. The result is selected for you to copy.";
+    }
+  }
+
+  async function shareResult() {
+    const message = shareMessage();
+    if (!navigator.share) return copyResult(message);
+    try {
+      await navigator.share(message);
+    } catch (e) {
+      // Closing the menu, or tapping while it is open, is not a failure.
+      if (e.name !== "AbortError" && e.name !== "InvalidStateError") copyResult(message);
+    }
   }
 
   function renderStats() {
@@ -487,21 +518,7 @@
     startPractice(shuffle(set.filter((_, i) => !answers[i]), Math.random), true);
   });
   $("#today").addEventListener("click", backToDaily);
-  $("#copy").addEventListener("click", async () => {
-    const text = shareText();
-    try {
-      await navigator.clipboard.writeText(text);
-      $("#copy").textContent = "Copied";
-      $("#live").textContent = "Result copied.";
-    } catch (e) {
-      const box = $("#share-text");
-      box.value = text;
-      box.hidden = false;
-      box.focus();
-      box.select();
-      $("#live").textContent = "Copying is blocked here. The result is selected for you to copy.";
-    }
-  });
+  $("#copy").addEventListener("click", shareResult);
   document.addEventListener("keydown", (event) => {
     // A held key must not answer or skip the next question.
     if (event.ctrlKey || event.metaKey || event.altKey) return;
