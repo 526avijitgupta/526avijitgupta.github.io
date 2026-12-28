@@ -53,13 +53,15 @@
     return null;
   }
 
-  // Whether runs start with a tap instead of a hold. Kept for next time.
+  // Holding is for touchscreens. A mouse or keyboard always taps or clicks.
+  var touch = matchMedia("(pointer: coarse)").matches;
+  // On touch, whether the player chose tapping over holding. Kept for next time.
   function savedTap() {
     try { return localStorage.getItem("outrun-tap") === "1"; } catch (e) { return false; }
   }
 
   var here = saved() || home();
-  var tapMode = savedTap();
+  var tapMode = !touch || savedTap();
   var cardBlob = null;
   var state = {
     mode: "intro",   // intro, ready, run, done, table
@@ -482,11 +484,14 @@
   }
   function holdLabel() {
     var v = vehicles[state.step], label;
-    if (tapMode) label = state.holding ? "Tap to pause" : state.mode === "run" && state.t > 0 ? "Tap to continue" : v.tap;
+    if (tapMode) label = state.holding ? "Pause" : state.mode === "run" && state.t > 0 ? "Continue" : v.tap;
     else label = state.holding ? (state.auto ? "Chasing the sun…" : "Keep holding") : v.hold;
     set($("hold-label"), label);
     set($("tap-play"), tapMode ? "Hold instead" : "Play with a tap");
-    set($("key-hint"), (tapMode ? "Press Space or tap the button" : "Hold Space or the button") + " · ");
+    // Both are hidden by the other kind of screen: no choice to offer without touch,
+    // and no keyboard to mention with it.
+    $("tap-play").hidden = !touch;
+    set($("key-hint"), (tapMode ? "Space works too" : "Hold Space or the button") + " · ");
   }
 
   function setTapMode(on) {
@@ -509,7 +514,7 @@
     if (on === state.holding) return;
     var now = performance.now();
     if (on) {
-      if (needsGuess()) { hint("Make your guess first, then " + (tapMode ? "tap." : "hold.")); return; }
+      if (needsGuess()) { hint(tapMode ? "Make your guess first." : "Make your guess first, then hold."); return; }
       if (state.mode === "intro" || state.mode === "ready") {
         if (state.mode === "intro") fade();
         state.t = 0;
