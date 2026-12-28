@@ -1,7 +1,5 @@
-{{ $isBlog := and (eq .Kind "section") (eq .Section "posts") }}
 <div class="container list-posts post-archive">
-    <h1 class="list-title">{{ if $isBlog }}Blog{{ else }}{{ .Title }}{{ end }}</h1>
-    {{ if $isBlog }}<p class="archive-tags"><a href="{{ "tags/" | relURL }}">Browse by tag</a></p>{{ end }}
+    <h1 class="list-title">{{ .Title }}</h1>
     {{ range (where .Pages "Type" "post").GroupByDate "2006" }}
         <section>
             <h2 class="posts-year">{{ .Key }}</h2>
