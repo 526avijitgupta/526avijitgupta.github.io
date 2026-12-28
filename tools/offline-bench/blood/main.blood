@@ -1,0 +1,83 @@
+/// Blood entry. Usage: bench <fixture> <output> <warmup_ticks> <ticks>
+/// Bounds checks stay on; wrapping arithmetic matches the other release builds.
+namespace bench
+
+@overflow(wrap)
+@inline(never)
+fn step(route: [u32], mut phase: [u32], speed: [u32], table: [i32], mut positions: [f32]) {
+    let i: u64 = 0
+    while i < route.len() {
+        let p = (phase[i] + speed[i]) & 65535
+        phase[i] = p
+        let segment = (p >> 8).to_u64()
+        let fraction = (p & 255).to_i32()
+        let base = route[i].to_u64() * 512
+        let a = base + segment * 2
+        let b = base + ((segment + 1) & 255) * 2
+        let x = table[a]
+        let y = table[a + 1]
+        positions[i * 2] = (x + (((table[b] - x) * fraction) >> 8)).to_f32()
+        positions[i * 2 + 1] = (y + (((table[b + 1] - y) * fraction) >> 8)).to_f32()
+        i += 1
+    }
+}
+
+fn reset(initial: [u32], mut phase: [u32], mut positions: [f32]) {
+    for i in 0..phase.len() {
+        phase[i] = initial[i]
+    }
+    for i in 0..positions.len() {
+        positions[i] = 0.0
+    }
+}
+
+/// `length` little-endian words of `data`, starting at word `first`.
+fn words(data: [u8], first: u64, length: u64) -> Vec<u32> {
+    let out = Vec.with_capacity<u32>(length)
+    for i in 0..length {
+        out.push(std.bytes.load_u32_le(data, (first + i) * 4))
+    }
+    out
+}
+
+pub fn main() fails { std.sys.IoError, std.Malformed, std.Overflow } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        let data = std.sys.Fs.read(args[0])?
+        let warmup = std.num.parse_u64(args[2])?
+        let ticks = std.num.parse_u64(args[3])?
+
+        let count = std.bytes.load_u32_le(data, 0).to_u64()
+        let table_length = std.bytes.load_u32_le(data, 4).to_u64()
+        let route = words(data, 2, count)
+        let initial = words(data, 2 + count, count)
+        let speed = words(data, 2 + 2 * count, count)
+        let table = Vec.with_capacity<i32>(table_length)
+        for i in 0..table_length {
+            table.push(std.bytes.load_i32_le(data, (2 + 3 * count + i) * 4))
+        }
+
+        let phase = words(data, 2 + count, count)
+        let positions: Vec<f32> = Vec.filled(count * 2, 0.0)
+        for _ in 0..warmup {
+            step(route, mut phase, speed, table, mut positions)
+        }
+        reset(initial, mut phase, mut positions)
+
+        let start = std.sys.Clock.now()
+        for _ in 0..ticks {
+            step(route, mut phase, speed, table, mut positions)
+        }
+        let elapsed = std.sys.Clock.now() - start
+
+        let out = std.bytes.Bytes.with_capacity(count * 12)
+        for i in 0..count {
+            out.push_u32_le(phase[i])
+        }
+        for i in 0..count * 2 {
+            out.push_u32_le(std.f32.to_bits(positions[i]))
+        }
+        std.sys.Fs.write(args[1], std.bytes.Bytes.into_vec(move out))?
+        std.sys.Stdio.write_out("${elapsed}\n")?
+    }
+}

@@ -14,6 +14,7 @@ import math
 import os
 import platform
 import re
+import shutil
 import statistics
 import subprocess
 import sys
@@ -27,16 +28,117 @@ BUILD = ROOT / "build"
 SEED = 0x0B3E110
 SIZES = [10_000, 100_000, 500_000, 1_000_000]
 
-# Add one entry here for each new language.
-CXXFLAGS = ["-std=c++17", "-O3", "-march=native"]
+# setup.sh puts pinned toolchains here; they take priority when present.
+TOOLS = ROOT / "toolchains/bin"
+if TOOLS.is_dir():
+    os.environ["PATH"] = f"{TOOLS}{os.pathsep}{os.environ['PATH']}"
+
 CXX = os.environ.get("CXX", "clang++")
+RUSTC = os.environ.get("RUSTC", "rustc")
+ZIG = os.environ.get("ZIG", "zig").split()
+SWIFTC = os.environ.get("SWIFTC", "swiftc")
+GO = os.environ.get("GO", "go")
+TSC = os.environ.get("TSC", "tsc")
+NODE = os.environ.get("NODE", "node")
+BLOOD = os.environ.get("BLOOD", "blood")
+PYTHON = os.environ.get("BENCH_PYTHON") or shutil.which("python3.13") or sys.executable
+
+
+def native_cpu():
+    """The host CPU's LLVM name, for compilers that do not accept "native"."""
+    if not shutil.which(CXX):
+        return None
+    done = subprocess.run([CXX, "-march=native", "-###", "-c", "-x", "c++", os.devnull],
+                          capture_output=True, text=True)
+    found = re.search(r'"-target-cpu" "([^"]+)"', done.stderr)
+    return found.group(1) if found else None
+
+
+CPU = native_cpu()
+CXXFLAGS = ["-std=c++17", "-O3", "-march=native"]
+RUSTFLAGS = ["--edition=2021", "-Copt-level=3", "-Ctarget-cpu=native",
+             "-Ccodegen-units=1", "-Cpanic=abort"]
+ZIGFLAGS = ["-O", "ReleaseFast", "-mcpu=native"]
+SWIFTFLAGS = ["-Ounchecked", "-wmo", *(["-target-cpu", CPU] if CPU else [])]
+GOFLAGS = ["-gcflags=-B"]
+TSFLAGS = ["--project", "tsconfig.json"]
+
+
+def source(path):
+    return str(ROOT / path)
+
+
+def binary(name):
+    return str(BUILD / f"{name}-bench")
+
+
+# One entry per language. "build" commands run from the language's own folder.
 LANGUAGES = {
     "cpp": {
-        "build": [CXX, *CXXFLAGS, str(ROOT / "cpp/bench.cpp"), "-o", str(BUILD / "cpp-bench")],
-        "run": [str(BUILD / "cpp-bench")],
+        "build": [CXX, *CXXFLAGS, source("cpp/bench.cpp"), "-o", binary("cpp")],
+        "run": [binary("cpp")],
         "version": [CXX, "--version"],
+        "flags": CXXFLAGS,
+    },
+    "rust": {
+        "build": [RUSTC, *RUSTFLAGS, source("rust/bench.rs"), "-o", binary("rust")],
+        "run": [binary("rust")],
+        "version": [RUSTC, "--version"],
+        "flags": RUSTFLAGS,
+    },
+    "zig": {
+        "build": [*ZIG, "build-exe", *ZIGFLAGS, source("zig/bench.zig"),
+                  "--cache-dir", str(BUILD / "zig-cache"), f"-femit-bin={binary('zig')}"],
+        "run": [binary("zig")],
+        "version": [*ZIG, "version"],
+        "flags": ZIGFLAGS,
+    },
+    "swift": {
+        "build": [SWIFTC, *SWIFTFLAGS, source("swift/bench.swift"), "-o", binary("swift")],
+        "run": [binary("swift")],
+        "version": [SWIFTC, "--version"],
+        "flags": SWIFTFLAGS,
+    },
+    "go": {
+        "build": [GO, "build", *GOFLAGS, "-o", binary("go"), source("go/bench.go")],
+        "env": {"GOAMD64": "v3"},
+        "run": [binary("go")],
+        "version": [GO, "version"],
+        "flags": [*GOFLAGS, "GOAMD64=v3"],
+    },
+    "java": {
+        "build": ["javac", "-d", str(BUILD / "java"), source("java/Bench.java")],
+        "run": ["java", "-cp", str(BUILD / "java"), "Bench"],
+        "version": ["java", "--version"],
+        "flags": [],
+    },
+    "typescript": {
+        "build": [TSC, *TSFLAGS, "--outDir", str(BUILD / "typescript")],
+        "run": [NODE, str(BUILD / "typescript/bench.js")],
+        "needs": [NODE],
+        "version": [NODE, "--version"],
+        "compiler_version": [TSC, "--version"],
+        "flags": TSFLAGS,
+    },
+    "python": {
+        "run": [PYTHON, source("python/bench.py")],
+        "version": [PYTHON, "--version"],
+        "flags": [],
+    },
+    "blood": {
+        "build": [BLOOD, "build", "-o", binary("blood")],
+        "env": {"BLOOD_CPU": "native"},
+        "run": [binary("blood")],
+        "version": [BLOOD, "--version"],
+        "flags": ["BLOOD_CPU=native"],
     },
 }
+
+
+def missing_tools(name):
+    language = LANGUAGES[name]
+    needed = [language.get("build", language["run"])[0], *language.get("needs", [])]
+    return [tool for tool in needed if not shutil.which(tool)]
 
 
 # ---- Inputs and reference answer --------------------------------------------
@@ -115,7 +217,8 @@ def run_once(name, fixture, output, warmup, ticks):
 
 def shell(*command):
     try:
-        return subprocess.run(command, capture_output=True, text=True).stdout.strip()
+        done = subprocess.run(command, capture_output=True, text=True)
+        return (done.stdout or done.stderr).strip()
     except OSError:
         return ""
 
@@ -139,16 +242,20 @@ def wait_until_fit(allow_noisy):
     sys.exit("Stopped: the CPU stayed throttled for 10 minutes.")
 
 
-def environment():
+def environment(names):
     info = {
         "platform": platform.platform(),
         "machine": platform.machine(),
         "cpu_count": os.cpu_count(),
         "load_average_at_start": os.getloadavg(),
         "seed": SEED,
-        "flags": {"cpp": CXXFLAGS},
-        "versions": {n: shell(*l["version"]) for n, l in LANGUAGES.items()},
+        "native_cpu": CPU,
+        "flags": {n: LANGUAGES[n]["flags"] for n in names},
+        "versions": {n: shell(*LANGUAGES[n]["version"]) for n in names},
     }
+    if "typescript" in names:
+        info["versions"]["typescript compiler"] = shell(
+            *LANGUAGES["typescript"]["compiler_version"])
     if platform.system() == "Darwin":
         info["cpu"] = shell("sysctl", "-n", "machdep.cpu.brand_string")
         info["memory_bytes"] = shell("sysctl", "-n", "hw.memsize")
@@ -166,8 +273,12 @@ def environment():
 def build(names):
     BUILD.mkdir(exist_ok=True)
     for name in names:
-        print(f"building {name}")
-        subprocess.run(LANGUAGES[name]["build"], check=True)
+        language = LANGUAGES[name]
+        if "build" not in language:
+            continue
+        print(f"building {name}", flush=True)
+        subprocess.run(language["build"], check=True, cwd=ROOT / name,
+                       env={**os.environ, **language.get("env", {})})
 
 
 def check(names, full=True):
@@ -200,7 +311,7 @@ def bench(names, args):
     stamp = time.strftime("%Y%m%d-%H%M%S") + ("-quick" if args.quick else "")
     results = ROOT / "results" / stamp
     results.mkdir(parents=True)
-    info = environment()
+    info = environment(names)
     info.update(sizes=sizes, trials=trials, batch_ms=batch_ms, noisy_allowed=args.allow_noisy)
     (results / "environment.json").write_text(json.dumps(info, indent=2))
 
@@ -263,11 +374,22 @@ def main():
     parser.add_argument("--cooldown", type=float, default=2.0, help="seconds between trials")
     parser.add_argument("--allow-noisy", action="store_true",
                         help="ignore battery and heat checks; never for published numbers")
+    parser.add_argument("--require-all", action="store_true",
+                        help="fail instead of skipping a language whose tools are missing")
     args = parser.parse_args()
     names = args.only.split(",") if args.only else list(LANGUAGES)
     unknown = [n for n in names if n not in LANGUAGES]
     if unknown:
         parser.error(f"unknown language: {', '.join(unknown)}")
+    absent = {n: missing_tools(n) for n in names if missing_tools(n)}
+    if absent:
+        report = "; ".join(f"{n} (no {', '.join(t)})" for n, t in absent.items())
+        # A full run with a language silently left out must never happen.
+        full_run = args.command == "bench" and not args.quick
+        if args.require_all or args.only or full_run:
+            sys.exit(f"Stopped: missing tools for {report}.")
+        print(f"SKIPPED: {report}")
+        names = [n for n in names if n not in absent]
     build(names)
     if args.command == "check":
         check(names)

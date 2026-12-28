@@ -17,21 +17,21 @@ permissions:
   contents: read
 
 jobs:
-  cpp-smoke-test:
+  smoke-test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: tools/offline-bench
     steps:
       - uses: actions/checkout@v7.0.1
-      - name: Install and verify the toolchain
+      - name: Install and verify the toolchains
         run: |
           bash -n setup.sh
-          bash setup.sh --only cpp --dry-run
-          bash setup.sh --only cpp
-          bash setup.sh --only cpp --check-only
-      - name: Verify C++ correctness
-        run: python3 run.py check --only cpp
+          bash setup.sh --dry-run
+          bash setup.sh
+          bash setup.sh --check-only
+      - name: Verify every language's output
+        run: python3 run.py check --require-all
       - name: Smoke-test the runner (not publication timings)
-        run: python3 run.py bench --quick --only cpp --cooldown 0
+        run: python3 run.py bench --quick --require-all --cooldown 0
