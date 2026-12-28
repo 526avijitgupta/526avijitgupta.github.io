@@ -1,3 +1,12 @@
+- title: "Outrun the sunset"
+  description: "The sun sets in one hour. Guess how long you can hold it off on foot, by cheetah, F1 car, jet or Concorde."
+  url: "/lab/outrun-the-sunset/"
+  action: "Play now"
+  image:
+    src: "/images/outrun-the-sunset/play.jpg"
+    alt: "Outrun the sunset at the start: a walker under a low sun, with three guesses to choose from."
+    width: 704
+    height: 464
 - title: "Latency race"
   description: "Which finishes first? Test your intuition about CPU, disk, network, Kafka and database latency in a daily quiz."
   url: "/lab/latency-race/"
