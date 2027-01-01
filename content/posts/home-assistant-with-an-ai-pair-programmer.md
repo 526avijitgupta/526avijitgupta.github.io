@@ -1,10 +1,9 @@
 ---
-title: "What I built with Home Assistant and a €90 mini PC"
+title: "Building a Home Assistant smart home on a €90 mini PC"
 date: 2026-12-26
 type: post
 featured: true
-cardDescription: "From self-hosting bookmarks to picking my next library book"
-description: "Six weeks of home automation, self-hosting and letting AI write YAML."
+description: "How I built my Home Assistant setup from scratch, with the help of AI"
 image: "/images/ha/home.webp"
 tags: ["home-assistant", "self-hosted", "ai", "developer-workflow"]
 ---

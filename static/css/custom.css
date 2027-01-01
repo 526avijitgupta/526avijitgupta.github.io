@@ -53,14 +53,6 @@ main#content > .container { width: 100%; }
 .screenshot { margin: 1.5rem 0; text-align: center; }
 .screenshot a { display: block; text-decoration: none; }
 .screenshot img { width: 100%; height: auto; }
-.screenshot span {
-  display: inline-block;
-  margin-top: 0.4rem;
-  font-size: 0.82rem;
-  letter-spacing: normal;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
 .screenshot a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 @media (min-width: 820px) {
   .screenshot {
