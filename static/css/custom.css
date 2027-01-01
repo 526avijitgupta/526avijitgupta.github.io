@@ -1,10 +1,27 @@
-/* Gokarna owns the layout, typography, navigation, footer and colour palette.
-   Keep only styles for features not supported by the upstream theme. */
+/* Gokarna owns the typography, navigation and colour palette.
+   Keep local layout fixes and styles for features not supported by the upstream theme. */
+
+/* Keep the footer in normal flow, even after fragment navigation or late
+   content reflow. Let short pages fill the viewport without overlapping text. */
+body,
+body.blog-post.has-post-navigation {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin-block: 0;
+}
+body > .footer {
+  position: static;
+  flex-shrink: 0;
+  margin: 3rem auto 0;
+}
 
 /* One column on every page, narrower than the theme's 810px for shorter lines.
    The header lines up with it. */
 :root { --container-width: 680px; }
 main#content {
+  flex: 1 0 auto;
   box-sizing: border-box;
   width: min(calc(100vw - 2.5rem), var(--container-width));
   max-width: 100%;
@@ -36,14 +53,6 @@ main#content > .container { width: 100%; }
 .screenshot { margin: 1.5rem 0; text-align: center; }
 .screenshot a { display: block; text-decoration: none; }
 .screenshot img { width: 100%; height: auto; }
-.screenshot span {
-  display: inline-block;
-  margin-top: 0.4rem;
-  font-size: 0.82rem;
-  letter-spacing: normal;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
 .screenshot a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 @media (min-width: 820px) {
   .screenshot {
