@@ -12,37 +12,37 @@ I bought a second-hand Dell Wyse 5070 on eBay for about €90 because I wanted t
 
 Six weeks later, I'm using it to figure out whether to open a window and which book to borrow from the public library next.
 
-The mini PC came with [Home Assistant](https://www.home-assistant.io/) already installed. I'd been meaning to try home automation for a while, so I bought a couple of smart plugs and two temperature and humidity meters. I had AI help me write most of the YAML and JavaScript.
+The mini PC came with [Home Assistant](https://www.home-assistant.io/) already installed. I'd been meaning to try home automation anyway, so I bought a couple of smart plugs and some SwitchBot temperature and humidity meters. AI helped me write most of the YAML and JavaScript for the setup.
 
 ## The setup
 
-Home Assistant runs in a VM on Proxmox. I spent a while wondering why Home Assistant couldn't see my SwitchBot meters. I'd forgotten to pass the Bluetooth dongle through to the VM.
+Home Assistant runs in a VM on Proxmox. I spent a while trying to work out why it couldn't see my SwitchBot meters. I'd simply forgotten to pass the Bluetooth dongle through to the VM.
 
 ![The mini PC runs Home Assistant, connects to the devices and serves the dashboards. I pull changes from a private GitHub repo and sync local edits back every night.](/images/ha/setup.svg)
 
-There's room on the box for Mealie and Paperless too. If I share a recipe link with Home Assistant from my phone, it sends it to Mealie. I use Tailscale to get to everything when I'm away.
+There's room on the box for Mealie and Paperless too. If I share a recipe link with Home Assistant from my phone, it sends it to Mealie. I use Tailscale to access everything when I'm away from home.
 
 ## My dashboards
 
-*The screenshots use sample data. I've changed some device names, app shortcuts and routines in the examples for privacy.*
+I mostly use Home Assistant from my phone, so I wanted to have the things I check regularly in one place. I have a Home dashboard for everyday controls, and separate dashboards for things like indoor climate, reading and monitoring the mini PC.
+
+I also spent an unreasonable amount of time getting the translucent cards to look good against different backgrounds. I ended up building a theme picker that lets me switch between wallpapers and colour schemes. That's why the screenshots below have a few different looks.
+
+The screenshots use sample data. I've also changed some device names, app shortcuts and routines in the examples for privacy.
 
 ### Home
 
 {{< screenshot src="/images/ha/home.webp" alt="Home with the Alpine Mist wallpaper, a Berlin forecast, a German word of the day and controls grouped by room" >}}
 
-I wanted to be able to glance at this and see if either room was too cold or too humid. Somewhere along the way I added a German word of the day because I'm learning the language.
-
-I also spent an unreasonable amount of time getting the translucent cards to look right against different backgrounds. There's a wallpaper picker now.
+Most days I just want to glance at this and see if either room is too cold or too humid, or quickly turn a light on or off. Somewhere along the way I added a German word of the day because I'm learning the language.
 
 ### Climate
 
-Would you open the window if the humidity was 65% inside and 85% outside?
+I wasn't always sure whether opening the window would actually help with the humidity indoors, especially in winter. The humidity reading outside can be quite high, even though the relative humidity of that same air drops as it warms up indoors.
 
 {{< screenshot src="/images/ha/climate.webp" alt="Airing would dry both rooms. The study is at 65% humidity and the outside air would be at about 32% once warmed up." >}}
 
-At 4°C outside, I would. Once that air warms up to room temperature, its relative humidity drops to roughly 32%.
-
-My favourite bit of this dashboard is the sentence just above each graph telling me what opening the window would do. I can happily ignore the rest of the numbers.
+Home Assistant does the calculation for me now. My favourite part of this dashboard is the little sentence above each graph telling me whether airing the room would help. I rarely need to look at the graph itself.
 
 ### Entertainment
 
@@ -50,50 +50,48 @@ I used to fiddle with the brightness slider every time we sat down to watch a mo
 
 {{< figure src="/images/ha/entertainment.webp" link="/images/ha/entertainment.webp" width="460" alt="Study controls on the Home tab with the desk lamp at 5%, the TV on and Plex highlighted" >}}
 
-In this example, **Evening** sets the desk lamp to 25% and **Cinema** drops it to 5%. I can launch an app on the Fire TV Stick from the same screen and see which one's open.
-
-**Bedtime** switches off both the TV and the lamp.
+In this example, Evening dims the lamp, Cinema makes it even dimmer, and Bedtime switches off both the TV and the lamp. I can also launch apps on the Fire TV Stick from the same screen and see which one is open.
 
 ### Reading
 
-I like StoryGraph's reading stats, but I keep my books on [Hardcover](https://hardcover.app). So I built my own version.
+I like StoryGraph's reading stats, but I keep track of my books on [Hardcover](https://hardcover.app), so I built my own version in Home Assistant.
 
 {{< screenshot src="/images/ha/reading.webp" alt="Reading stats for 24 sample books, with The Moonstone at 75% and charts for mood, pace, length, format and language" >}}
 
-The more useful bit happens when I'm about three quarters of the way through a book. Home Assistant checks my want-to-read list against the English editions available through Berlin's public libraries on Libby.
+The more useful bit is what happens when I'm getting towards the end of a book. Home Assistant checks my want-to-read list against the English editions available through Berlin's public libraries on Libby.
 
 {{< figure src="/images/ha/shortlist.webp" link="/images/ha/shortlist.webp" width="490" alt="Example shortlist with Piranesi and Persuasion available now and a three-day wait for Dracula" caption="Mock notification with a Libby link for each book." >}}
 
-I get three suggestions on my phone. Available books come first. If there aren't enough, the shortest waiting lists fill the remaining spots.
-
-If I forget to update my progress and go straight to marking a book as read, that works too.
+I get a small shortlist on my phone, starting with books I can borrow straight away. It includes books with shorter waiting lists if not enough are available. And if I forget to update my reading progress, marking the book as read triggers the same check.
 
 ### Server
 
 {{< screenshot src="/images/ha/server.webp" alt="Server dashboard with GitHub pull and restart buttons, a wallpaper picker, connectivity checks, backups and Proxmox temperature and memory readings" >}}
 
-This is where I check whether the mini PC is running hot, whether the internet is down and when the last backup ran.
+This is where I check that the mini PC isn't running too hot, that the internet is up and that my backups are working.
 
-It's also how I deploy changes from my phone. I ask AI to open a pull request in my private GitHub repo, review the diff and merge it. Then I tap **Pull from GitHub**, choose **Check & restart** and confirm. If the configuration check fails, Home Assistant stays up.
+It's also how I deploy changes from my phone. I ask AI to open a pull request in my private GitHub repo, review the changes and merge it. Back in Home Assistant, I tap Pull from GitHub and then Check & restart. If the configuration check fails, Home Assistant stays up.
 
-I used to switch between two screens to do this. That annoyed me enough to warrant another button.
+I used to have to go to a different screen just to check the configuration before restarting. That annoyed me enough to warrant another button.
 
 ## Two more automations
 
-One of my favourite tricks is leaving an appliance switched on and letting a smart plug handle the timing. Take the air purifier in the example above. I could have it run from 6 to 8 pm and skip the whole thing if nobody's home.
+I've found smart plugs quite useful for appliances that can be left switched on. I could have the air purifier in the example run in the evenings and skip it altogether if nobody's home.
 
-I'm still learning German, so a small Mistral model translates weather warnings into English for me. If the translation fails, I get the German original.
+Another small thing that has been useful is having a Mistral model translate German weather warnings into English for me. If the translation fails, I still get the original warning.
 
 ## Working with AI
 
-One real weather warning arrived on my phone labelled as a test. AI had left a placeholder entity ID in the automation and I'd missed it in review.
+At one point I received a real weather warning on my phone labelled as a test. AI had left a placeholder entity ID in the automation and I'd missed it when reviewing the changes.
 
-I also learnt to be very specific about how little I wanted. The first time I asked for temperature and humidity graphs, I got alerts and a bunch of extra metrics thrown in. I just wanted the graphs.
+I've also learnt to be a bit more specific about what I don't want. The first time I asked for temperature and humidity graphs, I ended up with alerts and a bunch of extra metrics that I'd never asked for. I just wanted the graphs.
 
 ## What I got rid of
 
-One of the first things I built was a morning notification with football, news, weather and deals. It was a pain to maintain. These days, on work mornings, I mostly want to know if I need an umbrella.
+One of the first things I built was a morning notification with football, news, weather and deals. It was a pain to maintain. Most mornings before work, all I really want to know is whether I need an umbrella. The weekly gaming recap and the bedtime reading reminder went too.
 
-The weekly gaming recap and the bedtime reading reminder went too. I've left the roller shutters alone because I'm not touching the wiring. And neither of us wants a speaker suddenly announcing things around the flat.
+There are some things I haven't bothered automating at all. I'm not touching the wiring for the roller shutters, and neither of us wants speakers suddenly announcing things around the flat.
 
-I did eventually get around to setting up [Karakeep](https://karakeep.app/), the bookmarking app.
+I did eventually get around to setting up [Karakeep](https://karakeep.app/), the bookmarking app I bought the mini PC for in the first place.
+
+For now, I'm quite happy with the setup. There are plenty of other things I could automate, but I'd rather spend my time making sure the bits I use every day keep working.
