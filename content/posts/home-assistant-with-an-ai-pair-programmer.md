@@ -11,7 +11,7 @@ tags: ["home-assistant", "self-hosted", "ai", "developer-workflow"]
 
 I bought a second-hand Dell Wyse 5070 on eBay for about €90 because I wanted to self-host a bookmarking app.
 
-Six weeks later, I'm using it to figure out whether to open my bedroom window and which book to borrow from the public library next.
+Six weeks later, I'm using it to figure out whether to open a window and which book to borrow from the public library next.
 
 The mini PC came with [Home Assistant](https://www.home-assistant.io/) already installed. I'd been meaning to try home automation for a while, so I bought a couple of smart plugs and two temperature and humidity meters. I had AI help me write most of the YAML and JavaScript.
 
@@ -25,7 +25,7 @@ There's room on the box for Mealie and Paperless too. If I share a recipe link w
 
 ## My dashboards
 
-*I've used mock data for all the screenshots.*
+*The screenshots use sample data. I've changed some device names, app shortcuts and routines in the examples for privacy.*
 
 ### Home
 
@@ -39,21 +39,21 @@ I also spent an unreasonable amount of time getting the translucent cards to loo
 
 Would you open the window if the humidity was 65% inside and 85% outside?
 
-{{< screenshot src="/images/ha/climate.webp" alt="Airing would dry both rooms. The bedroom is at 65% humidity and the outside air would be at about 32% once warmed up." >}}
+{{< screenshot src="/images/ha/climate.webp" alt="Airing would dry both rooms. The study is at 65% humidity and the outside air would be at about 32% once warmed up." >}}
 
-At 4°C outside, I would. Once that air warms up to bedroom temperature, its relative humidity drops to roughly 32%.
+At 4°C outside, I would. Once that air warms up to room temperature, its relative humidity drops to roughly 32%.
 
 My favourite bit of this dashboard is the sentence just above each graph telling me what opening the window would do. I can happily ignore the rest of the numbers.
 
 ### Entertainment
 
-The difference between dinner and watching a movie in our bedroom is nine percentage points of brightness.
+I used to fiddle with the brightness slider every time we sat down to watch a movie. Now I have a button for that.
 
-{{< figure src="/images/ha/entertainment.webp" link="/images/ha/entertainment.webp" width="460" alt="Bedroom controls on the Home tab with the light at 1%, the TV on and Netflix highlighted" >}}
+{{< figure src="/images/ha/entertainment.webp" link="/images/ha/entertainment.webp" width="460" alt="Study controls on the Home tab with the desk lamp at 5%, the TV on and Plex highlighted" >}}
 
-**Dinner** sets the light to 10%. **Entertainment** drops it to 1%. I can launch an app on the Fire TV Stick from the same screen and see which one's open.
+In this example, **Evening** sets the desk lamp to 25% and **Cinema** drops it to 5%. I can launch an app on the Fire TV Stick from the same screen and see which one's open.
 
-**Good Night** turns off the TV and the light. That one's first for a reason.
+**Bedtime** switches off both the TV and the lamp.
 
 ### Reading
 
@@ -81,7 +81,7 @@ I used to switch between two screens to do this. That annoyed me enough to warra
 
 ## Two more automations
 
-My humidifier has a knob. I leave it turned on and let a Tapo smart plug handle the rest. Between 7 and 11 pm, when someone's home, it switches on below 50% humidity in the living room and off at 58%.
+One of my favourite tricks is leaving an appliance switched on and letting a smart plug handle the timing. Take the air purifier in the example above. I could have it run from 6 to 8 pm and skip the whole thing if nobody's home.
 
 I'm still learning German, so a small Mistral model translates weather warnings into English for me. If the translation fails, I get the German original.
 
